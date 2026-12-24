@@ -1,0 +1,113 @@
+import SwiftUI
+
+struct GridPattern: View {
+    var body: some View {
+        Canvas { context, size in
+            let step: CGFloat = 46
+            var path = Path()
+            var x: CGFloat = 0
+            while x <= size.width {
+                path.move(to: CGPoint(x: x, y: 0))
+                path.addLine(to: CGPoint(x: x, y: size.height))
+                x += step
+            }
+            var y: CGFloat = 0
+            while y <= size.height {
+                path.move(to: CGPoint(x: 0, y: y))
+                path.addLine(to: CGPoint(x: size.width, y: y))
+                y += step
+            }
+            context.stroke(path, with: .color(.white.opacity(0.018)), lineWidth: 0.5)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+struct RootView: View {
+    @EnvironmentObject var app: AppState
+    @EnvironmentObject var performance: PerformanceController
+
+    var body: some View {
+        let accent = app.accentTheme
+        HStack(spacing: 0) {
+            SidebarView()
+            ZStack {
+                background(accent: accent)
+                pageContent
+                    .id(app.page)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+            .animation(.easeInOut(duration: 0.22), value: app.page)
+        }
+        .background(Pal.bg0)
+        .overlay(alignment: .topTrailing) {
+            if let message = performance.message {
+                MessageBanner(message: message)
+                    .frame(maxWidth: 560)
+                    .padding(.top, 18)
+                    .padding(.trailing, 24)
+                    .shadow(color: .black.opacity(0.5), radius: 14, y: 6)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .task(id: message.id) {
+                        try? await Task.sleep(nanoseconds: 4_200_000_000)
+                        if performance.message?.id == message.id {
+                            withAnimation(.easeInOut(duration: 0.2)) { performance.message = nil }
+                        }
+                    }
+            }
+        }
+        .alert("需要管理员授权", isPresented: pendingAlertBinding) {
+            Button("继续") { performance.confirmPending() }
+            Button("取消", role: .cancel) { performance.cancelPending() }
+        } message: {
+            Text(pendingAlertMessage)
+        }
+        .onAppear {
+            performance.refresh()
+        }
+        .task {
+            await ScreenshotSupport.runIfRequested()
+        }
+    }
+
+    private var pendingAlertBinding: Binding<Bool> {
+        Binding(
+            get: { performance.pendingMode != nil },
+            set: { isPresented in if !isPresented { performance.cancelPending() } }
+        )
+    }
+
+    private var pendingAlertMessage: String {
+        guard let mode = performance.pendingMode, let command = mode.pmsetCommand else {
+            return ""
+        }
+        return "切换到「\(mode.title)」模式需要修改系统电源设置（\(command)）。\n\nmacOS 随后会弹出管理员授权窗口，输入密码即可生效。不会安装任何驱动或后台服务。"
+    }
+
+    @ViewBuilder
+    private func background(accent: AccentTheme) -> some View {
+        ZStack {
+            Pal.bg0
+            // Armoury Crate 6 is almost flat black; only a whisper of red at the top-left.
+            LinearGradient(colors: [accent.primary.opacity(0.10), .clear],
+                           startPoint: .topLeading, endPoint: .center)
+        }
+        .ignoresSafeArea()
+    }
+
+    @ViewBuilder
+    private var pageContent: some View {
+        switch app.page {
+        case .dashboard: DashboardView()
+        case .monitor: DevicesView()
+        case .performance: PerformanceView()
+        case .fans: FansView()
+        case .rog: ROGView()
+        case .library: LibraryView()
+        case .processes: ProcessesView()
+        case .settings: SettingsView()
+        }
+    }
+}

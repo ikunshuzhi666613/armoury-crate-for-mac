@@ -1,0 +1,154 @@
+import Foundation
+import SwiftUI
+
+enum AppPage: String, CaseIterable, Identifiable {
+    case dashboard
+    case monitor
+    case performance
+    case fans
+    case rog
+    case library
+    case processes
+    case settings
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .dashboard: return "Dashboard"
+        case .monitor: return "Devices"
+        case .performance: return "Scenario Profiles"
+        case .fans: return "Fan Xpert"
+        case .rog: return "Aura Sync"
+        case .library: return "Game Library"
+        case .processes: return "Process Manager"
+        case .settings: return "Settings"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .dashboard: return "HOME · COMMAND CENTER"
+        case .monitor: return "SYSTEM TELEMETRY"
+        case .performance: return "PERFORMANCE"
+        case .fans: return "THERMAL"
+        case .rog: return "ROG PERIPHERALS"
+        case .library: return "GAME LIBRARY"
+        case .processes: return "PROCESS WATCH"
+        case .settings: return "PREFERENCES"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .dashboard: return "square.grid.2x2.fill"
+        case .monitor: return "waveform.path.ecg"
+        case .performance: return "speedometer"
+        case .fans: return "fanblades.fill"
+        case .rog: return "lightbulb.fill"
+        case .library: return "gamecontroller.fill"
+        case .processes: return "list.bullet.rectangle.fill"
+        case .settings: return "gearshape.fill"
+        }
+    }
+
+    var group: String {
+        switch self {
+        case .dashboard, .monitor: return "系统"
+        case .performance, .fans, .rog: return "控制"
+        case .library, .processes: return "应用"
+        case .settings: return "其他"
+        }
+    }
+}
+
+@MainActor
+final class AppState: ObservableObject {
+    static let defaultDeviceDisplayName = "ROG 枪神 7"
+    @Published var page: AppPage = .dashboard
+    @Published var accentTheme: AccentTheme {
+        didSet { UserDefaults.standard.set(accentTheme.rawValue, forKey: "accentTheme") }
+    }
+    @Published var refreshInterval: Double {
+        didSet {
+            UserDefaults.standard.set(refreshInterval, forKey: "refreshInterval")
+            monitor.setInterval(refreshInterval)
+        }
+    }
+    @Published var showMenuBar: Bool {
+        didSet { UserDefaults.standard.set(showMenuBar, forKey: "showMenuBar") }
+    }
+    @Published var launchAtLogin: Bool = false
+    @Published var settingsError: String?
+
+    let monitor: MonitorEngine
+    let performance: PerformanceController
+    let library: AppLibrary
+    let processes: ProcessStore
+    let peripherals: ROGPeripheralManager
+    let fans: FanController
+
+    private let defaults = UserDefaults.standard
+
+    init() {
+        let defaults = UserDefaults.standard
+        accentTheme = AccentTheme(rawValue: defaults.string(forKey: "accentTheme") ?? "") ?? .crimson
+        let storedInterval = defaults.double(forKey: "refreshInterval")
+        refreshInterval = storedInterval > 0 ? storedInterval : 1.0
+        showMenuBar = defaults.object(forKey: "showMenuBar") as? Bool ?? true
+        launchAtLogin = LoginItemManager.isEnabled
+
+        monitor = MonitorEngine()
+        performance = PerformanceController()
+        library = AppLibrary()
+        processes = ProcessStore()
+        peripherals = ROGPeripheralManager()
+        fans = FanController(smc: monitor.smc)
+
+        monitor.setInterval(refreshInterval)
+
+        // Debug / documentation helper: `--page monitor` opens a given page at launch.
+        let arguments = CommandLine.arguments
+        if let index = arguments.firstIndex(of: "--page"), index + 1 < arguments.count,
+           let requested = AppPage(rawValue: arguments[index + 1]) {
+            page = requested
+        }
+    }
+
+    func navigate(to page: AppPage) {
+        withAnimation(.easeInOut(duration: 0.18)) {
+            self.page = page
+        }
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        settingsError = nil
+        if enabled {
+            if let error = LoginItemManager.enable() {
+                settingsError = error
+                launchAtLogin = LoginItemManager.isEnabled
+                return
+            }
+            launchAtLogin = true
+        } else {
+            if let error = LoginItemManager.disable() {
+                settingsError = error
+                launchAtLogin = LoginItemManager.isEnabled
+                return
+            }
+            launchAtLogin = false
+        }
+    }
+
+    func toggleSampling() {
+        monitor.isPaused.toggle()
+    }
+
+    func resetPreferences() {
+        accentTheme = .crimson
+        refreshInterval = 1.0
+        showMenuBar = true
+        performance.keepAwakeInTurbo = true
+        settingsError = nil
+    }
+}

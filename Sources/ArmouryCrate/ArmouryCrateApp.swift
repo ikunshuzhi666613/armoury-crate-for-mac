@@ -1,0 +1,132 @@
+import SwiftUI
+import AppKit
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+}
+
+@main
+struct ArmouryCrateApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var app = AppState()
+
+    init() {
+        if CommandLine.arguments.contains("--selftest") {
+            SelfTest.run()
+            exit(0)
+        }
+    }
+
+    /// MenuBarExtra(isInserted:) may write its current value back into the binding on
+    /// every scene update. Filtering out no-op writes avoids a SwiftUI update loop.
+    private var menuBarInsertionBinding: Binding<Bool> {
+        Binding(
+            get: { app.showMenuBar },
+            set: { newValue in
+                if app.showMenuBar != newValue { app.showMenuBar = newValue }
+            }
+        )
+    }
+
+    var body: some Scene {
+        Window("Armoury Crate", id: "main") {
+            RootView()
+                .environmentObject(app)
+                .environmentObject(app.monitor)
+                .environmentObject(app.performance)
+                .environmentObject(app.library)
+                .environmentObject(app.processes)
+                .environmentObject(app.peripherals)
+                .environmentObject(app.fans)
+                .environment(\.accent, app.accentTheme)
+                .preferredColorScheme(.dark)
+                .frame(minWidth: 1120, minHeight: 730)
+                .background(WindowConfigurator())
+        }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1240, height: 820)
+
+        MenuBarExtra(isInserted: menuBarInsertionBinding) {
+            MenuBarContent()
+                .environmentObject(app)
+                .environmentObject(app.monitor)
+                .environmentObject(app.performance)
+        } label: {
+            MenuBarLabel()
+                .environmentObject(app.monitor)
+        }
+        .menuBarExtraStyle(.menu)
+    }
+}
+
+/// Configures the hosting NSWindow for a borderless-feeling dark workstation look.
+struct WindowConfigurator: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { [weak view] in
+            guard let window = view?.window else { return }
+            window.isMovableByWindowBackground = true
+            window.titlebarAppearsTransparent = true
+            window.backgroundColor = NSColor(hex: 0x07090D)
+            window.appearance = NSAppearance(named: .darkAqua)
+            window.isOpaque = true
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
+struct MenuBarLabel: View {
+    @EnvironmentObject var monitor: MonitorEngine
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "cpu")
+            Text(Fmt.percent(monitor.snapshot.cpu.total))
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+        }
+    }
+}
+
+struct MenuBarContent: View {
+    @EnvironmentObject var app: AppState
+    @EnvironmentObject var monitor: MonitorEngine
+    @EnvironmentObject var performance: PerformanceController
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Text("CPU \(Fmt.percent(monitor.snapshot.cpu.total)) · 内存 \(Fmt.percent(monitor.snapshot.memoryFraction))")
+
+        Divider()
+
+        ForEach(PerformanceMode.allCases) { mode in
+            Button {
+                performance.request(mode)
+            } label: {
+                if performance.appliedMode == mode {
+                    Text("● \(mode.title)模式")
+                } else {
+                    Text(mode.title + "模式")
+                }
+            }
+        }
+
+        Divider()
+
+        Button("打开 Armoury Crate") {
+            openWindow(id: "main")
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        Button("退出") {
+            NSApp.terminate(nil)
+        }
+    }
+}

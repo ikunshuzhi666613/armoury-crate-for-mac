@@ -1,0 +1,117 @@
+# Armoury Crate for Mac · v0.1.0
+
+一个非官方、ROG 风格的原生 macOS 系统控制中心，用 Swift + SwiftUI 写成。  
+在 **ROG 枪神 7（G614 / i9-13980HX / RTX 4060 Laptop / 16 GB / macOS 26.7.4 黑苹果）** 上开发和实测。
+
+> 非 ASUS 官方软件。不安装 kext，不修改系统文件，不联网。这是 **0.1.0 实验版本**，不是通用的 Armoury Crate 替代品。
+
+![首页](docs/screenshots/dashboard.png)
+
+## 这个版本能做什么
+
+- **首页**：官方 枪神 7 产品图；系统使用率（GPU / CPU / 风扇 / 内存）、操作模式；2×2 官方外设图卡片。  
+- **设备**：只列本机和当前识别到的 ROG 外设；支持 HID 热插拔即时刷新。  
+- **Aura Sync**：开关 / 灯效 / 颜色 / 亮度 / 速度**改完即生效**，不用再点「应用灯光」。  
+- **外围设备电量**：FALCHION 与 HARPE 可读剩余电量 / 充电状态（其余设备或型号无电池 / 未适配）。  
+- **设备显示名称可自定义**：设置 → 外观 → 设备名称；CPU / GPU / 系统型号从系统信息读取。  
+- **系统监控、游戏库、进程管理、设置**：沿用之前的页面与功能。  
+- **性能模式**：静音 / 平衡 / 极速（`pmset lowpowermode` + `caffeinate`）。  
+
+> 「自定义名称」只影响显示；首页大字和「设备」页标题都会变。留空会回退到默认名称。
+
+## 设备支持（v0.1.0 的真实状态）
+
+仅枚举 ASUS 设备（VID `0x0B05`）；其他品牌不会出现在列表里。
+
+| 设备 | PID | 识别 | 灯光 | 电量 |
+| --- | --- | --- | --- | --- |
+| ROG FALCHION | `0x193C` | ✅ | ✅ 静态色 + 7 种光效 | ✅ `0x12 0x01` |
+| ROG FALCHION ACE HFX | `0x1B7E` | ✅ | ✅ 静态 + 7 种光效（波浪 3 包） | 无电池 |
+| 内建 N-KEY 键盘 | `0x19B6` | ✅ | ✅ asusd `0x5D`（静态 / 呼吸 / 光谱 / 彩虹 / 脉冲） | 无电池 |
+| ROG HARPE ACE AIM LAB（OMNI 无线） | `0x1A94` | ✅ | ✅ 滚轮灯效 | ✅（OMNI 路径已实现） |
+| ROG HARPE ACE AIM LAB（USB 线） | `0x1A92` | ✅ | ❌ 未适配 | ✅ |
+| ROG OMNI RECEIVER | `0x1ACE` | ✅ | —（接收器本身没灯） | — |
+| ROG DELTA S | `0x1943` | ✅ | ❌ **当前未生效（已知问题）** | 无电池 |
+| 其他 ROG 外设 | — | 可能识别出设备信息 | 未适配 | 未适配 |
+
+- **ROG DELTA S 尚未搞定**：app 里能发 G-Helper 的 I2C-bridge 报文并收到 ACK，`--effecttest` 返回 OK，但读回的灯光配置仍是 0，实际灯效不变。需要该固件版本的官方 AC USBPcap 抓包继续定位，详见 [`CHANGELOG.md`](CHANGELOG.md)。未适配前请别把它当作可用功能。
+- **内建 N-KEY 键盘**需要 macOS「输入监控」权限：系统设置 → 隐私与安全性 → 输入监控 → 打开 Armoury Crate，然后重开应用。应用启动时会自动请求；ROG 外设页也有「申请权限」按钮。**其他设备写灯光同样需要这项权限**（IOHIDDeviceOpen 受保护）。
+- 只做了内建键盘背光；A 面 logo、AniMe 矩阵、灯条等额外灯区没有适配；枪神 8 没有 AniMe，不用管这一项。
+- 不是通用版：SMC 温度键 / 风扇写键、灯控协议按枪神 7 测试；换机型需重新适配。
+
+## 本机限制
+
+- **风扇控制不可用**：这台机器的 VirtualSMC 没有暴露 `F0Ac` / `F0Tg` / `F0Md`（`FNum = 0`）。代码保留并显示诊断，不盲写 EC。
+- GPU 频率 / 电压 / 显存频率等字段本机取不到，界面显示 `—`（CPU 频率来自 `hw.cpufrequency`）。
+- 还有不少真数据取自 SMC：CPU 封装 / 核心温度、电池健康度、循环次数等。
+- 更多细节和验证状态见 [CHANGELOG.md](CHANGELOG.md)。
+
+## 安装（发布包）
+
+1. 下载/解压 `ArmouryCrate-macOS-0.1.0-universal.zip`，把 `Armoury Crate.app` 放进「应用程序」；
+2. 如果被 Gatekeeper 拦住：右键 → 打开（本版本是 ad-hoc 签名，**没有公证**）；
+3. 首次启动按提示授权「输入监控」；没有弹窗就到 系统设置 → 隐私与安全性 → 输入监控 里打开 Armoury Crate，再重启应用。
+4. 可选：设置 → 登录时自动启动，会在 `~/Library/LaunchAgents` 写当前用户 LaunchAgent。
+
+签名是 ad-hoc 的 designated requirement（`identifier "com.armourycrate.mac"`），不用于分发验证；重新编译后首次使用的 TCC 权限按 macOS 的策略处理。不联网、不需要登录。
+
+## 从源码构建
+
+要求：macOS 14+、Xcode Command Line Tools（Swift 5.9+），没有第三方依赖。
+
+```bash
+swift build
+./scripts/build_app.sh                 # 本机架构
+UNIVERSAL=1 ./scripts/build_app.sh     # Universal（x86_64 + arm64）
+```
+
+构建产物：`dist/Armoury Crate.app` 和对应版本的 `dist/ArmouryCrate-macOS-0.1.0-universal.zip`。  
+`scripts/build_app.sh` 会读取 `Resources/Info.plist` 的版本号并打好 zip；`dist/` 和 `.build/` 已加入 `.gitignore`。
+
+### 自测
+
+```bash
+"dist/Armoury Crate.app/Contents/MacOS/ArmouryCrate" --selftest --rog --effecttest
+"dist/Armoury Crate.app/Contents/MacOS/ArmouryCrate" --selftest --rog --battest
+```
+
+- `--effecttest`：遍历当前设备支持的光效并恢复静态（灯光写入的 ACK 自测）。
+- `--battest`：打印 FALCHION / HARPE 的电量。
+- `--deltastate`：读写 Delta S 的灯光配置，用于调试当前已知问题。
+- 截图：`--page dashboard|monitor|performance|fans|rog|library|processes|settings --screenshot /tmp/x.png --screenshot-delay 5 --quit-after-shot`。
+
+## 仓库结构
+
+```
+Sources/ArmouryCrate/       SwiftUI 应用（8 个页面 + 自测）
+Sources/CSMC/               AppleSMC C 封装
+Resources/                  Info.plist、图标、英雄本图、外设图
+scripts/build_app.sh        组装 .app / 签名 / zip
+docs/screenshots/           页面截图
+docs/reference/             官方 UI 参考图（仅供研究，版权见 docs/reference/README.md）
+NOTICE.md / LICENSE         GPL-3.0-or-later 与第三方归属
+CHANGELOG.md                0.1.0 变更与已知问题
+```
+
+## 技术要点
+
+- 原生 SwiftUI / AppKit / Charts / Combine；CPU 用 `host_processor_info`，内存用 `host_statistics64`，磁盘/网络用标准 POSIX API。
+- GPU 用 IORegistry `IOAccelerator` 的 `PerformanceStatistics`，名称读自 IOPCIDevice；电池走 `IOPSCopyPowerSourcesInfo` / AppleSmartBattery。
+- SMC 走 C 目标的 `AppleSMC` 读取/写入；没有可写风扇键时不发写指令。
+- 外设枚举：`IOHIDManager`（vendor `0x0B05`）＋设备匹配/移除回调；设备 1.5 秒轮询兜底。
+- 灯控：Aura USB 键盘（FALCHION / HFX）、asusd N-KEY（`0x5D`）、OMNI 鼠标（report ID 3）、Delta S I2C bridge（目前未生效）。
+- 菜单栏：`MenuBarExtra(isInserted:)` 的 Binding 过滤等值回写，避免 SwiftUI 更新死循环。
+- 窗口：`Window` 单窗口 + `.windowStyle(.hiddenTitleBar)`。
+
+## 权限与隐私
+
+- 不联网，不收集、不上传数据。
+- 修改电源策略需要 macOS 管理员授权（系统弹窗）。
+- 枚举/灯控不需要 root，但 macOS 26 的 vendor HID `IOHIDDeviceOpen` 需要「输入监控」授权；应用不读取你的按键内容。
+
+## 致谢 / 许可
+
+协议布局参考了 [OpenRGB](https://openrgb.org/)、[G-Helper](https://github.com/seerge/g-helper)、[RogControl-macos](https://github.com/pengubow/RogControl-macos) 和 asusctl 等公开实现；Swift 代码为独立编写。  
+本项目以 **GPL-3.0-or-later** 发布，详见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)。
+
+Armoury Crate、ROG 及相关商标和产品图归 ASUS 所有；本项目与 ASUS 无关联。

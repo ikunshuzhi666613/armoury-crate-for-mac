@@ -1,0 +1,1176 @@
+import Foundation
+import IOKit
+import IOKit.hid
+import Combine
+
+// MARK: - Models
+
+struct ROGInterfaceInfo: Identifiable {
+    let id: String
+    let usagePage: Int
+    let usage: Int
+    let maxInputReportSize: Int
+    let maxOutputReportSize: Int
+    let maxFeatureReportSize: Int
+    let device: IOHIDDevice
+}
+
+enum ROGLightingSupport {
+    /// FALCHION (0x193C): direct per-LED reports + single-packet firmware effects.
+    case auraKeyboard
+    /// FALCHION ACE HFX (0x1B7E): firmware effects only; wave uses G-Helper's chunked 02/01/00 sequence.
+    case auraKeyboardChunked
+    /// Built-in ROG N-KEY keyboard (0x19B6): asusd Aura laptop packets on report ID 0x5D.
+    case auraLaptopKeyboard
+    /// ROG HARPE ACE AIM LAB EDITION paired through the OMNI receiver (report ID 3).
+    case auraMouseOmni
+    /// ROG DELTA S headset (0x1943): two-earcup I2C bridge lighting protocol.
+    case auraHeadsetDeltaS
+    case lampArray
+    case none
+
+    var label: String {
+        switch self {
+        case .auraKeyboard, .auraKeyboardChunked, .auraLaptopKeyboard, .auraMouseOmni, .auraHeadsetDeltaS:
+            return "灯光可控"
+        case .lampArray: return "LampArray（未适配）"
+        case .none: return "已识别"
+        }
+    }
+
+    var isControllable: Bool {
+        switch self {
+        case .auraKeyboard, .auraKeyboardChunked, .auraLaptopKeyboard, .auraMouseOmni, .auraHeadsetDeltaS:
+            return true
+        default: return false
+        }
+    }
+
+    /// Effects that will actually render on this device.
+    var effects: [AuraEffect] {
+        switch self {
+        case .auraKeyboard, .auraKeyboardChunked: return AuraEffect.keyboardEffects
+        case .auraLaptopKeyboard: return [.staticColor, .breathing, .spectrumCycle, .rainbowWave, .pulse]
+        case .auraMouseOmni: return [.staticColor, .breathing, .spectrumCycle, .reactive]
+        case .auraHeadsetDeltaS: return [.staticColor, .breathing, .strobing, .spectrumCycle, .rainbowWave]
+        default: return []
+        }
+    }
+
+    var supportsBrightnessControl: Bool {
+        switch self {
+        case .auraLaptopKeyboard, .auraHeadsetDeltaS: return false
+        default: return isControllable
+        }
+    }
+
+    var supportsAnimationSpeed: Bool {
+        switch self {
+        case .auraMouseOmni, .auraHeadsetDeltaS: return false
+        case .auraLaptopKeyboard, .auraKeyboard, .auraKeyboardChunked: return true
+        default: return false
+        }
+    }
+}
+
+enum ROGDeviceKind: String {
+    case keyboard = "键盘"
+    case mouse = "鼠标"
+    case headset = "耳机"
+    case receiver = "无线接收器"
+    case unknown = "外设"
+}
+
+struct ROGDevice: Identifiable {
+    let id: String
+    let name: String
+    let vendorID: Int
+    let productID: Int
+    let locationID: Int
+    let serialNumber: String?
+    let transport: String
+    let interfaces: [ROGInterfaceInfo]
+    let kind: ROGDeviceKind
+    let lightingSupport: ROGLightingSupport
+    let isBuiltIn: Bool
+    let notes: String?
+
+    /// The vendor-defined HID interface (usage page 0xFF00, usage 1) used for Aura reports.
+    var vendorInterface: IOHIDDevice? {
+        interfaces.first(where: { $0.usagePage == 0xFF00 && $0.usage == 1 })?.device
+    }
+
+    /// The HID interface to use for this device's lighting protocol.
+    var lightingInterface: IOHIDDevice? {
+        switch lightingSupport {
+        case .auraKeyboard, .auraKeyboardChunked:
+            return interfaces.first(where: { $0.usagePage == 0xFF00 && $0.usage == 1 })?.device
+        case .auraLaptopKeyboard:
+            return interfaces.first(where: { $0.usagePage == 0xFF89 })?.device ?? interfaces.first?.device
+        case .auraMouseOmni:
+            return interfaces.first(where: { $0.usagePage == 0xFF02 && $0.usage == 1 })?.device
+        case .auraHeadsetDeltaS:
+            return interfaces.first(where: { $0.usagePage == 0xFF00 && $0.usage == 2 })?.device
+        default:
+            return nil
+        }
+    }
+
+    var usagePages: [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        for item in interfaces {
+            let label = String(format: "0x%04X", item.usagePage)
+            if seen.insert(label).inserted { result.append(label) }
+        }
+        return result.sorted()
+    }
+
+    var vendorProductID: String {
+        String(format: "0x%04X:0x%04X", vendorID, productID)
+    }
+
+    var serialDisplay: String {
+        guard let serialNumber else { return "—" }
+        let trimmed = serialNumber.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "—" : trimmed
+    }
+}
+
+/// Firmware-driven lighting effects understood by the FALCHION's Aura keyboard controller.
+/// Mode bytes and report layout mirror OpenRGB's AsusAuraKeyboardController (GPL-2.0-or-later).
+enum AuraEffect: String, CaseIterable, Identifiable, Codable {
+    case staticColor
+    case breathing
+    case spectrumCycle
+    case reactive
+    case rainbowWave
+    case starryNight
+    case current
+    case rainDrop
+    case pulse
+    case strobing
+
+    var id: String { rawValue }
+
+    /// Effects offered by the two USB Aura keyboards (the original 8).
+    static let keyboardEffects: [AuraEffect] = [
+        .staticColor, .breathing, .spectrumCycle, .reactive,
+        .rainbowWave, .starryNight, .current, .rainDrop,
+    ]
+
+    var title: String {
+        switch self {
+        case .staticColor: return "静态"
+        case .breathing: return "呼吸"
+        case .spectrumCycle: return "光谱循环"
+        case .reactive: return "按键反应"
+        case .rainbowWave: return "彩虹波浪"
+        case .starryNight: return "星光"
+        case .current: return "流光"
+        case .rainDrop: return "雨滴"
+        case .pulse: return "脉冲"
+        case .strobing: return "频闪"
+        }
+    }
+
+    var englishName: String {
+        switch self {
+        case .staticColor: return "STATIC"
+        case .breathing: return "BREATHING"
+        case .spectrumCycle: return "SPECTRUM CYCLE"
+        case .reactive: return "REACTIVE"
+        case .rainbowWave: return "RAINBOW WAVE"
+        case .starryNight: return "STARRY NIGHT"
+        case .current: return "CURRENT"
+        case .rainDrop: return "RAIN DROP"
+        case .pulse: return "PULSE"
+        case .strobing: return "STROBING"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .staticColor: return "circle.fill"
+        case .breathing: return "wind"
+        case .spectrumCycle: return "paintpalette.fill"
+        case .reactive: return "hand.tap.fill"
+        case .rainbowWave: return "water.waves"
+        case .starryNight: return "sparkles"
+        case .current: return "waveform.path"
+        case .rainDrop: return "cloud.rain.fill"
+        case .pulse: return "heart.fill"
+        case .strobing: return "bolt.circle.fill"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .staticColor: return "单色常亮，可调颜色与亮度"
+        case .breathing: return "亮度缓慢呼吸渐变"
+        case .spectrumCycle: return "全彩循环渐变（固件配色）"
+        case .reactive: return "按下按键时触发高亮"
+        case .rainbowWave: return "彩虹色波纹（固件配色，可调速度）"
+        case .starryNight: return "随机闪烁的星光效果"
+        case .current: return "流动的光带效果"
+        case .rainDrop: return "雨滴落下的动态效果"
+        case .pulse: return "明暗脉冲（内建键盘）"
+        case .strobing: return "快速爆闪（ROG DELTA S）"
+        }
+    }
+
+    /// Whether the effect reads the selected colour. Spectrum Cycle / Rainbow Wave use firmware colours.
+    var usesColor: Bool {
+        self != .spectrumCycle && self != .rainbowWave
+    }
+
+    var hasSpeed: Bool { self != .staticColor }
+
+    /// Mode byte for the 0x51 0x2C effect command.
+    var modeByte: UInt8 {
+        switch self {
+        case .staticColor: return 0x0F   // Direct (not used: static is sent via 0xC0 0x81 reports)
+        case .breathing: return 1
+        case .spectrumCycle: return 2
+        case .reactive: return 3
+        case .rainbowWave: return 4
+        case .starryNight: return 6
+        case .current: return 8
+        case .rainDrop: return 9
+        case .pulse: return 10
+        case .strobing: return 3
+        }
+    }
+
+}
+
+struct LightingSetting: Codable, Equatable {
+    var red: Double
+    var green: Double
+    var blue: Double
+    var brightness: Double
+    var enabled: Bool
+    var effect: AuraEffect
+    /// Animation speed step: 1 (slow) … 3 (fast). Converted to the raw Aura speed byte.
+    var speed: Int
+
+    init(red: Double = 1.0, green: Double = 0.18, blue: Double = 0.33,
+         brightness: Double = 0.8, enabled: Bool = true,
+         effect: AuraEffect = .staticColor, speed: Int = 2) {
+        self.red = red
+        self.green = green
+        self.blue = blue
+        self.brightness = brightness
+        self.enabled = enabled
+        self.effect = effect
+        self.speed = min(3, max(1, speed))
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case red, green, blue, brightness, enabled, effect, speed
+    }
+
+    /// Forward/backward compatible decoder: settings saved before effects existed default to Static.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        red = try container.decodeIfPresent(Double.self, forKey: .red) ?? 1.0
+        green = try container.decodeIfPresent(Double.self, forKey: .green) ?? 0.18
+        blue = try container.decodeIfPresent(Double.self, forKey: .blue) ?? 0.33
+        brightness = try container.decodeIfPresent(Double.self, forKey: .brightness) ?? 0.8
+        enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
+        effect = try container.decodeIfPresent(AuraEffect.self, forKey: .effect) ?? .staticColor
+        speed = min(3, max(1, try container.decodeIfPresent(Int.self, forKey: .speed) ?? 2))
+    }
+
+    /// Direct per-LED colour, already scaled by brightness/enabled state.
+    var rgb: (UInt8, UInt8, UInt8) {
+        let factor = enabled ? brightness : 0
+        return (
+            UInt8(max(0, min(255, red * factor * 255)).rounded()),
+            UInt8(max(0, min(255, green * factor * 255)).rounded()),
+            UInt8(max(0, min(255, blue * factor * 255)).rounded())
+        )
+    }
+
+    /// Unscaled colour used by firmware effect commands (brightness travels separately).
+    var rawRGB: (UInt8, UInt8, UInt8) {
+        (
+            UInt8(max(0, min(255, red * 255)).rounded()),
+            UInt8(max(0, min(255, green * 255)).rounded()),
+            UInt8(max(0, min(255, blue * 255)).rounded())
+        )
+    }
+
+    /// G-Helper sends brightness as a direct 0…100 percentage for firmware effects.
+    var effectBrightnessByte: UInt8 {
+        UInt8(min(100, max(0, Int((brightness * 100).rounded()))))
+    }
+
+    /// G-Helper's AuraSpeed: Slow = 255, Normal = 30, Fast = 10. OpenRGB also treats larger
+    /// values as slower (its FALCHION default is 30). We expose 1 = 慢, 2 = 标准, 3 = 快.
+    var effectSpeedByte: UInt8 {
+        let table: [UInt8] = [0, 255, 30, 10]
+        return table[min(3, max(1, speed))]
+    }
+}
+
+// MARK: - Manager
+
+@MainActor
+final class ROGPeripheralManager: ObservableObject {
+    @Published private(set) var devices: [ROGDevice] = []
+    @Published private(set) var isRefreshing = false
+    @Published private(set) var hidAvailable = true
+    @Published private(set) var hidOpenResult: Int32 = 0
+    @Published private(set) var batteryLevels: [String: Int] = [:]
+    @Published private(set) var batteryCharging: [String: Bool] = [:]
+    @Published var message: StatusMessage?
+    @Published var lightingSettings: [String: LightingSetting] = [:] {
+        didSet { persistLighting() }
+    }
+
+    private var manager: IOHIDManager?
+    private var timer: Timer?
+    private var batteryTimer: Timer?
+    private var lastSignature = ""
+    private var omniMousePID: Int?
+    private var omniQueryAttempted = false
+    private var omniCollector: HIDReplyCollector?
+    private var deltaSCollector: HIDReplyCollector?
+    private var batteryCollector: HIDReplyCollector?
+    private let defaults = UserDefaults.standard
+
+    /// Known ASUS PIDs (from public OpenRGB device tables and USB descriptors).
+    /// FALCHION's 68 (ANSI) / 69 (ISO) LEDs use sparse key-matrix codes such as 0x00…0x04,
+    /// 0x08…0x0C, 0x10…, up to 0x74 — NOT consecutive indices 0…68. Sending 0…68 only reaches
+    /// about 40 of the 68 LEDs (the "only half the keyboard changes" bug). The two layouts differ
+    /// only in a few keys (0x0B, 0x62, 0x69), so we send the 70-code union, which covers both.
+    private static let falchionAuraLEDCodes: [UInt8] = [
+        0x00, 0x01, 0x02, 0x03, 0x04, 0x08, 0x09, 0x0A, 0x0B, 0x0C,
+        0x10, 0x11, 0x12, 0x13, 0x14, 0x18, 0x19, 0x1A, 0x1B, 0x20,
+        0x21, 0x22, 0x23, 0x28, 0x29, 0x2A, 0x2B, 0x30, 0x31, 0x32,
+        0x33, 0x34, 0x38, 0x39, 0x3A, 0x3B, 0x40, 0x41, 0x42, 0x43,
+        0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x50, 0x51, 0x52, 0x53, 0x54,
+        0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x60, 0x61, 0x62, 0x63, 0x64,
+        0x68, 0x69, 0x6A, 0x6B, 0x6C, 0x70, 0x71, 0x72, 0x73, 0x74,
+    ]
+
+    private static let knownPIDs: [Int: (kind: ROGDeviceKind, support: ROGLightingSupport, note: String?)] = [
+        0x193C: (.keyboard, .auraKeyboard, "Aura USB 键盘协议 · 静态颜色 + 7 种固件动态光效（参考 G-Helper / OpenRGB）"),
+        0x1B7E: (.keyboard, .auraKeyboardChunked, "Aura USB 键盘协议 · 静态色 + 7 种动态光效 · 波浪使用分块报文（参考 G-Helper）"),
+        0x1943: (.headset, .auraHeadsetDeltaS, "ROG DELTA S · 双耳罩 Aura 灯效（G-Helper I2C-bridge 协议）"),
+        0x1ACE: (.receiver, .lampArray, "ROG OMNI RECEIVER · 经 0x01 通道查询配对设备；鼠标灯效通过通道 3 控制。"),
+        0x19B6: (.keyboard, .auraLaptopKeyboard, "内建 ROG N-KEY 键盘 · Aura USB 光效（asusd 0x5D 协议）· 需在「输入监控」中授权"),
+    ]
+
+    init() {
+        loadLighting()
+        setupManager()
+        refreshNow()
+        timer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.refreshNow() }
+        }
+        if let timer { RunLoop.main.add(timer, forMode: .common) }
+
+        // On macOS 26, opening any vendor HID collection needs Input Monitoring.
+        // Ask once per fresh TCC state; without this the device list works but every write is denied.
+        NSLog("ArmouryCrate HID access preflight: %@", String(describing: IOHIDCheckAccess(kIOHIDRequestTypeListenEvent)))
+        if IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) != kIOHIDAccessTypeGranted {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                _ = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
+            }
+        }
+
+        batteryTimer = Timer.scheduledTimer(withTimeInterval: 60.0, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.refreshBatteryLevels() }
+        }
+        if let batteryTimer { RunLoop.main.add(batteryTimer, forMode: .common) }
+    }
+
+    deinit {
+        timer?.invalidate()
+        batteryTimer?.invalidate()
+    }
+
+    private func setupManager() {
+        let hidManager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
+        manager = hidManager
+        let matching: [String: Any] = [kIOHIDVendorIDKey: 0x0B05]
+        IOHIDManagerSetDeviceMatching(hidManager, matching as CFDictionary)
+
+        // Device removal/addition is event-driven: as soon as macOS sees the USB/HID change,
+        // refresh the list instead of waiting for the next poll. The 1.5 s timer is only a fallback.
+        let context = Unmanaged.passUnretained(self).toOpaque()
+        IOHIDManagerRegisterDeviceMatchingCallback(hidManager, rogDeviceChangedCallback, context)
+        IOHIDManagerRegisterDeviceRemovalCallback(hidManager, rogDeviceChangedCallback, context)
+        IOHIDManagerScheduleWithRunLoop(hidManager, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
+
+        let result = IOHIDManagerOpen(hidManager, IOOptionBits(kIOHIDOptionsTypeNone))
+        hidOpenResult = Int32(bitPattern: UInt32(bitPattern: result))
+        hidAvailable = result == kIOReturnSuccess
+    }
+
+    func refreshNow() {
+        guard let manager else { return }
+        guard let deviceSet = IOHIDManagerCopyDevices(manager) as? Set<IOHIDDevice> else {
+            devices = []
+            return
+        }
+
+        struct Accumulator {
+            var name: String = "ROG Device"
+            var productID: Int = 0
+            var locationID: Int = 0
+            var serial: String?
+            var transport: String = "USB"
+            var interfaces: [ROGInterfaceInfo] = []
+        }
+
+        var grouped: [String: Accumulator] = [:]
+        for (idx, device) in deviceSet.enumerated() {
+            let vendor = Self.intProperty(device, kIOHIDVendorIDKey) ?? 0
+            guard vendor == 0x0B05 else { continue }
+            let product = Self.intProperty(device, kIOHIDProductIDKey) ?? 0
+            let location = Self.intProperty(device, "LocationID") ?? 0
+            let usagePage = Self.intProperty(device, "PrimaryUsagePage") ?? Self.intProperty(device, kIOHIDPrimaryUsagePageKey) ?? 0
+            let usage = Self.intProperty(device, "PrimaryUsage") ?? Self.intProperty(device, kIOHIDPrimaryUsageKey) ?? 0
+            let name = (IOHIDDeviceGetProperty(device, kIOHIDProductKey as CFString) as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "ROG Device"
+            let key = "\(product)-\(location == 0 ? name : String(location))"
+            var entry = grouped[key] ?? Accumulator()
+            entry.name = name
+            entry.productID = product
+            entry.locationID = location
+            if entry.serial == nil {
+                entry.serial = IOHIDDeviceGetProperty(device, kIOHIDSerialNumberKey as CFString) as? String
+            }
+            if let transport = IOHIDDeviceGetProperty(device, kIOHIDTransportKey as CFString) as? String {
+                entry.transport = transport
+            }
+            let info = ROGInterfaceInfo(
+                id: "\(key)-\(usagePage)-\(usage)-\(idx)",
+                usagePage: usagePage,
+                usage: usage,
+                maxInputReportSize: Self.intProperty(device, kIOHIDMaxInputReportSizeKey) ?? 0,
+                maxOutputReportSize: Self.intProperty(device, kIOHIDMaxOutputReportSizeKey) ?? 0,
+                maxFeatureReportSize: Self.intProperty(device, kIOHIDMaxFeatureReportSizeKey) ?? 0,
+                device: device
+            )
+            if !entry.interfaces.contains(where: { $0.usagePage == usagePage && $0.usage == usage }) {
+                entry.interfaces.append(info)
+            }
+            grouped[key] = entry
+        }
+
+        var result: [ROGDevice] = []
+        for (key, entry) in grouped {
+            let known = Self.knownPIDs[entry.productID]
+            let kind = known?.kind ?? Self.inferKind(name: entry.name, interfaces: entry.interfaces)
+            var support = known?.support ?? .none
+            if case .none = support, entry.interfaces.contains(where: { $0.usagePage == 0x59 && $0.usage == 1 }) {
+                support = .lampArray
+            }
+            let builtIn = entry.productID == 0x19B6
+            result.append(ROGDevice(
+                id: key,
+                name: entry.name,
+                vendorID: 0x0B05,
+                productID: entry.productID,
+                locationID: entry.locationID,
+                serialNumber: entry.serial,
+                transport: entry.transport,
+                interfaces: entry.interfaces,
+                kind: kind,
+                lightingSupport: support,
+                isBuiltIn: builtIn,
+                notes: known?.note
+            ))
+        }
+        result.sort { lhs, rhs in
+            if lhs.isBuiltIn != rhs.isBuiltIn { return !lhs.isBuiltIn }
+            if lhs.name != rhs.name { return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending }
+            return lhs.productID < rhs.productID
+        }
+
+        // Receiver gone → forget the paired mouse and query again when it comes back.
+        if !result.contains(where: { $0.productID == 0x1ACE }) && omniQueryAttempted {
+            omniQueryAttempted = false
+            omniMousePID = nil
+        }
+
+        if let omni = result.first(where: { $0.productID == 0x1ACE }) {
+            if !omniQueryAttempted {
+                omniQueryAttempted = true
+                if let pid = queryOMNIPairedMouse(using: omni) { omniMousePID = pid }
+            }
+            if omniMousePID == 0x1A94 {
+                let mouse = ROGDevice(
+                    id: "omni-mouse-1A94",
+                    name: "ROG HARPE ACE AIM LAB EDITION",
+                    vendorID: 0x0B05,
+                    productID: 0x1A94,
+                    locationID: omni.locationID,
+                    serialNumber: omni.serialNumber,
+                    transport: "USB · OMNI",
+                    interfaces: omni.interfaces,
+                    kind: .mouse,
+                    lightingSupport: .auraMouseOmni,
+                    isBuiltIn: false,
+                    notes: "通过 ROG OMNI RECEIVER 配对 · 滚轮灯效：静态 / 呼吸 / 光谱循环 / 按键反应"
+                )
+                result.append(mouse)
+                result.sort { lhs, rhs in
+                    if lhs.isBuiltIn != rhs.isBuiltIn { return !lhs.isBuiltIn }
+                    if lhs.name != rhs.name { return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending }
+                    return lhs.productID < rhs.productID
+                }
+            }
+        }
+
+        let signature = result.map { "\($0.id):\($0.interfaces.count):\($0.lightingSupport.label)" }.joined(separator: "|")
+        guard signature != lastSignature else { return }
+        lastSignature = signature
+        devices = result
+
+        // Battery levels belong to devices that are still present.
+        let liveIDs = Set(result.map { $0.id })
+        batteryLevels = batteryLevels.filter { liveIDs.contains($0.key) }
+        batteryCharging = batteryCharging.filter { liveIDs.contains($0.key) }
+        refreshBatteryLevels()
+    }
+
+    // MARK: - Peripheral battery (G-Helper 0x12 queries)
+
+    /// G-Helper's battery queries: keyboards 0x12 0x01 (percentage at byte 10 after the
+    /// report ID), mice 0x12 0x07 (percentage at byte 4). Both packets are documented
+    /// in AsusKeyboard.cs / AsusMouse.cs; Falchion uses report 0, the OMNI Harpe uses 3.
+    private func batterySpec(for device: ROGDevice) -> (handle: IOHIDDevice, reportID: UInt8, keyboard: Bool)? {
+        switch device.productID {
+        case 0x193C:              // ROG FALCHION
+            guard let handle = device.lightingInterface else { return nil }
+            return (handle, 0, true)
+        case 0x1A94:              // ROG HARPE ACE AIM LAB EDITION via OMNI receiver
+            guard let handle = device.lightingInterface else { return nil }
+            return (handle, 3, false)
+        case 0x1A92:              // ROG HARPE ACE AIM LAB EDITION (USB cable)
+            guard let handle = device.interfaces.first(where: { $0.usagePage == 0xFF01 && $0.usage == 1 })?.device else { return nil }
+            return (handle, 0, false)
+        default:
+            return nil
+        }
+    }
+
+    /// True for the models whose firmware exposes a battery percentage to Armoury Crate.
+    func supportsBattery(_ device: ROGDevice) -> Bool {
+        batterySpec(for: device) != nil
+    }
+
+    func refreshBatteryLevels() {
+        for device in devices where batterySpec(for: device) != nil {
+            if let answer = queryBattery(device) {
+                batteryLevels[device.id] = answer.0
+                batteryCharging[device.id] = answer.1
+            }
+        }
+    }
+
+    private func queryBattery(_ device: ROGDevice) -> (Int, Bool)? {
+        guard let spec = batterySpec(for: device) else { return nil }
+        if batteryCollector == nil { batteryCollector = HIDReplyCollector() }
+        let collector = batteryCollector!
+        IOHIDDeviceRegisterInputReportCallback(spec.handle, collector.buffer, 64, hidReplyCallback,
+                                               Unmanaged.passUnretained(collector).toOpaque())
+        IOHIDDeviceScheduleWithRunLoop(spec.handle, CFRunLoopGetCurrent(), CFRunLoopMode.defaultMode.rawValue)
+        guard IOHIDDeviceOpen(spec.handle, IOOptionBits(kIOHIDOptionsTypeNone)) == kIOReturnSuccess else { return nil }
+        defer { IOHIDDeviceClose(spec.handle, IOOptionBits(kIOHIDOptionsTypeNone)) }
+
+        collector.reports.removeAll()
+        var data = [UInt8](repeating: 0, count: 64)
+        if spec.reportID == 0 {
+            data[0] = 0x12
+            data[1] = spec.keyboard ? 0x01 : 0x07
+        } else {
+            data[0] = spec.reportID
+            data[1] = 0x12
+            data[2] = 0x07
+        }
+        let written = data.withUnsafeBufferPointer {
+            IOHIDDeviceSetReport(spec.handle, kIOHIDReportTypeOutput, CFIndex(spec.reportID), $0.baseAddress!, 64)
+        }
+        guard written == kIOReturnSuccess else { return nil }
+
+        let deadline = Date().addingTimeInterval(0.3)
+        while Date() < deadline {
+            for report in collector.reports {
+                if let answer = parseBattery(report, keyboard: spec.keyboard) { return answer }
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.003))
+        }
+        return nil
+    }
+
+    private func parseBattery(_ report: [UInt8], keyboard: Bool) -> (Int, Bool)? {
+        guard report.count >= 12 else { return nil }
+        let command: UInt8 = keyboard ? 0x01 : 0x07
+        let offset: Int
+        if report[0] == 0x12 && report[1] == command {
+            offset = 0
+        } else if (report[0] == 0x00 || report[0] == 0x03) && report[1] == 0x12 && report[2] == command {
+            offset = 1
+        } else {
+            return nil
+        }
+        let levelIndex = keyboard ? offset + 10 : offset + 4
+        let chargeIndex = keyboard ? offset + 8 : offset + 9
+        guard report.count > max(levelIndex, chargeIndex) else { return nil }
+        let level = Int(report[levelIndex])
+        guard level <= 100 else { return nil }
+        return (level, report[chargeIndex] != 0)
+    }
+
+    /// Re-query paired OMNI devices and re-scan HID.
+    func rescan() {
+        omniQueryAttempted = false
+        omniMousePID = nil
+        refreshNow()
+    }
+
+    /// Read the OMNI receiver's paired-device list using its channel-1 report 0x01 0xA0.
+    /// The response carries 16-bit PIDs in slots at offsets 5, 9, 13 … (we need 0x1A94).
+    private func queryOMNIPairedMouse(using omni: ROGDevice) -> Int? {
+        guard let iface = omni.interfaces.first(where: { $0.usagePage == 0xFF02 && $0.usage == 1 })?.device else {
+            return nil
+        }
+        let collector = HIDReplyCollector()
+        omniCollector = collector
+        IOHIDDeviceRegisterInputReportCallback(iface, collector.buffer, 64, hidReplyCallback,
+                                               Unmanaged.passUnretained(collector).toOpaque())
+        IOHIDDeviceScheduleWithRunLoop(iface, CFRunLoopGetCurrent(), CFRunLoopMode.defaultMode.rawValue)
+        guard IOHIDDeviceOpen(iface, IOOptionBits(kIOHIDOptionsTypeNone)) == kIOReturnSuccess else { return nil }
+        defer { IOHIDDeviceClose(iface, IOOptionBits(kIOHIDOptionsTypeNone)) }
+
+        var request = [UInt8](repeating: 0, count: 64)
+        request[0] = 0x01
+        request[1] = 0xA0
+        let wr = request.withUnsafeBufferPointer { pointer in
+            IOHIDDeviceSetReport(iface, kIOHIDReportTypeOutput, 1, pointer.baseAddress!, 64)
+        }
+        guard wr == kIOReturnSuccess else { return nil }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.15))
+
+        for report in collector.reports where report.count >= 7 && report[0] == 0x01 {
+            for offset in stride(from: 5, to: report.count - 1, by: 4) {
+                let pid = Int(report[offset]) | (Int(report[offset + 1]) << 8)
+                if pid == 0 { break }
+                if pid == 0x1A94 { return pid }
+            }
+        }
+        return nil
+    }
+
+    private static func inferKind(name: String, interfaces: [ROGInterfaceInfo]) -> ROGDeviceKind {
+        let lowered = name.lowercased()
+        if lowered.contains("receiver") { return .receiver }
+        if lowered.contains("delta") || lowered.contains("headset") || lowered.contains("cetra") { return .headset }
+        if lowered.contains("falchion") || lowered.contains("azoth") || lowered.contains("scope") { return .keyboard }
+        if interfaces.contains(where: { $0.usagePage == 1 && ($0.usage == 6 || $0.usage == 7) }) { return .keyboard }
+        if interfaces.contains(where: { $0.usagePage == 1 && $0.usage == 2 }) { return .mouse }
+        return .unknown
+    }
+
+    private static func intProperty(_ device: IOHIDDevice, _ key: String) -> Int? {
+        if let value = IOHIDDeviceGetProperty(device, key as CFString) as? Int { return value }
+        if let number = IOHIDDeviceGetProperty(device, key as CFString) as? NSNumber { return number.intValue }
+        return nil
+    }
+
+    // MARK: - Lighting
+
+    func setting(for deviceID: String) -> LightingSetting {
+        lightingSettings[deviceID] ?? LightingSetting()
+    }
+
+    func updateSetting(_ setting: LightingSetting, for deviceID: String) {
+        lightingSettings[deviceID] = setting
+    }
+
+    /// Apply a lighting setting to a supported ROG device. Returns nil on success.
+    func applyLighting(to device: ROGDevice, setting: LightingSetting) -> String? {
+        guard device.lightingSupport.isControllable else {
+            return "该设备暂不支持灯光控制。"
+        }
+        guard let handle = device.lightingInterface else {
+            return "未找到可用的灯光 HID 接口。"
+        }
+        let result = IOHIDDeviceOpen(handle, IOOptionBits(kIOHIDOptionsTypeNone))
+        guard result == kIOReturnSuccess else {
+            if device.lightingSupport == .auraLaptopKeyboard {
+                return "内建键盘需要 macOS「输入监控」权限：请在 系统设置 → 隐私与安全性 → 输入监控 中允许 Armoury Crate，然后重新打开应用。"
+            }
+            return "无法打开 HID 设备：\(Self.describe(ioReturn: result))"
+        }
+        defer { IOHIDDeviceClose(handle, IOOptionBits(kIOHIDOptionsTypeNone)) }
+
+        let error: String?
+        switch device.lightingSupport {
+        case .auraKeyboard: error = applyFalchion(handle: handle, setting: setting)
+        case .auraKeyboardChunked: error = applyHFX(handle: handle, setting: setting)
+        case .auraLaptopKeyboard: error = applyLaptop(handle: handle, setting: setting)
+        case .auraMouseOmni: error = applyMouse(handle: handle, setting: setting)
+        case .auraHeadsetDeltaS: error = applyDeltaS(handle: handle, setting: setting)
+        default: error = "该设备暂不支持灯光控制。"
+        }
+        if error == nil { updateSetting(setting, for: device.id) }
+        NSLog("ArmouryCrate HID apply: %@ [%@] -> %@", device.name, setting.effect.rawValue, error ?? "OK")
+        return error
+    }
+
+    // MARK: FALCHION (direct per-LED static + single-packet firmware effects)
+
+    private func applyFalchion(handle: IOHIDDevice, setting: LightingSetting) -> String? {
+        if setting.enabled && setting.effect != .staticColor {
+            let writeResult = Self.sendReport(handle: handle, report: Self.effectReport(setting: setting))
+            if writeResult != kIOReturnSuccess {
+                return "写入光效数据失败：\(Self.describe(ioReturn: writeResult))"
+            }
+            usleep(25_000)
+            return nil
+        }
+        let ledCodes = Self.falchionAuraLEDCodes
+        let (red, green, blue) = setting.rgb
+        var index = 0
+        while index < ledCodes.count {
+            let count = min(15, ledCodes.count - index)
+            var report = [UInt8](repeating: 0, count: 65)
+            report[1] = 0xC0
+            report[2] = 0x81
+            report[3] = UInt8(count)
+            for slot in 0..<count {
+                let base = 5 + slot * 4
+                report[base] = ledCodes[index + slot]
+                report[base + 1] = red
+                report[base + 2] = green
+                report[base + 3] = blue
+            }
+            let writeResult = Self.sendReport(handle: handle, report: report)
+            if writeResult != kIOReturnSuccess {
+                return "写入灯光数据失败：\(Self.describe(ioReturn: writeResult))"
+            }
+            usleep(25_000)
+            index += count
+        }
+        return nil
+    }
+
+    // MARK: FALCHION ACE HFX (firmware effects, chunked wave)
+
+    private func applyHFX(handle: IOHIDDevice, setting: LightingSetting) -> String? {
+        if setting.effect == .staticColor || !setting.enabled {
+            let writeResult = Self.sendReport(handle: handle, report: Self.staticEffectReport(setting: setting))
+            if writeResult != kIOReturnSuccess {
+                return "写入灯光数据失败：\(Self.describe(ioReturn: writeResult))"
+            }
+            usleep(25_000)
+            return nil
+        }
+        if setting.effect == .rainbowWave {
+            for tag in [2, 1, 0] {
+                var report = [UInt8](repeating: 0, count: 65)
+                report[1] = 0x51
+                report[2] = 0x2C
+                report[3] = setting.effect.modeByte
+                report[4] = UInt8(tag)
+                if tag == 2 {
+                    report[5] = setting.effectSpeedByte
+                    report[6] = setting.effectBrightnessByte
+                    report[7] = 1
+                    report[9] = 0x02
+                }
+                let writeResult = Self.sendReport(handle: handle, report: report)
+                if writeResult != kIOReturnSuccess {
+                    return "写入彩虹波浪分块失败（tag \(tag)）：\(Self.describe(ioReturn: writeResult))"
+                }
+                usleep(25_000)
+            }
+            return nil
+        }
+        let writeResult = Self.sendReport(handle: handle, report: Self.effectReport(setting: setting))
+        if writeResult != kIOReturnSuccess {
+            return "写入光效数据失败：\(Self.describe(ioReturn: writeResult))"
+        }
+        usleep(25_000)
+        return nil
+    }
+
+    // MARK: Built-in N-KEY keyboard (asusd 5D Aura protocol)
+
+    private func applyLaptop(handle: IOHIDDevice, setting: LightingSetting) -> String? {
+        var mode: UInt8 = 0
+        if setting.enabled {
+            switch setting.effect {
+            case .breathing: mode = 1
+            case .spectrumCycle: mode = 2
+            case .rainbowWave: mode = 3
+            case .pulse: mode = 10
+            default: mode = 0
+            }
+        }
+        let speeds: [UInt8] = [0, 0xE1, 0xEB, 0xF5]     // low / med / high (asusd)
+        let speed = speeds[min(3, max(1, setting.speed))]
+        var color: (UInt8, UInt8, UInt8) = (0, 0, 0)
+        if setting.enabled {
+            color = setting.effect.usesColor ? setting.rawRGB : (255, 255, 255)
+        }
+        var effect = [UInt8](repeating: 0, count: 17)
+        effect[0] = 0x5D
+        effect[1] = 0xB3
+        effect[2] = 0x00                  // zone 0 = all zones
+        effect[3] = mode
+        effect[4] = color.0
+        effect[5] = color.1
+        effect[6] = color.2
+        effect[7] = speed
+        effect[8] = 0x00                  // direction (not exposed in the UI)
+        let set = [UInt8]([0x5D, 0xB5] + [UInt8](repeating: 0, count: 15))
+        let apply = [UInt8]([0x5D, 0xB4] + [UInt8](repeating: 0, count: 15))
+        for packet in [effect, set, apply] {
+            let r = Self.sendNumberedReport(handle: handle, reportID: 0x5D, bytes: packet)
+            if r != kIOReturnSuccess {
+                return "内建键盘 Aura 写入失败：\(Self.describe(ioReturn: r))"
+            }
+            usleep(12_000)
+        }
+        return nil
+    }
+
+    // MARK: OMNI mouse (ROG HARPE ACE AIM LAB EDITION, scroll-wheel lighting)
+
+    private func applyMouse(handle: IOHIDDevice, setting: LightingSetting) -> String? {
+        var mode: UInt8 = 0
+        if !setting.enabled {
+            mode = 0xF0                    // LightingMode.Off
+        } else {
+            switch setting.effect {
+            case .breathing: mode = 1
+            case .spectrumCycle: mode = 2
+            case .reactive: mode = 4
+            default: mode = 0
+            }
+        }
+        let (red, green, blue) = (setting.enabled && setting.effect.usesColor) ? setting.rawRGB : (0, 0, 0)
+        var packet = [UInt8](repeating: 0, count: 64)
+        packet[0] = 0x03
+        packet[1] = 0x51
+        packet[2] = 0x28
+        packet[3] = 0x01                  // LightingZone.Scrollwheel
+        packet[4] = 0x00
+        packet[5] = mode
+        packet[6] = setting.effectBrightnessByte
+        packet[7] = red
+        packet[8] = green
+        packet[9] = blue
+        let writeResult = Self.sendNumberedReport(handle: handle, reportID: 3, bytes: packet)
+        if writeResult != kIOReturnSuccess {
+            return "OMNI 鼠标灯效写入失败：\(Self.describe(ioReturn: writeResult))"
+        }
+        usleep(15_000)
+        var flush = [UInt8](repeating: 0, count: 64)
+        flush[0] = 0x03
+        flush[1] = 0x50
+        flush[2] = 0x03
+        let flushResult = Self.sendNumberedReport(handle: handle, reportID: 3, bytes: flush)
+        if flushResult != kIOReturnSuccess {
+            return "OMNI 鼠标设置提交失败：\(Self.describe(ioReturn: flushResult))"
+        }
+        usleep(15_000)
+        return nil
+    }
+
+    // MARK: ROG DELTA S headset (two earcup I2C-bridge LED controllers)
+
+    /// Diagnostics: read Delta S status (0x12 0x13) and light config (0x12 0x03).
+    /// G-Helper's ParseLighting reads mode from config[5], brightness config[6], colour config[7..9].
+    func deltaSLightingStateSummary() -> String {
+        usleep(300_000)
+        guard let device = devices.first(where: { $0.productID == 0x1943 }), let handle = device.lightingInterface else {
+            return "no Delta S"
+        }
+        if deltaSCollector == nil { deltaSCollector = HIDReplyCollector() }
+        let collector = deltaSCollector!
+        IOHIDDeviceRegisterInputReportCallback(handle, collector.buffer, 64, hidReplyCallback,
+                                               Unmanaged.passUnretained(collector).toOpaque())
+        IOHIDDeviceScheduleWithRunLoop(handle, CFRunLoopGetCurrent(), CFRunLoopMode.defaultMode.rawValue)
+        guard IOHIDDeviceOpen(handle, IOOptionBits(kIOHIDOptionsTypeNone)) == kIOReturnSuccess else { return "open failed" }
+        defer { IOHIDDeviceClose(handle, IOOptionBits(kIOHIDOptionsTypeNone)) }
+
+        func read(_ command: UInt8) -> [UInt8]? {
+            var data = [UInt8](repeating: 0, count: 64)
+            data[0] = 0xCC; data[1] = 0x12; data[2] = command
+            collector.reports.removeAll()
+            let wr = data.withUnsafeBufferPointer {
+                IOHIDDeviceSetReport(handle, kIOHIDReportTypeOutput, 0, $0.baseAddress!, 64)
+            }
+            guard wr == kIOReturnSuccess else { return nil }
+            let deadline = Date().addingTimeInterval(0.5)
+            while Date() < deadline {
+                for r in collector.reports where r.count >= 12 && r[0] == 0xCC && r[1] == 0x12 && r[2] == command {
+                    return r
+                }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.003))
+            }
+            return nil
+        }
+        let status = read(0x13)
+        let config = read(0x03)
+        func hex(_ r: [UInt8]?) -> String {
+            guard let r else { return "nil" }
+            return r.prefix(16).map { String(format: "%02X", $0) }.joined(separator: " ")
+        }
+        var summary = "status=[" + hex(status) + "] config=[" + hex(config) + "]"
+        if let c = config, c.count >= 12 {
+            summary += " mode=\(c[5]) brightness=\(c[6]) rgb=\(c[7]),\(c[8]),\(c[9])"
+        }
+        return summary
+    }
+
+    private func applyDeltaS(handle: IOHIDDevice, setting: LightingSetting) -> String? {
+        // Every Delta S command must be ACKed (echoed) before the next one is sent.
+        // G-Helper's WriteForResponse is synchronous; firing ~40 commands with a fixed
+        // sleep alone left the headset's I2C bridge lighting unchanged.
+        // Keep the collector alive on the manager: an input-report callback registered
+        // with a run loop can still fire after applyDeltaS returns. (A local collector
+        // produced a dangling-context SIGSEGV on the second lighting application.)
+        if deltaSCollector == nil { deltaSCollector = HIDReplyCollector() }
+        let collector = deltaSCollector!
+        IOHIDDeviceRegisterInputReportCallback(handle, collector.buffer, 64, hidReplyCallback,
+                                               Unmanaged.passUnretained(collector).toOpaque())
+        IOHIDDeviceScheduleWithRunLoop(handle, CFRunLoopGetCurrent(), CFRunLoopMode.defaultMode.rawValue)
+
+        func send(_ bytes: [UInt8]) -> Bool {
+            var data = bytes
+            if data.count < 64 { data += [UInt8](repeating: 0, count: 64 - data.count) }
+            if data.count > 64 { data = Array(data.prefix(64)) }
+            collector.reports.removeAll()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.002))
+            collector.reports.removeAll()
+            let r = data.withUnsafeBufferPointer { buffer in
+                IOHIDDeviceSetReport(handle, kIOHIDReportTypeOutput, 0, buffer.baseAddress!, 64)
+            }
+            guard r == kIOReturnSuccess else { return false }
+            let deadline = Date().addingTimeInterval(0.25)
+            while Date() < deadline {
+                for report in collector.reports where report.count >= 7 {
+                    if report[1] == data[1] && report[2] == data[2] {
+                        if report[5] == 0xFF && report[6] == 0xAA { return false }   // firmware NAK
+                        return true
+                    }
+                }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.003))
+            }
+            return false
+        }
+        func register(_ controller: UInt8, _ reg: UInt8, _ payload: [UInt8]) -> Bool {
+            return send([0xCC, 0x80, 0x00, controller, 0x00, 0x01, reg, UInt8(payload.count)] + payload)
+        }
+        func pause(_ paused: Bool) -> Bool {
+            return send([0xCC, 0x60, 0x10, 0x00, 0x00, paused ? 0x00 : 0x01])
+        }
+        var ok = true
+        func frame(_ mode: UInt8, _ color: (UInt8, UInt8, UInt8)?) {
+            guard ok else { return }
+            ok = pause(true)
+            if let c = color {
+                var leds: [UInt8] = [0x18]
+                for _ in 0..<8 { leds += [c.0, c.2, c.1] }   // controllers take R B G
+                for controller: UInt8 in [0xCC, 0xCE] {
+                    ok = ok && register(controller, 0x00, [0x81, 0x60])
+                    ok = ok && register(controller, 0x03, leds)
+                }
+                guard ok else { return }
+                ok = pause(false)
+                ok = ok && pause(true)
+            }
+            guard ok else { return }
+            var config = [UInt8](repeating: 0, count: 17)
+            config[0] = 0x10
+            config[2] = mode
+            config[16] = 0x01
+            for controller: UInt8 in [0xCC, 0xCE] {
+                ok = ok && register(controller, 0x00, [0x80, 0x20])
+                ok = ok && register(controller, 0x03, config)
+            }
+            for commit: UInt8 in [0x55, 0xAA] {
+                for controller: UInt8 in [0xCC, 0xCE] {
+                    ok = ok && register(controller, 0x00, [0x80, 0xA0])
+                    ok = ok && register(controller, 0x01, [commit])
+                }
+                usleep(20_000)
+            }
+            ok = ok && pause(false)
+        }
+
+        // If the headset was left in Aura "Music" (direct) mode by Armoury Crate,
+        // ordinary lighting frames are ignored until direct mode is switched off.
+        // This mirrors G-Helper's ExitMusic(): PauseBus(true); SetDirectMode(false); PauseBus(false).
+        _ = pause(true)
+        for controller: UInt8 in [0xCC, 0xCE] {
+            ok = ok && register(controller, 0x00, [0x80, 0x20])
+            ok = ok && register(controller, 0x01, [0x00])
+            ok = ok && register(controller, 0x00, [0x80, 0x2F])
+            ok = ok && register(controller, 0x01, [0x01])
+        }
+        _ = pause(false)
+        guard ok else { return "ROG DELTA S 退出音乐灯效模式失败" }
+
+        let raw = setting.rawRGB
+        if !setting.enabled {
+            frame(1, (0, 0, 0))
+            frame(1, (0, 0, 0))
+            return ok ? nil : "ROG DELTA S 关闭灯效失败"
+        }
+        var mode: UInt8 = 1
+        switch setting.effect {
+        case .breathing: mode = 2
+        case .strobing: mode = 3
+        case .spectrumCycle: mode = 4
+        case .rainbowWave: mode = 5
+        default: mode = 1
+        }
+        let hasColor = setting.effect != .spectrumCycle && setting.effect != .rainbowWave
+        if hasColor {
+            frame(mode, (0, 0, 0))
+            frame(mode, raw)
+        } else {
+            frame(mode, nil)
+            frame(mode, nil)
+        }
+        return ok ? nil : "ROG DELTA S 灯效写入失败"
+    }
+
+    private static func sendNumberedReport(handle: IOHIDDevice, reportID: UInt8, bytes: [UInt8]) -> IOReturn {
+        var data = bytes
+        if data.isEmpty || data[0] != reportID { data.insert(reportID, at: 0) }
+        if data.count < 64 { data += [UInt8](repeating: 0, count: 64 - data.count) }
+        if data.count > 64 { data = Array(data.prefix(64)) }
+        return data.withUnsafeBufferPointer { pointer in
+            IOHIDDeviceSetReport(handle, kIOHIDReportTypeOutput, CFIndex(reportID), pointer.baseAddress!, 64)
+        }
+    }
+
+    /// HFX has its own key layout, so solid colour uses the firmware Static mode (0x00).
+    /// Black + brightness 0 = lights off.
+    static func staticEffectReport(setting: LightingSetting) -> [UInt8] {
+        var report = [UInt8](repeating: 0, count: 65)
+        report[1] = 0x51
+        report[2] = 0x2C
+        report[3] = 0x00
+        report[5] = 30
+        report[6] = setting.enabled ? setting.effectBrightnessByte : 0
+        report[7] = 0
+        report[9] = 0x02
+        if setting.enabled {
+            let (red, green, blue) = setting.rawRGB
+            report[10] = red
+            report[11] = green
+            report[12] = blue
+        }
+        return report
+    }
+
+    private static func sendReport(handle: IOHIDDevice, report: [UInt8]) -> IOReturn {
+        // Per hidapi semantics: when the first byte is 0x00, the report ID is 0 and the
+        // 64 bytes after it are the actual report payload.
+        let reportID = report[0]
+        let payload = Array(report.dropFirst())
+        return payload.withUnsafeBufferPointer { pointer in
+            IOHIDDeviceSetReport(handle,
+                                 kIOHIDReportTypeOutput,
+                                 CFIndex(reportID),
+                                 pointer.baseAddress!,
+                                 CFIndex(payload.count))
+        }
+    }
+
+    /// Builds the 65-byte `0x51 0x2C` firmware effect command.
+    ///
+    /// The original OpenRGB byte layout (color_mode = 16 for single-colour effects, an empty
+    /// 7-slot palette for wave) was ACKed by the FALCHION but three effects did not animate.
+    /// G-Helper's actively-tested AsusKeyboard::BuildAuraPacket sends instead:
+    ///   [7] colour mode: 0 = solid/single colour, 1 = random/firmware colours; 16 is for TWO
+    ///       alternating colours, not the single-colour case.
+    ///   [8] direction: 0 for wave (G-Helper does not set an OpenRGB direction value here).
+    ///   [10..12] primary colour. (colour2 / background stay black; we expose one colour.)
+    ///   brightness is a 0…100 percentage, speed is 255 (slow) / 30 (normal) / 10 (fast).
+    static func effectReport(setting: LightingSetting) -> [UInt8] {
+        let effect = setting.effect
+        var report = [UInt8](repeating: 0, count: 65)
+        report[0] = 0x00
+        report[1] = 0x51
+        report[2] = 0x2C
+        report[3] = effect.modeByte
+        report[4] = 0x00
+        report[5] = setting.effectSpeedByte
+        report[6] = setting.effectBrightnessByte
+        report[7] = effect == .rainbowWave ? 1 : 0   // random colour for wave, single colour otherwise
+        report[8] = 0x00
+        report[9] = 0x02                              // per-LED keyboard marker
+
+        if effect.usesColor {
+            let (red, green, blue) = setting.rawRGB
+            report[10] = red
+            report[11] = green
+            report[12] = blue
+        }
+        return report
+    }
+
+    private static func describe(ioReturn: IOReturn) -> String {
+        String(format: "0x%08X", ioReturn)
+    }
+
+    // MARK: - Persistence
+
+    private func loadLighting() {
+        guard let data = defaults.data(forKey: "rogLightingSettings"),
+              let decoded = try? JSONDecoder().decode([String: LightingSetting].self, from: data) else { return }
+        lightingSettings = decoded
+    }
+
+    private func persistLighting() {
+        if let data = try? JSONEncoder().encode(lightingSettings) {
+            defaults.set(data, forKey: "rogLightingSettings")
+        }
+    }
+}
+
+
+/// Collects HID input reports for a single short, synchronous query (used by the OMNI receiver).
+final class HIDReplyCollector {
+    var reports: [[UInt8]] = []
+    let buffer: UnsafeMutablePointer<UInt8>
+
+    init() {
+        buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: 64)
+        buffer.initialize(repeating: 0, count: 64)
+    }
+
+    deinit {
+        buffer.deinitialize(count: 64)
+        buffer.deallocate()
+    }
+}
+
+private let hidReplyCallback: IOHIDReportCallback = { context, _, _, _, _, report, length in
+    guard let context = context else { return }
+    let collector = Unmanaged<HIDReplyCollector>.fromOpaque(context).takeUnretainedValue()
+    collector.reports.append(Array(UnsafeBufferPointer(start: report, count: length)))
+}
+
+
+/// Called by IOHIDManager when a matching ASUS HID device is added or removed.
+private let rogDeviceChangedCallback: IOHIDDeviceCallback = { context, _, _, _ in
+    guard let context else { return }
+    let manager = Unmanaged<ROGPeripheralManager>.fromOpaque(context).takeUnretainedValue()
+    DispatchQueue.main.async { manager.refreshNow() }
+    // IOHIDManager sometimes delivers the removal callback just before its device snapshot updates.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { manager.refreshNow() }
+}
