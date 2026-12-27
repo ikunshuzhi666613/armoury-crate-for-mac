@@ -162,6 +162,8 @@ struct ROGView: View {
             if displayDevices.isEmpty {
                 emptyDevices
             } else {
+                syncAllCard
+                    .padding(.top, 12)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: 4),
                           alignment: .leading, spacing: 14) {
                     ForEach(displayDevices) { device in
@@ -313,7 +315,7 @@ struct ROGView: View {
 
     private var auraTab: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("在「同步设备」里勾选要一起变化的设备；这里可以把同一套灯效和颜色应用到所有已选的设备，也可以在下面单独细调每台。")
+            Text("以下是按设备单独设置灯效；如果要所有设备一起变，请回到「同步设备」里使用「Aura Sync · 神光同步」。")
                 .font(.system(size: 10.5))
                 .foregroundStyle(Pal.textSecondary)
 
@@ -323,7 +325,6 @@ struct ROGView: View {
                     .foregroundStyle(Pal.textTertiary)
                     .padding(.top, 20)
             } else {
-                syncAllCard
                 ForEach(selectedDevices) { device in
                     VStack(alignment: .leading, spacing: 11) {
                         HStack(spacing: 8) {
