@@ -129,6 +129,7 @@ struct RootView: View {
         switch app.page {
         case .dashboard: DashboardView()
         case .monitor: DevicesView()
+        case .systemSettings: SystemSettingsView()
         case .performance: PerformanceView()
         case .fans: FansView()
         case .rog: ROGView()

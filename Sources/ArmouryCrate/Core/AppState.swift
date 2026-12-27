@@ -4,6 +4,7 @@ import SwiftUI
 enum AppPage: String, CaseIterable, Identifiable {
     case dashboard
     case monitor
+    case systemSettings
     case performance
     case fans
     case rog
@@ -17,6 +18,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         switch self {
         case .dashboard: return "Dashboard"
         case .monitor: return "Devices"
+        case .systemSettings: return "System Settings"
         case .performance: return "Scenario Profiles"
         case .fans: return "Fan Xpert"
         case .rog: return "灯效 & Aura Sync"
@@ -30,6 +32,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         switch self {
         case .dashboard: return "首页"
         case .monitor: return "设备"
+        case .systemSettings: return "系统设置"
         case .performance: return "情境设置档"
         case .fans: return "风扇控制"
         case .rog: return "灯效 & Aura Sync"
@@ -43,6 +46,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         switch self {
         case .dashboard: return "HOME · COMMAND CENTER"
         case .monitor: return "SYSTEM TELEMETRY"
+        case .systemSettings: return "DEVICE SETUP"
         case .performance: return "PERFORMANCE"
         case .fans: return "THERMAL"
         case .rog: return "ROG PERIPHERALS"
@@ -56,6 +60,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         switch self {
         case .dashboard: return "square.grid.2x2.fill"
         case .monitor: return "waveform.path.ecg"
+        case .systemSettings: return "slider.horizontal.3"
         case .performance: return "speedometer"
         case .fans: return "fanblades.fill"
         case .rog: return "lightbulb.fill"
@@ -67,7 +72,7 @@ enum AppPage: String, CaseIterable, Identifiable {
 
     var group: String {
         switch self {
-        case .dashboard, .monitor: return "系统"
+        case .dashboard, .monitor, .systemSettings: return "系统"
         case .performance, .fans, .rog: return "控制"
         case .library, .processes: return "应用"
         case .settings: return "其他"

@@ -60,7 +60,10 @@ struct DevicesView: View {
     // MARK: Tiles
 
     private var laptopTile: some View {
-        VStack(spacing: 5) {
+        Button {
+            app.navigate(to: .systemSettings)
+        } label: {
+            VStack(spacing: 5) {
             Group {
                 if let art = ROGLaptopAsset.image {
                     Image(nsImage: art)
@@ -90,8 +93,11 @@ struct DevicesView: View {
                 .foregroundStyle(Pal.textTertiary)
                 .lineLimit(1)
                 .truncationMode(.middle)
+            }
+            .contentShape(Rectangle())
         }
-        .help("\(monitor.info.cpuName)\n\(monitor.gpuName)")
+        .buttonStyle(.plain)
+        .help("\(monitor.info.cpuName)\n\(monitor.gpuName)\n点击打开系统设置")
     }
 
     private func peripheralTile(_ device: ROGDevice) -> some View {
