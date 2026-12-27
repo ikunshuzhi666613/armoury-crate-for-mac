@@ -26,6 +26,19 @@ enum AppPage: String, CaseIterable, Identifiable {
         }
     }
 
+    var chineseTitle: String {
+        switch self {
+        case .dashboard: return "首页"
+        case .monitor: return "设备"
+        case .performance: return "情境设置档"
+        case .fans: return "风扇控制"
+        case .rog: return "灯效 & Aura Sync"
+        case .library: return "游戏库"
+        case .processes: return "进程"
+        case .settings: return "设置"
+        }
+    }
+
     var subtitle: String {
         switch self {
         case .dashboard: return "HOME · COMMAND CENTER"
@@ -69,6 +82,9 @@ final class AppState: ObservableObject {
     @Published var isSidebarCollapsed: Bool = false {
         didSet { UserDefaults.standard.set(isSidebarCollapsed, forKey: "sidebarCollapsed") }
     }
+    @Published var launchPage: AppPage = .dashboard {
+        didSet { UserDefaults.standard.set(launchPage.rawValue, forKey: "launchPage") }
+    }
     @Published var accentTheme: AccentTheme {
         didSet { UserDefaults.standard.set(accentTheme.rawValue, forKey: "accentTheme") }
     }
@@ -96,6 +112,9 @@ final class AppState: ObservableObject {
     init() {
         let defaults = UserDefaults.standard
         isSidebarCollapsed = defaults.bool(forKey: "sidebarCollapsed")
+        let savedLaunch = AppPage(rawValue: defaults.string(forKey: "launchPage") ?? "") ?? .dashboard
+        launchPage = savedLaunch
+        page = savedLaunch
         accentTheme = AccentTheme(rawValue: defaults.string(forKey: "accentTheme") ?? "") ?? .crimson
         let storedInterval = defaults.double(forKey: "refreshInterval")
         refreshInterval = storedInterval > 0 ? storedInterval : 1.0
@@ -150,6 +169,7 @@ final class AppState: ObservableObject {
 
     func resetPreferences() {
         accentTheme = .crimson
+        launchPage = .dashboard
         refreshInterval = 1.0
         showMenuBar = true
         performance.keepAwakeInTurbo = true

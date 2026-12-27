@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 enum AppMeta {
     static let version = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "0.1.0"
@@ -14,26 +15,420 @@ struct SettingsView: View {
 
     @State private var showResetConfirmation = false
     @AppStorage("deviceDisplayName") private var deviceDisplayName: String = AppState.defaultDeviceDisplayName
+    @State private var selectedTab: SettingsTab = .general
+    @State private var themeExpanded = true
+    @State private var imageStyleExpanded = true
+
+    private enum SettingsTab: Int, CaseIterable {
+        case general, updates, about
+
+        var title: String {
+            switch self {
+            case .general: return "一般设置"
+            case .updates: return "更新中心"
+            case .about: return "关于"
+            }
+        }
+    }
 
     var body: some View {
-        let accent = app.accentTheme
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 14) {
-                header(accent: accent)
-                appearanceCard(accent: accent)
-                behaviorCard(accent: accent)
-                capabilityCard(accent: accent)
-                aboutCard(accent: accent)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("设置")
+                    .font(.system(size: 26, weight: .heavy))
+                    .foregroundStyle(Pal.textPrimary)
+
+                settingsTabBar.padding(.top, 14)
+                settingsTabContent.padding(.top, 16)
             }
             .padding(.horizontal, 26)
-            .padding(.top, 24)
+            .padding(.top, 16)
             .padding(.bottom, 26)
         }
         .alert("恢复默认设置？", isPresented: $showResetConfirmation) {
             Button("恢复默认", role: .destructive) { app.resetPreferences() }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("将重置主题色、刷新频率、菜单栏与唤醒偏好。不会删除已添加的应用、灯光设置或 LaunchAgent。")
+            Text("将重置主题、启动页面、刷新频率、菜单栏与唤醒偏好。不会删除已添加的应用、灯光设置或 LaunchAgent。")
+        }
+    }
+
+    // MARK: Windows-style settings shell
+
+    private var settingsTabBar: some View {
+        let accent = app.accentTheme
+        return HStack(spacing: 0) {
+            ForEach(SettingsTab.allCases, id: \.self) { tab in
+                Button {
+                    selectedTab = tab
+                } label: {
+                    VStack(spacing: 9) {
+                        Text(tab.title)
+                            .font(.system(size: 15, weight: selectedTab == tab ? .semibold : .regular))
+                            .foregroundStyle(selectedTab == tab ? Pal.textPrimary : Pal.textSecondary)
+                        ZStack(alignment: .bottom) {
+                            Rectangle().fill(Pal.border).frame(height: 1)
+                            if selectedTab == tab {
+                                LinearGradient(colors: [accent.primary.opacity(0),
+                                                        accent.primary.opacity(0.9),
+                                                        accent.primary.opacity(0)],
+                                               startPoint: .leading, endPoint: .trailing)
+                                    .frame(height: 2)
+                            }
+                        }
+                    }
+                    .frame(width: 148)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    @ViewBuilder
+    private var settingsTabContent: some View {
+        switch selectedTab {
+        case .general: generalTab
+        case .updates: updatesTab
+        case .about: aboutTab
+        }
+    }
+
+    private var generalTab: some View {
+        let accent = app.accentTheme
+        return VStack(alignment: .leading, spacing: 18) {
+            startPageSection
+            customThemeSection(accent: accent)
+            deviceImageStyleSection
+            moreSettingsSection(accent: accent)
+        }
+    }
+
+    // MARK: Start page
+
+    private var startPageSection: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("启动页面")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Pal.textPrimary)
+                Text("选择您的登录页面")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Pal.textTertiary)
+            }
+            Spacer(minLength: 20)
+            Menu {
+                ForEach(AppPage.allCases) { page in
+                    Button(page.chineseTitle) { app.launchPage = page }
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    Text(app.launchPage.chineseTitle)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Pal.textPrimary)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(Pal.textSecondary)
+                }
+                .padding(.horizontal, 10)
+                .frame(width: 182, height: 28)
+                .background(Pal.panelRaised)
+                .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Pal.borderStrong, lineWidth: 1))
+                .contentShape(Rectangle())
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(Pal.panel)
+    }
+
+    // MARK: Themes
+
+    private var themeGridColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .leading), count: 4)
+    }
+
+    private var darkThemeOrder: [AccentTheme] {
+        [.crimson, .volt, .cyan, .ultraviolet, .anniversary]
+    }
+
+    private func customThemeSection(accent: AccentTheme) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            collapsibleHeader("自定义主题", expanded: $themeExpanded)
+
+            if themeExpanded {
+                VStack(alignment: .leading, spacing: 12) {
+                    themeModeTitle("深色模式", accent: accent)
+                    LazyVGrid(columns: themeGridColumns, alignment: .leading, spacing: 12) {
+                        ForEach(darkThemeOrder, id: \.self) { theme in
+                            themeChoice(theme, currentAccent: accent)
+                        }
+                    }
+
+                    themeModeTitle("浅色模式", accent: accent)
+                    LazyVGrid(columns: themeGridColumns, alignment: .leading, spacing: 12) {
+                        lightThemeOption
+                    }
+
+                    themeModeTitle("根据系统设置", accent: accent)
+                    LazyVGrid(columns: themeGridColumns, alignment: .leading, spacing: 12) {
+                        systemThemeOption
+                    }
+                }
+                .padding(16)
+                .background(Pal.panel)
+            }
+        }
+    }
+
+    private func themeModeTitle(_ title: String, accent: AccentTheme) -> some View {
+        HStack(spacing: 7) {
+            SlashRule(tint: accent.primary)
+            Text(title)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Pal.textPrimary)
+        }
+    }
+
+    private func themeChoice(_ theme: AccentTheme, currentAccent: AccentTheme) -> some View {
+        let selected = app.accentTheme == theme
+        return Button {
+            withAnimation(.easeInOut(duration: 0.2)) { app.accentTheme = theme }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: selected ? "largecircle.fill.circle" : "circle")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(selected ? currentAccent.primary : Pal.textSecondary)
+                themePreview(theme)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(theme.displayName)
+    }
+
+    private func themePreview(_ theme: AccentTheme) -> some View {
+        ZStack {
+            if theme == .anniversary {
+                LinearGradient(colors: [Color(hex: 0x1C1811), Color(hex: 0x0B0A08)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                HStack(spacing: 2) {
+                    Text("20")
+                        .font(.system(size: 30, weight: .black, design: .rounded))
+                        .italic()
+                        .foregroundStyle(Color(hex: 0xD6BE7E))
+                    Image(nsImage: ROGLogoAsset.eyeImage)
+                        .resizable()
+                        .renderingMode(.template)
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 45, height: 26)
+                        .foregroundStyle(Color(hex: 0xD6BE7E))
+                }
+            } else {
+                LinearGradient(colors: themePreviewColors(theme),
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                themePreviewLabel(theme)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 52)
+        .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous)
+            .strokeBorder(theme == .anniversary ? Color(hex: 0xB89C57).opacity(0.65) : Color.white.opacity(0.06),
+                          lineWidth: 1))
+    }
+
+    private func themePreviewColors(_ theme: AccentTheme) -> [Color] {
+        switch theme {
+        case .crimson: return [Color(hex: 0x3D3F43), Color(hex: 0x1F2023)]
+        case .volt: return [Color(hex: 0xC2A77F), Color(hex: 0x7D664D)]
+        case .cyan: return [Color(hex: 0x146B6B), Color(hex: 0x063637)]
+        case .ultraviolet: return [Color(hex: 0x80603C), Color(hex: 0x473321)]
+        case .anniversary: return [Color(hex: 0x1C1811), Color(hex: 0x0B0A08)]
+        }
+    }
+
+    @ViewBuilder
+    private func themePreviewLabel(_ theme: AccentTheme) -> some View {
+        switch theme {
+        case .crimson:
+            Text("ROG").font(.system(size: 21, weight: .black, design: .rounded)).italic()
+                .foregroundStyle(Color(hex: 0xED3440))
+        case .volt:
+            Text("TUF GAMING").font(.system(size: 14, weight: .heavy)).tracking(0.8)
+                .foregroundStyle(Color.white)
+        case .cyan:
+            Text("ASUS PRIME").font(.system(size: 14, weight: .heavy)).tracking(0.8)
+                .foregroundStyle(Color(hex: 0xE7F8F4))
+        case .ultraviolet:
+            Text("ProArt").font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Color(hex: 0xF8EAD7))
+        case .anniversary:
+            EmptyView()
+        }
+    }
+
+    private var lightThemeOption: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "circle")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Pal.textSecondary)
+            ZStack {
+                LinearGradient(colors: [Color(hex: 0xF1F1F1), Color(hex: 0xD4D4D4)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                Text("ROG").font(.system(size: 21, weight: .black, design: .rounded)).italic()
+                    .foregroundStyle(Color(hex: 0x242424))
+            }
+            .frame(height: 52)
+            .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        }
+        .opacity(0.42)
+        .help("浅色模式暂未适配 macOS 版")
+    }
+
+    private var systemThemeOption: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "circle")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Pal.textSecondary)
+            ZStack {
+                HStack(spacing: 0) {
+                    Color(hex: 0x1A1A1A)
+                    Color(hex: 0xECECEC)
+                }
+                Text("ROG").font(.system(size: 21, weight: .black, design: .rounded)).italic()
+                    .foregroundStyle(Color.white)
+            }
+            .frame(height: 52)
+            .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        }
+        .opacity(0.42)
+        .help("跟随系统设置暂未适配 macOS 版")
+    }
+
+    // MARK: Device picture style
+
+    private var deviceImageStyleSection: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            collapsibleHeader("设备图片风格", expanded: $imageStyleExpanded)
+
+            if imageStyleExpanded {
+                HStack(alignment: .center, spacing: 12) {
+                    Text("选择你喜欢的显示风格。如选择实拍风格图片但加载失败，将自动显示线稿风格。")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Pal.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 12)
+                    Button("重新加载图片") { peripherals.rescan() }
+                        .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
+                        .controlSize(.small)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(Pal.panel)
+            }
+        }
+    }
+
+    private func collapsibleHeader(_ title: String, expanded: Binding<Bool>) -> some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.16)) { expanded.wrappedValue.toggle() }
+        } label: {
+            HStack(spacing: 8) {
+                Text(title)
+                    .font(.system(size: 14.5, weight: .semibold))
+                    .foregroundStyle(Pal.textPrimary)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.up")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Pal.textSecondary)
+                    .rotationEffect(.degrees(expanded.wrappedValue ? 0 : 180))
+            }
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Existing macOS preferences kept below the reference sections
+
+    private func moreSettingsSection(accent: AccentTheme) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("更多设置")
+                .font(.system(size: 14.5, weight: .semibold))
+                .foregroundStyle(Pal.textPrimary)
+
+            HStack(alignment: .center, spacing: 12) {
+                settingLabel("设备名称", "首页和设备页显示的笔记本名称；留空则使用默认名称。CPU / GPU 型号自动从系统信息读取。")
+                Spacer()
+                TextField(AppState.defaultDeviceDisplayName, text: $deviceDisplayName)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Pal.textPrimary)
+                    .multilineTextAlignment(.trailing)
+                    .padding(.horizontal, 10)
+                    .frame(width: 220, height: 28)
+                    .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(0.05)))
+                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Pal.border, lineWidth: 1))
+            }
+            .padding(16)
+            .panel(radius: 15)
+
+            behaviorCard(accent: accent)
+        }
+    }
+
+    // MARK: Update centre
+
+    private var updatesTab: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Armoury Crate for Mac")
+                    .font(.system(size: 17, weight: .heavy))
+                    .foregroundStyle(Pal.textPrimary)
+                Text("当前版本 \(AppMeta.version) (\(AppMeta.build))")
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(Pal.textSecondary)
+                Text("这个版本没有后台自动更新。点击下面的按钮会打开 GitHub Releases，可下载最新的 universal 压缩包并手动替换应用。")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Pal.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Button("打开 GitHub Releases") { openReleasesPage() }
+                        .buttonStyle(GhostButtonStyle(accent: app.accentTheme.primary))
+                    Text("github.com/ikunshuzhi666613/armoury-crate-for-mac")
+                        .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                        .foregroundStyle(Pal.textTertiary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .panel(radius: 15)
+        }
+    }
+
+    private func openReleasesPage() {
+        if let url = URL(string: "https://github.com/ikunshuzhi666613/armoury-crate-for-mac/releases") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    // MARK: About tab
+
+    private var aboutTab: some View {
+        let accent = app.accentTheme
+        return VStack(alignment: .leading, spacing: 14) {
+            aboutCard(accent: accent)
+            capabilityCard(accent: accent)
         }
     }
 

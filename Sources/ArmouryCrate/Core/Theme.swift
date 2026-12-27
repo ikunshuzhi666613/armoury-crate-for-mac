@@ -8,51 +8,57 @@ enum AccentTheme: String, CaseIterable, Identifiable, Codable {
     case cyan
     case volt
     case ultraviolet
+    case anniversary
 
     var id: String { rawValue }
 
     var displayName: String {
         switch self {
-        case .crimson: return "Crimson"
-        case .cyan: return "Cyber Cyan"
-        case .volt: return "Volt"
-        case .ultraviolet: return "Ultraviolet"
+        case .crimson: return "ROG"
+        case .cyan: return "ASUS PRIME"
+        case .volt: return "TUF GAMING"
+        case .ultraviolet: return "ProArt"
+        case .anniversary: return "20th Anniversary"
         }
     }
 
     var chineseName: String {
         switch self {
-        case .crimson: return "ROG 红"
-        case .cyan: return "赛博青"
-        case .volt: return "荧光绿"
-        case .ultraviolet: return "暗夜紫"
+        case .crimson: return "ROG"
+        case .cyan: return "ASUS PRIME"
+        case .volt: return "TUF GAMING"
+        case .ultraviolet: return "ProArt"
+        case .anniversary: return "20 周年"
         }
     }
 
     var primary: Color {
         switch self {
         case .crimson: return Color(hex: 0xFF0033)
-        case .cyan: return Color(hex: 0x22E5FF)
-        case .volt: return Color(hex: 0xB6FF3B)
-        case .ultraviolet: return Color(hex: 0xA885FF)
+        case .cyan: return Color(hex: 0x00C9B7)
+        case .volt: return Color(hex: 0xE4B05F)
+        case .ultraviolet: return Color(hex: 0xC88A55)
+        case .anniversary: return Color(hex: 0xCDB270)
         }
     }
 
     var secondary: Color {
         switch self {
         case .crimson: return Color(hex: 0xFF5A70)
-        case .cyan: return Color(hex: 0x4D8CFF)
-        case .volt: return Color(hex: 0x2BFFC6)
-        case .ultraviolet: return Color(hex: 0xFF5BC8)
+        case .cyan: return Color(hex: 0x51E3CF)
+        case .volt: return Color(hex: 0xF2D397)
+        case .ultraviolet: return Color(hex: 0xE3AE7A)
+        case .anniversary: return Color(hex: 0xE2D098)
         }
     }
 
     var nsColor: NSColor {
         switch self {
         case .crimson: return NSColor(hex: 0xFF0033)
-        case .cyan: return NSColor(hex: 0x22E5FF)
-        case .volt: return NSColor(hex: 0xB6FF3B)
-        case .ultraviolet: return NSColor(hex: 0xA885FF)
+        case .cyan: return NSColor(hex: 0x00C9B7)
+        case .volt: return NSColor(hex: 0xE4B05F)
+        case .ultraviolet: return NSColor(hex: 0xC88A55)
+        case .anniversary: return NSColor(hex: 0xCDB270)
         }
     }
 }
