@@ -680,6 +680,10 @@ private struct KeyboardDetailContent: View {
         case .rainDrop: return "雨滴"
         case .pulse: return "脉冲"
         case .strobing: return "闪烁"
+        case .laser: return "激光"
+        case .ripple: return "涟漪"
+        case .comet: return "彗星"
+        case .flash: return "跳跃闪烁"
         }
     }
 
@@ -695,6 +699,10 @@ private struct KeyboardDetailContent: View {
         case .rainDrop: return "cloud.rain"
         case .pulse: return "dot.radiowaves.left.and.right"
         case .strobing: return "bolt.circle"
+        case .laser: return "bolt.horizontal.fill"
+        case .ripple: return "water.waves"
+        case .comet: return "moon.stars.fill"
+        case .flash: return "bolt.fill"
         }
     }
 

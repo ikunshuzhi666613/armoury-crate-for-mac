@@ -142,6 +142,10 @@ struct SystemLightingView: View {
         case .staticColor: return "恒亮"
         case .spectrumCycle: return "彩色循环"
         case .rainbowWave: return "彩虹"
+        case .starryNight: return "繁星"
+        case .rainDrop: return "雨滴"
+        case .reactive: return "触发"
+        case .pulse: return "闪烁"
         default: return effect.title
         }
     }

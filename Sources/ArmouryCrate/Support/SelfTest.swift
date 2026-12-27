@@ -75,6 +75,9 @@ enum SelfTest {
                 print("      interfaces: " + device.interfaces.map { String(format: "page=0x%04X usage=%d in=%d out=%d feature=%d", $0.usagePage, $0.usage, $0.maxInputReportSize, $0.maxOutputReportSize, $0.maxFeatureReportSize) }.joined(separator: " | "))
                 print("      note: \(device.notes ?? "-")")
             }
+            if CommandLine.arguments.contains("--firmwareprobe") {
+                print("firmwareprobe: " + manager.laptopAuraFirmwareInfo())
+            }
             if CommandLine.arguments.contains("--deltastate"), let delta = manager.devices.first(where: { $0.productID == 0x1943 }) {
                 print("deltastate before: " + manager.deltaSLightingStateSummary())
                 var test = manager.setting(for: delta.id)

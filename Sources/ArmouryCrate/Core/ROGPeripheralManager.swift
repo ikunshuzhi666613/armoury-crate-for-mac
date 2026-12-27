@@ -50,7 +50,7 @@ enum ROGLightingSupport {
     var effects: [AuraEffect] {
         switch self {
         case .auraKeyboard, .auraKeyboardChunked: return AuraEffect.keyboardEffects
-        case .auraLaptopKeyboard: return [.staticColor, .breathing, .spectrumCycle, .rainbowWave, .pulse]
+        case .auraLaptopKeyboard: return AuraEffect.laptopPerKeyEffects
         case .auraMouseOmni: return [.staticColor, .breathing, .spectrumCycle, .reactive]
         case .auraHeadsetDeltaS: return [.staticColor, .breathing, .strobing, .spectrumCycle, .rainbowWave]
         default: return []
@@ -150,6 +150,10 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
     case rainDrop
     case pulse
     case strobing
+    case laser
+    case ripple
+    case comet
+    case flash
 
     var id: String { rawValue }
 
@@ -157,6 +161,14 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
     static let keyboardEffects: [AuraEffect] = [
         .staticColor, .breathing, .spectrumCycle, .reactive,
         .rainbowWave, .starryNight, .current, .rainDrop,
+    ]
+
+    /// G614JV firmware probe (0x5D feature report byte 9) reports 0x03 = per-key.
+    /// Per-key keyboards add Star / Rain / Highlight / Laser / Ripple / Comet / Flash.
+    /// Order mirrors the Windows Armoury Crate 系统设置 → 灯光 grid.
+    static let laptopPerKeyEffects: [AuraEffect] = [
+        .staticColor, .breathing, .pulse, .spectrumCycle, .rainbowWave, .comet,
+        .flash, .starryNight, .rainDrop, .reactive, .laser, .ripple,
     ]
 
     var title: String {
@@ -171,6 +183,10 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
         case .rainDrop: return "雨滴"
         case .pulse: return "脉冲"
         case .strobing: return "频闪"
+        case .laser: return "激光"
+        case .ripple: return "涟漪"
+        case .comet: return "彗星"
+        case .flash: return "跳跃闪烁"
         }
     }
 
@@ -186,6 +202,10 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
         case .rainDrop: return "RAIN DROP"
         case .pulse: return "PULSE"
         case .strobing: return "STROBING"
+        case .laser: return "LASER"
+        case .ripple: return "RIPPLE"
+        case .comet: return "COMET"
+        case .flash: return "FLASH"
         }
     }
 
@@ -201,6 +221,10 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
         case .rainDrop: return "cloud.rain.fill"
         case .pulse: return "heart.fill"
         case .strobing: return "bolt.circle.fill"
+        case .laser: return "bolt.horizontal.fill"
+        case .ripple: return "water.waves"
+        case .comet: return "moon.stars.fill"
+        case .flash: return "bolt.fill"
         }
     }
 
@@ -216,6 +240,10 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
         case .rainDrop: return "雨滴落下的动态效果"
         case .pulse: return "明暗脉冲（内建键盘）"
         case .strobing: return "快速爆闪（ROG DELTA S）"
+        case .laser: return "激光灯效（内建 per-key 键盘）"
+        case .ripple: return "涟漪扩散灯光（内建 per-key 键盘）"
+        case .comet: return "彗星拖尾效果（内建 per-key 键盘）"
+        case .flash: return "跳跃闪烁（内建 per-key 键盘）"
         }
     }
 
@@ -239,6 +267,26 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
         case .rainDrop: return 9
         case .pulse: return 10
         case .strobing: return 3
+        case .laser, .ripple, .comet, .flash: return 0x0F
+        }
+    }
+
+    /// Mode byte for the built-in N-KEY keyboard (0x5D 0xB3, asusd AuraModeNum).
+    var laptopModeByte: UInt8 {
+        switch self {
+        case .staticColor: return 0
+        case .breathing: return 1
+        case .spectrumCycle: return 2
+        case .rainbowWave: return 3
+        case .starryNight: return 4
+        case .rainDrop: return 5
+        case .reactive: return 6
+        case .laser: return 7
+        case .ripple: return 8
+        case .pulse: return 10
+        case .comet: return 11
+        case .flash: return 12
+        case .strobing, .current: return 0
         }
     }
 
@@ -360,7 +408,7 @@ final class ROGPeripheralManager: ObservableObject {
         0x1B7E: (.keyboard, .auraKeyboardChunked, "Aura USB 键盘协议 · 静态色 + 7 种动态光效 · 波浪使用分块报文（参考 G-Helper）"),
         0x1943: (.headset, .auraHeadsetDeltaS, "ROG DELTA S · 双耳罩 Aura 灯效（G-Helper I2C-bridge 协议）"),
         0x1ACE: (.receiver, .lampArray, "ROG OMNI RECEIVER · 经 0x01 通道查询配对设备；鼠标灯效通过通道 3 控制。"),
-        0x19B6: (.keyboard, .auraLaptopKeyboard, "内建 ROG N-KEY 键盘 · Aura USB 光效（asusd 0x5D 协议）· 需在「输入监控」中授权"),
+        0x19B6: (.keyboard, .auraLaptopKeyboard, "内建 ROG N-KEY 键盘 · 固件回报 per-key · Aura USB 光效（asusd 0x5D 协议）· 需在「输入监控」中授权"),
     ]
 
     init() {
@@ -536,6 +584,53 @@ final class ROGPeripheralManager: ObservableObject {
         batteryLevels = batteryLevels.filter { liveIDs.contains($0.key) }
         batteryCharging = batteryCharging.filter { liveIDs.contains($0.key) }
         refreshBatteryLevels()
+    }
+
+    /// Ask the built-in N-KEY firmware which backlight hardware it really has.
+    /// Protocol from asusctl `firmware_probe.rs` / G-Helper `AuraProbe`:
+    /// 0x5D B9 + "ASUS Tech.Inc." + query 0x5D 05 20 31 00 20, then read feature 0x5D.
+    /// Byte 9 of the reply is 0x02 multi-zone, 0x03 per-key, 0x04 single-zone.
+    func laptopAuraFirmwareInfo() -> String {
+        guard let device = devices.first(where: { $0.productID == 0x19B6 }),
+              let handle = device.lightingInterface else { return "N-KEY device/interface not found" }
+        let open = IOHIDDeviceOpen(handle, IOOptionBits(kIOHIDOptionsTypeNone))
+        guard open == kIOReturnSuccess else {
+            return "probe open failed: \(Self.describe(ioReturn: open))"
+        }
+        defer { IOHIDDeviceClose(handle, IOOptionBits(kIOHIDOptionsTypeNone)) }
+
+        let query: [UInt8] = [0x05, 0x20, 0x31, 0x00, 0x20]
+        let probes: [[UInt8]] = [
+            [0x5D, 0xB9],
+            [0x5D] + Array("ASUS Tech.Inc.".utf8),
+            [0x5D] + query,
+        ]
+        for probe in probes {
+            _ = Self.sendNumberedReport(handle: handle, reportID: 0x5D, bytes: probe)
+            usleep(35_000)
+        }
+        var reply = [UInt8](repeating: 0, count: 64)
+        reply[0] = 0x5D
+        var length = CFIndex(reply.count)
+        let result = reply.withUnsafeMutableBufferPointer { ptr in
+            IOHIDDeviceGetReport(handle, kIOHIDReportTypeFeature, CFIndex(0x5D), ptr.baseAddress!, &length)
+        }
+        guard result == kIOReturnSuccess, length >= 10 else {
+            return "probe read failed: \(Self.describe(ioReturn: result)) len=\(length)"
+        }
+        let bytes = Array(reply.prefix(min(Int(length), 18)))
+        let echoed = bytes.count >= 6 && Array(bytes.prefix(5)) == query
+        let type = bytes.count > 9 ? bytes[9] : 0
+        let name: String
+        switch type {
+        case 0x02: name = "multi-zone (4-zone)"
+        case 0x03: name = "per-key"
+        case 0x04: name = "single-zone"
+        default: name = "unknown"
+        }
+        return String(format: "type=0x%02X (%@) echoed=%@ year=0x%02X reply=%@",
+                      type, name, echoed ? "yes" : "no", bytes.count > 10 ? bytes[10] : 0,
+                      bytes.map { String(format: "%02X", $0) }.joined(separator: " "))
     }
 
     // MARK: - Peripheral battery (G-Helper 0x12 queries)
@@ -804,16 +899,7 @@ final class ROGPeripheralManager: ObservableObject {
     // MARK: Built-in N-KEY keyboard (asusd 5D Aura protocol)
 
     private func applyLaptop(handle: IOHIDDevice, setting: LightingSetting) -> String? {
-        var mode: UInt8 = 0
-        if setting.enabled {
-            switch setting.effect {
-            case .breathing: mode = 1
-            case .spectrumCycle: mode = 2
-            case .rainbowWave: mode = 3
-            case .pulse: mode = 10
-            default: mode = 0
-            }
-        }
+        let mode: UInt8 = setting.enabled ? setting.effect.laptopModeByte : 0
         let speeds: [UInt8] = [0, 0xE1, 0xEB, 0xF5]     // low / med / high (asusd)
         let speed = speeds[min(3, max(1, setting.speed))]
         var color: (UInt8, UInt8, UInt8) = (0, 0, 0)

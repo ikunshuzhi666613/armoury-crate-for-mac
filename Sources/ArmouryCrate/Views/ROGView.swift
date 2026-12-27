@@ -512,6 +512,10 @@ struct ROGView: View {
         case .rainDrop: return "cloud.rain"
         case .pulse: return "dot.radiowaves.left.and.right"
         case .strobing: return "bolt.circle"
+        case .laser: return "bolt.horizontal.fill"
+        case .ripple: return "water.waves"
+        case .comet: return "moon.stars.fill"
+        case .flash: return "bolt.fill"
         }
     }
 
