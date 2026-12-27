@@ -3,6 +3,7 @@
 ## Unreleased
 
 - ROG PELTA (2.4GHz)：接入开源 pelta-control 文档的 `0xCC` 灯光协议，支持恒亮 / 呼吸 / 闪烁 / 彩色循环与亮度；读回验证 0x12 0x03 / 0x12 0x13 可返回真实灯光状态。按用户确认，PELTA 与龙鳞 Ace 一样可用彩色循环兼容彩虹。
+- 加入 ASUS 官方 ROG Logo 动画（Armoury Crate 自带 ROG 之眼素材，裁剪适配 312 LED），并设为官方模式的默认动画。
 - AniMe Vision 内置 ASUS 官方 AniMe Vision 内容库的 7 段 GIF（Halloween II、Love、Meta、Fighting Games 2022、Play with me、Sagittarius、Electronic music）：逐帧转为 312 LED 数据，保留原始播放速度（25/33 fps），加入「官方」模式、缩略图画廊、自动播放与停止。
 - 左侧栏 AniMe Vision 从空占位改为真实页面：展示已连接的 AniMe Matrix 键盘和完整点阵编辑器，并提供「设备详情」入口；设备详情里的 AniMe 矩阵标签保留，两者复用同一编辑器。
 - ROG STRIX FLARE II ANIMATE 的 AniMe Matrix 已适配：用 `0xFF02` 无编号 1024 字节帧（`60 81 ...`）驱动 312 颗 LED；键盘详情新增「AniMe 矩阵」标签，支持真实错位点阵画板、清空 / 全亮 / ROG 预设、波浪动画与灰度亮度。官方内容库已接入；本地 GIF 导入和板载存储未实现。

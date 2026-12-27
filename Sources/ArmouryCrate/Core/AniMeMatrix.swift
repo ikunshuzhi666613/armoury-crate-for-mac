@@ -104,9 +104,12 @@ enum AniMeMatrix {
         return frame
     }
 
-    /// The seven public AniMe Vision content-libraries GIFs published by ASUS.
+    /// The seven public AniMe Vision content-library GIFs published by ASUS,
+    /// plus the stock Armoury Crate ROG-eye logo animation.
     /// Source: https://rog.asus.com.cn/content/anime-vision-pixel-editor/
     static let officialAnimations: [OfficialAniMeAnimation] = [
+        OfficialAniMeAnimation(id: "ROGLogo", title: "ROG Logo",
+                               blurb: "Armoury Crate 自带的 ROG 之眼 Logo 动画，适配到 312 LED。", fps: 33, posterFrame: 23),
         OfficialAniMeAnimation(id: "HalloweenII", title: "Halloween II",
                                blurb: "不给糖就捣蛋！南瓜篮里装的可不是糖果……", fps: 25, posterFrame: 25),
         OfficialAniMeAnimation(id: "Love", title: "Love",

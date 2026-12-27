@@ -56,6 +56,9 @@ The seven AniMe Vision content-library animations bundled as
 AniMe Vision Pixel Editor page
 <https://rog.asus.com.cn/content/anime-vision-pixel-editor/> and converted frame by
 frame to the FLARE II ANIMATE’s 312-LED staggered layout (19 × 24 cells).
+The additional ROG Logo clip (`Resources/ROGAnime_ROGLogo.bin`) was converted from the `normal/asus_2.gif` stock Armoury Crate animation in
+<https://github.com/AgonXhaferi/anime_matrix_animations>, which states that its files were taken from Armoury Crate's AniMe Matrix library and remain ASUS property.
+
 The artwork and animation content remain the property of ASUSTeK Computer Inc.;
 they are not licensed under GPL-3.0. The official page describes the content as
 available for supported ROG devices.

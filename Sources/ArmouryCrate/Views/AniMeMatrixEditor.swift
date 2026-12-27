@@ -137,7 +137,7 @@ struct AniMeMatrixEditor: View {
                         .foregroundStyle(Pal.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text("官方 AniMe Vision 内容库的 7 段 ASUS GIF 已逐帧转成 312 LED 数据；未实现本地 GIF 导入和板载存储。")
+                    Text("8 段 ASUS 官方动画（7 段内容库 GIF + ROG Logo）已逐帧转成 312 LED 数据；未实现本地 GIF 导入和板载存储。")
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundStyle(Pal.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -309,7 +309,7 @@ struct AniMeMatrixEditor: View {
     private var officialGallery: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("ASUS 官方 AniMe Vision 内容库")
+                Text("ASUS 官方 AniMe 动画内容")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Pal.textPrimary)
                 Text("\(AniMeMatrix.officialAnimations.count) 个动画 · GIF 逐帧转为 312 LED")
