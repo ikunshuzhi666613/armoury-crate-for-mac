@@ -4,6 +4,7 @@
 
 - ROG PELTA (2.4GHz)：接入开源 pelta-control 文档的 `0xCC` 灯光协议，支持恒亮 / 呼吸 / 闪烁 / 彩色循环与亮度；读回验证 0x12 0x03 / 0x12 0x13 可返回真实灯光状态。按用户确认，PELTA 与龙鳞 Ace 一样可用彩色循环兼容彩虹。
 - 修正 AniMe Matrix 灯珠几何：实际是 37 列 × 12 行的逐行错开点阵（第 r 行从 2r 列开始，312 个有效灯珠行优先），之前误用了 24 行 ×19 列双行交错表。画板/预览、8 段官方动画和 ROG Logo 全部按新映射重新生成。
+- 两段 ROG Logo 动画改为键盘的横向朝向（90° 旋转后按 37×12 物理点阵重采样），不再是笔记本素材的竖向朝向。
 - 新增第二个官方 ROG Logo 动画样式「ROG Logo · Glitch」：来自 Armoury Crate 自带的故障闪烁版 ROG 之眼素材；官方画廊现有 9 段。
 - 加入 ASUS 官方 ROG Logo 动画（Armoury Crate 自带 ROG 之眼素材，裁剪适配 312 LED），并设为官方模式的默认动画。
 - AniMe Vision 内置 ASUS 官方 AniMe Vision 内容库的 7 段 GIF（Halloween II、Love、Meta、Fighting Games 2022、Play with me、Sagittarius、Electronic music）：逐帧转为 312 LED 数据，保留原始播放速度（25/33 fps），加入「官方」模式、缩略图画廊、自动播放与停止。
