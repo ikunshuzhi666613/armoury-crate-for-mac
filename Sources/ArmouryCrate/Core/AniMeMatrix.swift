@@ -99,7 +99,7 @@ enum AniMeMatrix {
     /// Source: https://rog.asus.com.cn/content/anime-vision-pixel-editor/
     static let officialAnimations: [OfficialAniMeAnimation] = [
         OfficialAniMeAnimation(id: "ROGLogo", title: "ROG Logo",
-                               blurb: "Armoury Crate 自带的 ROG 之眼 Logo 动画，适配到 312 LED。", fps: 33, posterFrame: 22),
+                               blurb: "Armoury Crate 自带的 ROG 之眼 Logo 动画，适配到 312 LED。", fps: 33, posterFrame: 20),
         OfficialAniMeAnimation(id: "ROGLogoGlitch", title: "ROG Logo · Glitch",
                                blurb: "另一段 Armoury Crate 自带的 ROG 之眼 Logo 动画：故障闪烁版。", fps: 3.3, posterFrame: 28),
         OfficialAniMeAnimation(id: "HalloweenII", title: "Halloween II",
