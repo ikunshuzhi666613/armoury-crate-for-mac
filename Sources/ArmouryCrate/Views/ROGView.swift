@@ -15,7 +15,6 @@ struct ROGView: View {
     @State private var syncSetting = LightingSetting()
     @State private var syncMessage: String?
     @State private var syncMessageIsError = false
-    @State private var syncGeneration = 0
 
     private enum ROGSyncTab: Int, CaseIterable {
         case sync, aura
@@ -134,7 +133,7 @@ struct ROGView: View {
     private var syncTab: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("在被选取的设备上应用 Aura Sync 灯效，或点击“设置设备灯光”快捷键以设置该设备灯效。")
+                Text("勾选要启用 Aura Sync 神光同步的设备；每个设备的统一灯效在「Aura灯效」里调整，点“设置设备灯光”可单独设置该设备。")
                 Text("*是否支持设备灯效因型号而异")
                 Text("有关 Windows 动态照明的详细信息，请参阅 FAQ。")
             }
@@ -162,8 +161,6 @@ struct ROGView: View {
             if displayDevices.isEmpty {
                 emptyDevices
             } else {
-                syncAllCard
-                    .padding(.top, 12)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: 4),
                           alignment: .leading, spacing: 14) {
                     ForEach(displayDevices) { device in
@@ -315,48 +312,27 @@ struct ROGView: View {
 
     private var auraTab: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("以下是按设备单独设置灯效；如果要所有设备一起变，请回到「同步设备」里使用「Aura Sync · 神光同步」。")
+            Text("这里调整的是「同步设备」中已启用 Aura Sync 的设备共用的灯效和颜色。单独设置某台设备，请从「设备」页进入该设备的详情。")
                 .font(.system(size: 10.5))
                 .foregroundStyle(Pal.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             if selectedDevices.isEmpty {
-                Text("当前没有勾选任何设备。回到「同步设备」勾选后再设置灯光。")
+                Text("当前没有启用神光同步的设备。请到「同步设备」里勾选要启用的设备。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Pal.textTertiary)
+                    .padding(.top, 20)
+            } else if syncableDevices.isEmpty {
+                Text("已勾选的设备没有可写的灯光接口。请换一个支持灯光控制的设备。")
                     .font(.system(size: 11))
                     .foregroundStyle(Pal.textTertiary)
                     .padding(.top, 20)
             } else {
-                ForEach(selectedDevices) { device in
-                    VStack(alignment: .leading, spacing: 11) {
-                        HStack(spacing: 8) {
-                            Image(systemName: cardIcon(for: device))
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(Pal.textPrimary)
-                            Text(ROGDisplayName.name(for: device, builtInName: displayName))
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(Pal.textPrimary)
-                            Spacer(minLength: 8)
-                            if let level = peripherals.batteryLevels[device.id] {
-                                Text("\(level)%")
-                                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                                    .foregroundStyle(Pal.textSecondary)
-                            }
-                            Text(device.lightingSupport.label)
-                                .font(.system(size: 9.5, weight: .semibold))
-                                .foregroundStyle(device.lightingSupport.isControllable ? Pal.success : Pal.textTertiary)
-                        }
-                        if device.lightingSupport.isControllable {
-                            LightingPanel(device: device, accent: accent)
-                                .id("\(device.id)-\(syncGeneration)")
-                        } else {
-                            Text("此设备当前只读，未发现可写的灯光接口。")
-                                .font(.system(size: 10.5))
-                                .foregroundStyle(Pal.textTertiary)
-                        }
-                    }
-                    .padding(15)
-                    .background(Pal.panel)
-                    .overlay(Rectangle().strokeBorder(Pal.overlay(0.05), lineWidth: 1))
-                }
+                syncAllCard
+                Text("已启用 Aura Sync：" + syncableDevices.map { ROGDisplayName.name(for: $0, builtInName: displayName) }.joined(separator: "  ·  "))
+                    .font(.system(size: 9.5, weight: .medium))
+                    .foregroundStyle(Pal.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .onChange(of: excludedIDs) { _, _ in syncMessage = nil }
@@ -402,12 +378,12 @@ struct ROGView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Pal.textPrimary)
                 Spacer(minLength: 8)
-                Text("已选 \(targets.count) 台可控设备" + (skipped > 0 ? " · \(skipped) 台不支持灯效会跳过" : ""))
+                Text("已启用神光同步 \(targets.count) 台" + (skipped > 0 ? " · \(skipped) 台不支持灯效会跳过" : ""))
                     .font(.system(size: 9.5, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
             }
 
-            Text("同一个灯效 + 同一个颜色写入所有已选设备。只显示这些设备共同支持的灯效；亮度与速度仍按各设备分别设置。")
+            Text("这就是同步到所有已启用设备的灯效。只显示这些设备共同支持的灯效；亮度与速度仍按各设备分别设置。")
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(Pal.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -453,7 +429,7 @@ struct ROGView: View {
                             .foregroundStyle(Pal.textTertiary)
                     }
                     Spacer(minLength: 8)
-                    Button("同步到所选设备") { applySync() }
+                    Button("应用 Aura Sync") { applySync() }
                         .buttonStyle(PrimaryButtonStyle(tint: accent.primary))
                 }
 
@@ -562,7 +538,6 @@ struct ROGView: View {
                 success += 1
             }
         }
-        syncGeneration += 1
         if failures.isEmpty {
             syncMessage = "已同步到 \(success) 台设备 · \(syncDisplayTitle(effect))"
             syncMessageIsError = false
