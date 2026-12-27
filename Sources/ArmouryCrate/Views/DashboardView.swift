@@ -285,7 +285,7 @@ struct DashboardView: View {
     }
 
     private func statColumn(_ title: String, rows: [OfficialStat]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(title)
                     .font(.system(size: 22, weight: .regular))
@@ -446,7 +446,7 @@ struct OfficialStatRow: View {
                 }
             }
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 2)
     }
 }
 
