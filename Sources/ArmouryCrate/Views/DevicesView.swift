@@ -102,7 +102,7 @@ struct DevicesView: View {
 
     private func peripheralTile(_ device: ROGDevice) -> some View {
         Button {
-            if device.kind == .keyboard || device.kind == .mouse {
+            if device.kind == .keyboard || device.kind == .mouse || device.kind == .headset {
                 app.openPeripheralDetail(device)
             } else {
                 app.navigate(to: .rog)

@@ -52,14 +52,18 @@ private struct KeyboardDetailContent: View {
     @State private var applyWorkItem: DispatchWorkItem?
     @State private var feedback: String?
     @State private var feedbackIsError = false
+    @State private var audioVolume: Double = 56
+    @State private var audioMuted = false
+    @State private var audioLoaded = false
 
     private enum DetailTab: Hashable {
-        case lighting, battery
+        case lighting, battery, audio
 
         var title: String {
             switch self {
             case .lighting: return "灯光"
             case .battery: return "电量"
+            case .audio: return "音量"
             }
         }
     }
@@ -71,6 +75,7 @@ private struct KeyboardDetailContent: View {
         var result: [DetailTab] = []
         if device.lightingSupport.isControllable { result.append(.lighting) }
         if peripherals.supportsBattery(device) { result.append(.battery) }
+        if device.kind == .headset { result.append(.audio) }
         return result
     }
 
@@ -91,7 +96,13 @@ private struct KeyboardDetailContent: View {
             .padding(.top, 16)
             .padding(.bottom, 28)
         }
-        .onAppear(perform: loadSetting)
+        .onAppear {
+            loadSetting()
+            if device.kind == .headset { loadAudioIfNeeded() }
+        }
+        .onChange(of: activeTab) { _, tab in
+            if tab == .audio { loadAudioIfNeeded() }
+        }
         .onChange(of: setting) { _, _ in
             guard autoApplyReady else { return }
             scheduleApply()
@@ -165,6 +176,7 @@ private struct KeyboardDetailContent: View {
         switch activeTab {
         case .lighting: lightingContent
         case .battery: batteryContent
+        case .audio: audioTab
         }
     }
 
@@ -513,7 +525,7 @@ private struct KeyboardDetailContent: View {
         case .mouse:
             return "这里只列出鼠标实际支持的灯效；DPI、轮询率、直线修正、定位角度和按键映射在 macOS 上无法设置，所以没有放进标签栏。"
         case .headset:
-            return "这里只列出耳机实际支持的灯效；Windows 版的音频和按键设置在 macOS 上无法设置，所以没有放进标签栏。"
+            return "这里只列出耳机实际支持的灯效；按键映射和固件更新在 macOS 上无法设置，所以没有放进标签栏。音量在「音量」标签中调整。"
         default:
             return "这里只列出设备实际支持的灯效。"
         }
@@ -535,6 +547,112 @@ private struct KeyboardDetailContent: View {
         case 13..<38: return "battery.25"
         default: return "battery.0"
         }
+    }
+
+    // MARK: Volume tab (ROG DELTA S)
+
+    private var audioTab: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 20) {
+                Image(systemName: audioMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                    .font(.system(size: 54, weight: .light))
+                    .foregroundStyle(accent.primary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("系统输出音量")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Pal.textPrimary)
+                    Text("\(Int(audioVolume))%")
+                        .font(.system(size: 38, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Pal.textPrimary)
+                        .monospacedDigit()
+                    Text(audioMuted ? "已静音" : "调节当前默认输出设备")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(audioMuted ? Pal.warning : Pal.textSecondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(22)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Pal.panel)
+
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("音量")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Pal.textSecondary)
+                    Spacer()
+                    Text("\(Int(audioVolume))%")
+                        .font(.system(size: 11.5, weight: .bold, design: .monospaced))
+                        .foregroundStyle(Pal.textPrimary)
+                }
+                Slider(value: $audioVolume, in: 0...100, onEditingChanged: { editing in
+                    if !editing && audioLoaded { applyAudioVolume() }
+                })
+                .tint(accent.primary)
+
+                Toggle("静音", isOn: $audioMuted)
+                    .toggleStyle(.switch)
+                    .tint(accent.primary)
+                    .onChange(of: audioMuted) { _, newValue in
+                        if audioLoaded { applyAudioMuted(newValue) }
+                    }
+            }
+            .padding(16)
+            .background(Pal.panel)
+
+            HStack(alignment: .top, spacing: 10) {
+                Button("重新读取音量") { loadAudio(force: true) }
+                    .buttonStyle(GhostButtonStyle(accent: accent.primary))
+                Text("调整的是 macOS 当前默认输出设备的系统音量。如果默认输出不是 ROG DELTA S，请先在 系统设置 → 声音 中切换输出设备。")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Pal.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Text("Windows 版的 7.1 环绕、麦克风降噪、音效均衡等设置没有搬到 macOS；这里只保留能真实控制的输出音量。")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(Pal.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func loadAudioIfNeeded() {
+        guard !audioLoaded else { return }
+        loadAudio(force: false)
+    }
+
+    private func loadAudio(force: Bool) {
+        guard force || !audioLoaded else { return }
+        let volumeText = Self.osascript("output volume of (get volume settings)")
+        let muteText = Self.osascript("output muted of (get volume settings)")
+        if let value = Double(volumeText) { audioVolume = min(100, max(0, value)) }
+        if !muteText.isEmpty { audioMuted = (muteText == "true") }
+        audioLoaded = true
+    }
+
+    private func applyAudioVolume() {
+        _ = Self.osascript("set volume output volume \(Int(audioVolume.rounded()))")
+    }
+
+    private func applyAudioMuted(_ muted: Bool) {
+        _ = Self.osascript("set volume output muted \(muted ? "true" : "false")")
+    }
+
+    private static func osascript(_ script: String) -> String {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        process.arguments = ["-e", script]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = FileHandle.nullDevice
+        do {
+            try process.run()
+            process.waitUntilExit()
+        } catch {
+            return ""
+        }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        return String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
 
     // MARK: Names + mapping
