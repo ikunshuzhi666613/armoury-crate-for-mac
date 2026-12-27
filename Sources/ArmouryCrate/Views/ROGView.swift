@@ -14,13 +14,12 @@ struct ROGView: View {
     @State private var showHueAlert = false
 
     private enum ROGSyncTab: Int, CaseIterable {
-        case sync, aura, ai
+        case sync, aura
 
         var title: String {
             switch self {
             case .sync: return "同步设备"
             case .aura: return "Aura灯效"
-            case .ai: return "AI神光同步"
             }
         }
     }
@@ -123,7 +122,6 @@ struct ROGView: View {
         switch selectedTab {
         case .sync: syncTab
         case .aura: auraTab
-        case .ai: aiTab
         }
     }
 
@@ -348,22 +346,6 @@ struct ROGView: View {
                 }
             }
         }
-    }
-
-    private var aiTab: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 34, weight: .light))
-                .foregroundStyle(Pal.textTertiary)
-            Text("AI神光同步")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Pal.textSecondary)
-            Text("此功能依赖云端灯光同步服务，macOS 版暂未接入。")
-                .font(.system(size: 11))
-                .foregroundStyle(Pal.textTertiary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 100)
     }
 
     // MARK: Helpers
