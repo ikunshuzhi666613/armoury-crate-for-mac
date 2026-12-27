@@ -78,7 +78,7 @@ struct AniMeMatrixEditor: View {
                         Spacer(minLength: 0)
                     }
 
-                    Text("24 行交错的 312 颗 LED。画板模式点击或拖动；“全亮 / ROG”会立即发送，手绘后用右侧「发送到键盘」。波浪为本地生成的连续帧。")
+                    Text("12 行 × 37 列交错点阵，每下一行比上一行向右错开 2 格（312 颗 LED）。画板点击或拖动；“全亮 / ROG”会发送，手绘后用右侧「发送到键盘」。")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Pal.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -167,7 +167,7 @@ struct AniMeMatrixEditor: View {
                                  y: (geo.size.height - cell * CGFloat(AniMeMatrix.rows)) / 2)
             Canvas { context, _ in
                 for (index, point) in AniMeMatrix.coordinateByIndex.enumerated() {
-                    let gcol = CGFloat(point.column + (point.row + 1) / 2)
+                    let gcol = CGFloat(point.column)
                     let inset = cell * 0.12
                     let rect = CGRect(x: origin.x + gcol * cell + inset,
                                       y: origin.y + CGFloat(point.row) * cell + inset,
@@ -194,7 +194,7 @@ struct AniMeMatrixEditor: View {
             .allowsHitTesting(matrixMode == .draw)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 390)
+        .frame(height: 250)
         .background(Pal.panel)
         .overlay(Rectangle().strokeBorder(Pal.overlay(0.1), lineWidth: 1))
         .clipShape(Rectangle())
@@ -357,7 +357,7 @@ struct AniMeMatrixEditor: View {
             let ox = (size.width - cell * CGFloat(AniMeMatrix.columns)) / 2
             let oy = (size.height - cell * CGFloat(AniMeMatrix.rows)) / 2
             for (index, point) in AniMeMatrix.coordinateByIndex.enumerated() {
-                let gcol = CGFloat(point.column + (point.row + 1) / 2)
+                let gcol = CGFloat(point.column)
                 let inset = cell * 0.14
                 let rect = CGRect(x: ox + gcol * cell + inset,
                                   y: oy + CGFloat(point.row) * cell + inset,
@@ -367,7 +367,7 @@ struct AniMeMatrixEditor: View {
                              with: .color(level > 0.01 ? accent.primary.opacity(0.25 + 0.75 * level) : Pal.overlay(0.10)))
             }
         }
-        .frame(width: 50, height: 64)
+        .frame(width: 74, height: 28)
         .background(Pal.bg0)
         .overlay(Rectangle().strokeBorder(Pal.overlay(0.08), lineWidth: 1))
     }

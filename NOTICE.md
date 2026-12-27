@@ -49,6 +49,11 @@ non-commercial documentation. They are **not** licensed under GPL-3.0.
   documentation / ROG article and the product images above. See the file list in
   [`docs/reference/README.md`](docs/reference/README.md).
 
+## AniMe Matrix geometry
+
+The FLARE II ANIMATE’s real 37-column × 12-row active mask (row r begins at column r×2; 312 active cells in row-major order) is taken from
+<https://github.com/MikeOpitz99/PolyWollyWin> (`renderer.py`), an independent open-source controller for the keyboard.
+
 ## Official AniMe Vision animations
 
 The seven AniMe Vision content-library animations bundled as

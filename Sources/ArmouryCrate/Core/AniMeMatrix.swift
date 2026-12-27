@@ -10,41 +10,31 @@ struct OfficialAniMeAnimation: Identifiable, Equatable {
 }
 
 /// ROG STRIX FLARE II ANIMATE AniMe Matrix (312 LEDs).
-/// Layout and safe frame format are documented in
+/// Real geometry (PolyWollyWin renderer / Armoury Crate mask): 37 columns × 12 rows;
+/// row r begins at column r×2 and extends to the right edge. The 312 LEDs are sent
+/// in row-major order over the active cells only. Safe frame format per
 /// NicRoss512/ASUS-ROG-Strix-Flare-II-Animate-AniMe-Matrix-Protocol.
 enum AniMeMatrix {
     static let ledCount = 312
-    static let columns = 19
-    static let rows = 24
-    static let rowCounts: [Int] = [
-        19, 18, 18, 17, 17, 16, 16, 15, 15, 14, 14, 13,
-        13, 12, 12, 11, 11, 10, 10, 9, 9, 8, 8, 7,
-    ]
+    static let columns = 37
+    static let rows = 12
 
-    /// raw index → (physical row, dot within that row)
+    /// raw index → (row, column), row-major over active cells.
     static let coordinateByIndex: [(row: Int, column: Int)] = {
         var result: [(row: Int, column: Int)] = []
-        for pair in 0..<(rowCounts.count / 2) {
-            let lower = 2 * pair + 1
-            let upper = 2 * pair
-            for gcol in 0..<columns {
-                for row in [lower, upper] {
-                    let col = gcol - (row + 1) / 2
-                    if col >= 0, col < rowCounts[row] {
-                        result.append((row, col))
-                    }
-                }
+        for row in 0..<rows {
+            for col in (row * 2)..<columns {
+                result.append((row: row, column: col))
             }
         }
         return result
     }()
 
-    /// (physical row, global column 0...18) → raw framebuffer index, or -1
+    /// (row, column 0...36) → raw framebuffer index, or -1 when there is no LED.
     static let rawIndexByCell: [[Int]] = {
         var grid = Array(repeating: Array(repeating: -1, count: columns), count: rows)
         for (index, point) in coordinateByIndex.enumerated() {
-            let gcol = point.column + (point.row + 1) / 2
-            if gcol >= 0, gcol < columns { grid[point.row][gcol] = index }
+            grid[point.row][point.column] = index
         }
         return grid
     }()
@@ -58,7 +48,7 @@ enum AniMeMatrix {
     static func blankPixels() -> [UInt8] { [UInt8](repeating: 0, count: ledCount) }
     static func filledPixels() -> [UInt8] { [UInt8](repeating: 255, count: ledCount) }
 
-    /// 画板预设：横向排满 19 列的像素字 ROG
+    /// 画板预设：3 个 5×5 像素字 ROG，按真实 37×12 交错点阵摆放。
     static func rogPattern() -> [UInt8] {
         let glyphs: [[String]] = [
             ["11110", "10001", "11110", "10100", "10010"],
@@ -67,7 +57,7 @@ enum AniMeMatrix {
         ]
         var pixels = blankPixels()
         let top = 0
-        let start = 2
+        let start = 8
         for (letter, glyph) in glyphs.enumerated() {
             for (dy, line) in glyph.enumerated() {
                 for (dx, char) in line.enumerated() where char == "1" {
@@ -84,7 +74,7 @@ enum AniMeMatrix {
     static func wavePixels(phase: Double) -> [UInt8] {
         var pixels = blankPixels()
         for (index, point) in coordinateByIndex.enumerated() {
-            let gcol = Double(point.column + (point.row + 1) / 2)
+            let gcol = Double(point.column)
             let value = sin(gcol * 0.55 - phase + Double(point.row) * 0.16)
             let level = max(0, (value + 1) / 2)
             pixels[index] = UInt8(max(0, min(255, pow(level, 2.2) * 255)))
@@ -109,9 +99,9 @@ enum AniMeMatrix {
     /// Source: https://rog.asus.com.cn/content/anime-vision-pixel-editor/
     static let officialAnimations: [OfficialAniMeAnimation] = [
         OfficialAniMeAnimation(id: "ROGLogo", title: "ROG Logo",
-                               blurb: "Armoury Crate 自带的 ROG 之眼 Logo 动画，适配到 312 LED。", fps: 33, posterFrame: 23),
+                               blurb: "Armoury Crate 自带的 ROG 之眼 Logo 动画，适配到 312 LED。", fps: 33, posterFrame: 20),
         OfficialAniMeAnimation(id: "HalloweenII", title: "Halloween II",
-                               blurb: "不给糖就捣蛋！南瓜篮里装的可不是糖果……", fps: 25, posterFrame: 25),
+                               blurb: "不给糖就捣蛋！南瓜篮里装的可不是糖果……", fps: 25, posterFrame: 24),
         OfficialAniMeAnimation(id: "Love", title: "Love",
                                blurb: "爱心让你一整天都有好心情。", fps: 25, posterFrame: 37),
         OfficialAniMeAnimation(id: "Meta", title: "Meta",
@@ -119,7 +109,7 @@ enum AniMeMatrix {
         OfficialAniMeAnimation(id: "FightingGames2022", title: "Fighting Games 2022",
                                blurb: "让战斗开始吧，玩家们！", fps: 25, posterFrame: 216),
         OfficialAniMeAnimation(id: "PlayWithMe", title: "Play with me",
-                               blurb: "等你来玩，加入这场惊悚的游戏旅程。", fps: 33, posterFrame: 88),
+                               blurb: "等你来玩，加入这场惊悚的游戏旅程。", fps: 33, posterFrame: 199),
         OfficialAniMeAnimation(id: "Sagittarius", title: "Sagittarius",
                                blurb: "弓箭穿过重重阻碍，射向夜空。", fps: 25, posterFrame: 491),
         OfficialAniMeAnimation(id: "ElectronicMusic", title: "Electronic music",
