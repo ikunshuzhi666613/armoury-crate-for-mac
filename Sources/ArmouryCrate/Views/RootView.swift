@@ -94,29 +94,31 @@ struct RootView: View {
                            startPoint: .topLeading, endPoint: .center)
             // The real Armoury Crate home carries a very large, barely visible ROG eye
             // and the "20th anniversary" type behind the content.
-            GeometryReader { geo in
-                ZStack(alignment: .topLeading) {
-                    VStack(alignment: .leading, spacing: -24) {
-                        Text("20")
-                            .font(.system(size: max(120, geo.size.height * 0.33), weight: .black, design: .rounded))
-                            .italic()
-                        Text("TH ANNIVERSARY")
-                            .font(.system(size: 24, weight: .heavy, design: .default))
-                            .tracking(7)
-                    }
-                    .foregroundStyle(Color.white.opacity(0.026))
-                    .offset(x: geo.size.width * 0.07, y: geo.size.height * 0.035)
+            if accent == .anniversary {
+                GeometryReader { geo in
+                    ZStack(alignment: .topLeading) {
+                        VStack(alignment: .leading, spacing: -24) {
+                            Text("20")
+                                .font(.system(size: max(120, geo.size.height * 0.33), weight: .black, design: .rounded))
+                                .italic()
+                            Text("TH ANNIVERSARY")
+                                .font(.system(size: 24, weight: .heavy, design: .default))
+                                .tracking(7)
+                        }
+                        .foregroundStyle(Color.white.opacity(0.026))
+                        .offset(x: geo.size.width * 0.07, y: geo.size.height * 0.035)
 
-                    Image(nsImage: ROGLogoAsset.eyeImage)
-                        .resizable()
-                        .renderingMode(.template)
-                        .aspectRatio(contentMode: .fit)
-                        .foregroundStyle(Color.white.opacity(0.033))
-                        .rotationEffect(.degrees(-8))
-                        .frame(width: geo.size.width * 0.66)
-                        .offset(x: geo.size.width * 0.30, y: geo.size.height * 0.46)
+                        Image(nsImage: ROGLogoAsset.eyeImage)
+                            .resizable()
+                            .renderingMode(.template)
+                            .aspectRatio(contentMode: .fit)
+                            .foregroundStyle(Color.white.opacity(0.033))
+                            .rotationEffect(.degrees(-8))
+                            .frame(width: geo.size.width * 0.66)
+                            .offset(x: geo.size.width * 0.30, y: geo.size.height * 0.46)
+                    }
+                    .allowsHitTesting(false)
                 }
-                .allowsHitTesting(false)
             }
         }
         .ignoresSafeArea()
