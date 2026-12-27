@@ -592,6 +592,7 @@ enum ROGDeviceArt {
         if n.contains("HFX") { return load("ROGIconFalchionHFX") }
         if n.contains("FALCHION") { return load("ROGIconFalchion") }
         if n.contains("HARPE") { return load("ROGIconHarpe") }
+        if n.contains("OMNI") { return load("ROGIconOmni") }
         return nil
     }
 }
