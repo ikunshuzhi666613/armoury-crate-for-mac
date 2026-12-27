@@ -78,6 +78,45 @@ enum SelfTest {
             if CommandLine.arguments.contains("--firmwareprobe") {
                 print("firmwareprobe: " + manager.laptopAuraFirmwareInfo())
             }
+            if CommandLine.arguments.contains("--peltastate") {
+                print("peltastate: " + manager.peltaLightingStateSummary())
+            }
+            if CommandLine.arguments.contains("--peltalighttest"),
+               let pelta = manager.devices.first(where: { $0.productID == 0x1B84 }) {
+                let before = manager.peltaLightingStateSummary()
+                print("peltalight before: " + before)
+                var trial = manager.setting(for: pelta.id)
+                trial.enabled = true
+                trial.effect = .breathing
+                trial.brightness = 0.4
+                trial.red = 0.1; trial.green = 0.6; trial.blue = 1.0
+                print("peltalight apply: " + (manager.applyLighting(to: pelta, setting: trial) ?? "OK"))
+                usleep(350_000)
+                print("peltalight after: " + manager.peltaLightingStateSummary())
+
+                // Restore the previous raw lighting state (mode, brightness, RGB).
+                if let regex = try? NSRegularExpression(pattern: "mode=(\\d+) brightness=(\\d+) rgb=(\\d+),(\\d+),(\\d+)"),
+                   let m = regex.firstMatch(in: before, range: NSRange(before.startIndex..., in: before)),
+                   let r1 = Range(m.range(at: 1), in: before), let r2 = Range(m.range(at: 2), in: before),
+                   let r3 = Range(m.range(at: 3), in: before), let r4 = Range(m.range(at: 4), in: before),
+                   let r5 = Range(m.range(at: 5), in: before),
+                   let mode = Int(before[r1]), let level = Int(before[r2]),
+                   let red = Int(before[r3]), let green = Int(before[r4]), let blue = Int(before[r5]) {
+                    var restore = trial
+                    switch mode {
+                    case 1: restore.effect = .staticColor
+                    case 2: restore.effect = .breathing
+                    case 3: restore.effect = .strobing
+                    case 4: restore.effect = .spectrumCycle
+                    default: restore.effect = .staticColor
+                    }
+                    restore.brightness = Double(level) / 100
+                    restore.red = Double(red) / 255; restore.green = Double(green) / 255; restore.blue = Double(blue) / 255
+                    print("peltalight restore: " + (manager.applyLighting(to: pelta, setting: restore) ?? "OK"))
+                    usleep(350_000)
+                    print("peltalight restored: " + manager.peltaLightingStateSummary())
+                }
+            }
             if CommandLine.arguments.contains("--deltastate"), let delta = manager.devices.first(where: { $0.productID == 0x1943 }) {
                 print("deltastate before: " + manager.deltaSLightingStateSummary())
                 var test = manager.setting(for: delta.id)

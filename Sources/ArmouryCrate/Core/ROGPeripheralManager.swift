@@ -28,12 +28,14 @@ enum ROGLightingSupport {
     case auraMouseOmni
     /// ROG DELTA S headset (0x1943): two-earcup I2C bridge lighting protocol.
     case auraHeadsetDeltaS
+    /// ROG PELTA (2.4GHz dongle, 0x1B84): vendor report 0xCC, keys 0x28 / 0x03 / 0x13.
+    case auraHeadsetPelta
     case lampArray
     case none
 
     var label: String {
         switch self {
-        case .auraKeyboard, .auraKeyboardChunked, .auraKeyboardStandard, .auraLaptopKeyboard, .auraMouseOmni, .auraHeadsetDeltaS:
+        case .auraKeyboard, .auraKeyboardChunked, .auraKeyboardStandard, .auraLaptopKeyboard, .auraMouseOmni, .auraHeadsetDeltaS, .auraHeadsetPelta:
             return "灯光可控"
         case .lampArray: return "LampArray（未适配）"
         case .none: return "已识别"
@@ -42,7 +44,7 @@ enum ROGLightingSupport {
 
     var isControllable: Bool {
         switch self {
-        case .auraKeyboard, .auraKeyboardChunked, .auraKeyboardStandard, .auraLaptopKeyboard, .auraMouseOmni, .auraHeadsetDeltaS:
+        case .auraKeyboard, .auraKeyboardChunked, .auraKeyboardStandard, .auraLaptopKeyboard, .auraMouseOmni, .auraHeadsetDeltaS, .auraHeadsetPelta:
             return true
         default: return false
         }
@@ -55,6 +57,7 @@ enum ROGLightingSupport {
         case .auraLaptopKeyboard: return AuraEffect.laptopPerKeyEffects
         case .auraMouseOmni: return [.staticColor, .breathing, .spectrumCycle, .reactive]
         case .auraHeadsetDeltaS: return [.staticColor, .breathing, .strobing, .spectrumCycle, .rainbowWave]
+        case .auraHeadsetPelta: return [.staticColor, .breathing, .strobing, .spectrumCycle]
         default: return []
         }
     }
@@ -113,6 +116,8 @@ struct ROGDevice: Identifiable {
             return interfaces.first(where: { $0.usagePage == 0xFF02 && $0.usage == 1 })?.device
         case .auraHeadsetDeltaS:
             return interfaces.first(where: { $0.usagePage == 0xFF00 && $0.usage == 2 })?.device
+        case .auraHeadsetPelta:
+            return interfaces.first(where: { $0.usagePage == 0x000C })?.device ?? interfaces.first?.device
         default:
             return nil
         }
@@ -394,6 +399,7 @@ final class ROGPeripheralManager: ObservableObject {
     private var omniQueryAttempted = false
     private var omniCollector: HIDReplyCollector?
     private var deltaSCollector: HIDReplyCollector?
+    private var peltaCollector: HIDReplyCollector?
     private var batteryCollector: HIDReplyCollector?
     private let defaults = UserDefaults.standard
 
@@ -416,7 +422,7 @@ final class ROGPeripheralManager: ObservableObject {
         0x193C: (.keyboard, .auraKeyboard, "Aura USB 键盘协议 · 静态颜色 + 9 种固件动态光效（参考 G-Helper / OpenRGB）"),
         0x1B7E: (.keyboard, .auraKeyboardChunked, "Aura USB 键盘协议 · 静态色 + 9 种动态光效 · 波浪使用分块报文（参考 G-Helper）"),
         0x19FC: (.keyboard, .auraKeyboardStandard, "ROG STRIX FLARE II ANIMATE · Standard Aura 0x51 0x2C 键盘协议 · 10 种灯效 · AniMe Matrix 未适配"),
-        0x1B84: (.headset, .none, "ROG PELTA 2.4GHz 接收器 · 系统音频输出 · 无可写灯光接口"),
+        0x1B84: (.headset, .auraHeadsetPelta, "ROG PELTA 2.4GHz 接收器 · 0xCC 灯光协议（4 种灯效 + 亮度）· 系统音频输出"),
         0x1943: (.headset, .auraHeadsetDeltaS, "ROG DELTA S · 双耳罩 Aura 灯效（G-Helper I2C-bridge 协议）"),
         0x1ACE: (.receiver, .lampArray, "ROG OMNI RECEIVER · 经 0x01 通道查询配对设备；鼠标灯效通过通道 3 控制。"),
         0x19B6: (.keyboard, .auraLaptopKeyboard, "内建 ROG N-KEY 键盘 · 固件回报 per-key · Aura USB 光效（asusd 0x5D 协议）· 需在「输入监控」中授权"),
@@ -824,6 +830,7 @@ final class ROGPeripheralManager: ObservableObject {
         case .auraLaptopKeyboard: error = applyLaptop(handle: handle, setting: setting)
         case .auraMouseOmni: error = applyMouse(handle: handle, setting: setting)
         case .auraHeadsetDeltaS: error = applyDeltaS(handle: handle, setting: setting)
+        case .auraHeadsetPelta: error = applyPeltaHeadset(handle: handle, setting: setting)
         default: error = "该设备暂不支持灯光控制。"
         }
         if error == nil { updateSetting(setting, for: device.id) }
@@ -1040,6 +1047,83 @@ final class ROGPeripheralManager: ObservableObject {
             summary += " mode=\(c[5]) brightness=\(c[6]) rgb=\(c[7]),\(c[8]),\(c[9])"
         }
         return summary
+    }
+
+    // MARK: ROG PELTA headset (0xCC vendor reports through the 2.4GHz dongle)
+
+    /// Read the PELTA's light on/off (0x12 0x13) and config (0x12 0x03).
+    func peltaLightingStateSummary() -> String {
+        usleep(200_000)
+        guard let device = devices.first(where: { $0.productID == 0x1B84 }), let handle = device.lightingInterface else {
+            return "no Pelta"
+        }
+        if peltaCollector == nil { peltaCollector = HIDReplyCollector() }
+        let collector = peltaCollector!
+        IOHIDDeviceRegisterInputReportCallback(handle, collector.buffer, 64, hidReplyCallback,
+                                               Unmanaged.passUnretained(collector).toOpaque())
+        IOHIDDeviceScheduleWithRunLoop(handle, CFRunLoopGetCurrent(), CFRunLoopMode.defaultMode.rawValue)
+        guard IOHIDDeviceOpen(handle, IOOptionBits(kIOHIDOptionsTypeNone)) == kIOReturnSuccess else { return "open failed" }
+        defer { IOHIDDeviceClose(handle, IOOptionBits(kIOHIDOptionsTypeNone)) }
+
+        func read(_ command: UInt8) -> [UInt8]? {
+            var data = [UInt8](repeating: 0, count: 64)
+            data[0] = 0xCC; data[1] = 0x12; data[2] = command
+            collector.reports.removeAll()
+            let wr = data.withUnsafeBufferPointer {
+                IOHIDDeviceSetReport(handle, kIOHIDReportTypeOutput, 0xCC, $0.baseAddress!, 64)
+            }
+            guard wr == kIOReturnSuccess else { return nil }
+            let deadline = Date().addingTimeInterval(0.6)
+            while Date() < deadline {
+                for r in collector.reports where r.count >= 12 && r[0] == 0xCC && r[1] == 0x12 && r[2] == command {
+                    return r
+                }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.003))
+            }
+            return nil
+        }
+        let status = read(0x13)
+        let config = read(0x03)
+        func hex(_ r: [UInt8]?) -> String {
+            guard let r else { return "nil" }
+            return r.prefix(12).map { String(format: "%02X", $0) }.joined(separator: " ")
+        }
+        var summary = "on=[" + hex(status) + "] cfg=[" + hex(config) + "]"
+        if let c = config, c.count >= 10 {
+            summary += " mode=\(c[5]) brightness=\(c[6]) rgb=\(c[7]),\(c[8]),\(c[9])"
+        }
+        return summary
+    }
+
+    private func applyPeltaHeadset(handle: IOHIDDevice, setting: LightingSetting) -> String? {
+        var report = [UInt8](repeating: 0, count: 64)
+        report[0] = 0xCC
+        report[1] = 0x51
+        report[2] = 0x28
+        report[3] = 0x00
+        report[4] = 0x00
+        if !setting.enabled {
+            report[5] = 1
+            report[6] = 0
+            report[7] = 0; report[8] = 0; report[9] = 0xFF   // pelta-ctl lighting_off()
+        } else {
+            switch setting.effect {
+            case .breathing: report[5] = 2
+            case .strobing: report[5] = 3
+            case .spectrumCycle: report[5] = 4
+            default: report[5] = 1
+            }
+            report[6] = UInt8(max(0, min(100, Int((setting.brightness * 100).rounded()))))
+            let (red, green, blue) = setting.rawRGB
+            report[7] = red; report[8] = green; report[9] = blue
+        }
+        let writeResult = IOHIDDeviceSetReport(handle, kIOHIDReportTypeOutput, 0xCC,
+                                               &report, CFIndex(report.count))
+        if writeResult != kIOReturnSuccess {
+            return "写入 PELTA 灯光失败：\(Self.describe(ioReturn: writeResult))"
+        }
+        usleep(25_000)
+        return nil
     }
 
     private func applyDeltaS(handle: IOHIDDevice, setting: LightingSetting) -> String? {
