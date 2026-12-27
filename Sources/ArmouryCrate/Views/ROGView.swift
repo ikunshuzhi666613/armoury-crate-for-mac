@@ -12,9 +12,11 @@ struct ROGView: View {
     @State private var excludedIDs: Set<String> = []
     @State private var editorDevice: ROGDevice?
     @State private var showHueAlert = false
-    @State private var syncSetting = LightingSetting()
+    @State private var syncSetting = ROGView.loadSyncSetting()
     @State private var syncMessage: String?
     @State private var syncMessageIsError = false
+    @State private var showSyncOptions = false
+    @State private var syncWorkItem: DispatchWorkItem?
 
     private enum ROGSyncTab: Int, CaseIterable {
         case sync, aura
@@ -335,7 +337,17 @@ struct ROGView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .onChange(of: excludedIDs) { _, _ in syncMessage = nil }
+        .onChange(of: excludedIDs) { _, _ in
+            syncMessage = nil
+            let common = commonSyncEffects
+            if !common.contains(syncSetting.effect), let first = common.first {
+                syncSetting.effect = first
+            }
+        }
+        .onChange(of: syncSetting) { _, _ in
+            guard !syncableDevices.isEmpty, !commonSyncEffects.isEmpty else { return }
+            scheduleSyncApply()
+        }
     }
 
     // MARK: Aura Sync across all selected devices
@@ -367,23 +379,31 @@ struct ROGView: View {
         }
     }
 
+    private var canSyncBrightness: Bool {
+        !syncableDevices.isEmpty && syncableDevices.allSatisfy { $0.lightingSupport.supportsBrightnessControl }
+    }
+
     private var syncAllCard: some View {
         let targets = syncableDevices
         let common = commonSyncEffects
         let skipped = selectedDevices.count - targets.count
-        return VStack(alignment: .leading, spacing: 11) {
-            HStack(spacing: 8) {
+        return VStack(alignment: .leading, spacing: 13) {
+            HStack(alignment: .center, spacing: 8) {
                 SlashRule(tint: accent.primary)
-                Text("Aura Sync · 神光同步")
-                    .font(.system(size: 14, weight: .semibold))
+                Text("基本灯效")
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Pal.textPrimary)
                 Spacer(minLength: 8)
-                Text("已启用神光同步 \(targets.count) 台" + (skipped > 0 ? " · \(skipped) 台不支持灯效会跳过" : ""))
+                Text("已启用神光同步 \(targets.count) 台" + (skipped > 0 ? " · 跳过 \(skipped) 台" : ""))
                     .font(.system(size: 9.5, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
+                Button("设置") { withAnimation(.easeInOut(duration: 0.16)) { showSyncOptions.toggle() } }
+                    .buttonStyle(SyncOutlineButtonStyle())
+                Button("恢复默认值") { resetSyncSetting() }
+                    .buttonStyle(SyncOutlineButtonStyle())
             }
 
-            Text("这就是同步到所有已启用设备的灯效。只显示这些设备共同支持的灯效；亮度与速度仍按各设备分别设置。")
+            Text("点击灯效或颜色后立即写入所有已启用 Aura Sync 的设备，不需要再点应用；这里只显示这些设备共同支持的灯效。")
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(Pal.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -393,87 +413,178 @@ struct ROGView: View {
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(Pal.warning)
             } else {
-                HStack(spacing: 8) {
-                    ForEach(common) { effect in
-                        syncEffectButton(effect)
-                    }
-                    Spacer(minLength: 8)
-                }
-
-                HStack(spacing: 8) {
-                    Text("统一颜色")
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(Pal.textSecondary)
-                    if effectiveSyncEffect.usesColor {
-                        ForEach(syncColorPresets, id: \.name) { preset in
-                            Button {
-                                syncSetting.red = preset.red
-                                syncSetting.green = preset.green
-                                syncSetting.blue = preset.blue
-                            } label: {
-                                Circle()
-                                    .fill(Color(.sRGB, red: preset.red, green: preset.green, blue: preset.blue, opacity: 1))
-                                    .frame(width: 18, height: 18)
-                                    .overlay(Circle().strokeBorder(Pal.overlay(isSyncColor(preset) ? 0.95 : 0.16),
-                                                                   lineWidth: isSyncColor(preset) ? 2 : 1))
+                HStack(alignment: .top, spacing: 22) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top),
+                                                 count: max(1, min(5, common.count))),
+                                  alignment: .leading, spacing: 14) {
+                            ForEach(common) { effect in
+                                syncEffectCell(effect)
                             }
-                            .buttonStyle(.plain)
-                            .help(preset.name)
                         }
-                        ColorPicker("", selection: syncColorBinding, supportsOpacity: false)
-                            .labelsHidden()
-                            .help("统一自定义颜色")
-                    } else {
-                        Text("这个灯效由设备固件生成颜色")
-                            .font(.system(size: 10))
-                            .foregroundStyle(Pal.textTertiary)
-                    }
-                    Spacer(minLength: 8)
-                    Button("应用 Aura Sync") { applySync() }
-                        .buttonStyle(PrimaryButtonStyle(tint: accent.primary))
-                }
 
-                if let syncMessage {
-                    HStack(alignment: .top, spacing: 6) {
-                        Image(systemName: syncMessageIsError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                            .font(.system(size: 10, weight: .bold))
-                        Text(syncMessage)
-                            .font(.system(size: 10.5, weight: .medium))
-                            .fixedSize(horizontal: false, vertical: true)
+                        if showSyncOptions {
+                            syncColorOptions
+                                .transition(.opacity)
+                        }
+
+                        if skipped > 0 {
+                            Text("已勾选的设备里有 \(skipped) 台没有可写灯光接口，会跳过同步。")
+                                .font(.system(size: 9.5, weight: .medium))
+                                .foregroundStyle(Pal.textTertiary)
+                        }
+
+                        if let syncMessage {
+                            HStack(alignment: .top, spacing: 6) {
+                                Image(systemName: syncMessageIsError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                                    .font(.system(size: 10, weight: .bold))
+                                Text(syncMessage)
+                                    .font(.system(size: 10.5, weight: .medium))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .foregroundStyle(syncMessageIsError ? Pal.danger : Pal.success)
+                        }
                     }
-                    .foregroundStyle(syncMessageIsError ? Pal.danger : Pal.success)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+
+                    syncPreview
+                        .frame(width: 292)
                 }
             }
         }
-        .padding(15)
+        .padding(16)
         .background(Pal.panel)
         .overlay(Rectangle().strokeBorder(Pal.overlay(0.09), lineWidth: 1))
     }
 
-    private func syncEffectButton(_ effect: AuraEffect) -> some View {
+    private func syncEffectCell(_ effect: AuraEffect) -> some View {
         let selected = effectiveSyncEffect == effect
         return Button {
             syncSetting.effect = effect
             syncMessage = nil
         } label: {
-            HStack(spacing: 5) {
-                Image(systemName: effect.symbol)
-                    .font(.system(size: 9, weight: .semibold))
+            VStack(spacing: 8) {
+                Image(systemName: syncGlyph(effect))
+                    .font(.system(size: 34, weight: .light))
+                    .frame(height: 42)
                 Text(syncDisplayTitle(effect))
-                    .font(.system(size: 10.5, weight: .semibold))
+                    .font(.system(size: 10.5, weight: selected ? .semibold : .regular))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
-            .foregroundStyle(selected ? Color.black.opacity(0.85) : Pal.textSecondary)
-            .padding(.horizontal, 7)
-            .frame(height: 26)
-            .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(selected ? accent.primary : Pal.overlay(0.04)))
-            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .strokeBorder(selected ? Color.clear : Pal.border, lineWidth: 1))
+            .foregroundStyle(selected ? accent.primary : Pal.textSecondary)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 5)
+            .padding(.bottom, 7)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(selected ? accent.primary : Color.clear)
+                    .frame(height: 2)
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(effect.subtitle)
+    }
+
+    private func syncGlyph(_ effect: AuraEffect) -> String {
+        switch effect {
+        case .staticColor: return "circle.circle"
+        case .breathing: return "waveform"
+        case .spectrumCycle: return "circle.hexagongrid"
+        case .reactive: return "hand.tap"
+        case .rainbowWave: return "water.waves"
+        case .starryNight: return "sparkles"
+        case .current: return "waveform.path"
+        case .rainDrop: return "cloud.rain"
+        case .pulse: return "dot.radiowaves.left.and.right"
+        case .strobing: return "bolt.circle"
+        }
+    }
+
+    private var syncPreview: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer(minLength: 18)
+            VStack(spacing: 11) {
+                Image(systemName: syncGlyph(effectiveSyncEffect))
+                    .font(.system(size: 52, weight: .light))
+                    .foregroundStyle(accent.primary)
+                Text("设备与 Aura Sync 同步中")
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(Pal.textPrimary)
+                Text("已启用 \(syncableDevices.count) 台设备")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Pal.textTertiary)
+            }
+            .frame(maxWidth: .infinity)
+            Spacer(minLength: 18)
+
+            Rectangle().fill(Pal.border).frame(height: 1).padding(.bottom, 11)
+
+            if canSyncBrightness {
+                HStack {
+                    Text("亮度")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Pal.textSecondary)
+                    Spacer()
+                    Text("\(Int(syncSetting.brightness * 100))%")
+                        .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                        .foregroundStyle(Pal.textPrimary)
+                }
+                Slider(value: $syncSetting.brightness, in: 0.05...1.0)
+                    .tint(accent.primary)
+            } else {
+                Text("亮度按各设备分别设置")
+                    .font(.system(size: 9.5, weight: .medium))
+                    .foregroundStyle(Pal.textTertiary)
+            }
+
+            Text("切换灯效后立即生效 · 无需再点应用")
+                .font(.system(size: 9))
+                .foregroundStyle(Pal.textTertiary)
+                .padding(.top, 7)
+        }
+        .padding(16)
+        .frame(height: 335, alignment: .top)
+        .background(Pal.panel.opacity(0.45))
+        .overlay(Rectangle().strokeBorder(Pal.borderStrong, lineWidth: 1))
+    }
+
+    private var syncColorOptions: some View {
+        HStack(spacing: 8) {
+            Text("统一颜色")
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(Pal.textSecondary)
+            if effectiveSyncEffect.usesColor {
+                ForEach(syncColorPresets, id: \.name) { preset in
+                    Button {
+                        syncSetting.red = preset.red
+                        syncSetting.green = preset.green
+                        syncSetting.blue = preset.blue
+                    } label: {
+                        Circle()
+                            .fill(Color(.sRGB, red: preset.red, green: preset.green, blue: preset.blue, opacity: 1))
+                            .frame(width: 18, height: 18)
+                            .overlay(Circle().strokeBorder(Pal.overlay(isSyncColor(preset) ? 0.95 : 0.16),
+                                                           lineWidth: isSyncColor(preset) ? 2 : 1))
+                    }
+                    .buttonStyle(.plain)
+                    .help(preset.name)
+                }
+                ColorPicker("", selection: syncColorBinding, supportsOpacity: false)
+                    .labelsHidden()
+                    .help("统一自定义颜色")
+            } else {
+                Text("这个灯效由设备固件生成颜色")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Pal.textTertiary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .background(Pal.overlay(0.025))
+        .overlay(Rectangle().strokeBorder(Pal.border, lineWidth: 1))
     }
 
     private struct SyncColorPreset {
@@ -512,6 +623,19 @@ struct ROGView: View {
         )
     }
 
+    private func resetSyncSetting() {
+        syncSetting = LightingSetting()
+        syncMessage = nil
+        scheduleSyncApply()
+    }
+
+    private func scheduleSyncApply() {
+        syncWorkItem?.cancel()
+        let work = DispatchWorkItem { applySync() }
+        syncWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.24, execute: work)
+    }
+
     private func applySync() {
         let targets = syncableDevices
         let effect = effectiveSyncEffect
@@ -532,11 +656,15 @@ struct ROGView: View {
                 current.green = syncSetting.green
                 current.blue = syncSetting.blue
             }
+            if canSyncBrightness { current.brightness = syncSetting.brightness }
             if let error = peripherals.applyLighting(to: device, setting: current) {
                 failures.append("\(ROGDisplayName.name(for: device, builtInName: displayName))：\(error)")
             } else {
                 success += 1
             }
+        }
+        if let data = try? JSONEncoder().encode(syncSetting) {
+            UserDefaults.standard.set(data, forKey: "auraSyncSetting")
         }
         if failures.isEmpty {
             syncMessage = "已同步到 \(success) 台设备 · \(syncDisplayTitle(effect))"
@@ -545,6 +673,14 @@ struct ROGView: View {
             syncMessage = "成功 \(success) 台，失败 \(failures.count) 台：\(failures.first ?? "")"
             syncMessageIsError = true
         }
+    }
+
+    private static func loadSyncSetting() -> LightingSetting {
+        guard let data = UserDefaults.standard.data(forKey: "auraSyncSetting"),
+              let saved = try? JSONDecoder().decode(LightingSetting.self, from: data) else {
+            return LightingSetting()
+        }
+        return saved
     }
 
     // MARK: Helpers
@@ -992,5 +1128,19 @@ struct LightingPanel: View {
             feedback = parts.joined(separator: " · ")
             feedbackIsError = false
         }
+    }
+}
+
+private struct SyncOutlineButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .buttonStyle(.plain)
+            .font(.system(size: 10.5, weight: .medium))
+            .foregroundStyle(Pal.textPrimary)
+            .padding(.horizontal, 13)
+            .frame(height: 26)
+            .background(Pal.overlay(configuration.isPressed ? 0.09 : 0.035))
+            .overlay(Rectangle().strokeBorder(Pal.overlay(0.18), lineWidth: 1))
+            .contentShape(Rectangle())
     }
 }
