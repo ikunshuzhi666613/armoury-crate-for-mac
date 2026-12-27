@@ -398,6 +398,13 @@ final class ROGPeripheralManager: ObservableObject {
         didSet { persistLighting() }
     }
 
+    // AniMe official animation playback lives on the manager, not the page, so
+    // navigating to other pages does not stop the keyboard animation.
+    @Published private(set) var officialPlaybackID: String?
+    @Published private(set) var officialPlaybackFrame: [UInt8] = AniMeMatrix.blankPixels()
+    @Published private(set) var officialPlaybackIsPlaying = false
+    @Published private(set) var officialPlaybackBrightness: Double = 0.6
+
     private var manager: IOHIDManager?
     private var timer: Timer?
     private var batteryTimer: Timer?
@@ -408,6 +415,11 @@ final class ROGPeripheralManager: ObservableObject {
     private var deltaSCollector: HIDReplyCollector?
     private var peltaCollector: HIDReplyCollector?
     private var batteryCollector: HIDReplyCollector?
+    private var officialTimer: Timer?
+    private var officialAnimation: OfficialAniMeAnimation?
+    private var officialFrames: [[UInt8]] = []
+    private var officialFrameIndex = 0
+    private var officialDeviceID: String?
     private let defaults = UserDefaults.standard
 
     /// Known ASUS PIDs (from public OpenRGB device tables and USB descriptors).
@@ -462,6 +474,7 @@ final class ROGPeripheralManager: ObservableObject {
     deinit {
         timer?.invalidate()
         batteryTimer?.invalidate()
+        officialTimer?.invalidate()
     }
 
     private func setupManager() {
@@ -1368,6 +1381,71 @@ final class ROGPeripheralManager: ObservableObject {
         }
         usleep(12_000)
         return nil
+    }
+
+    // MARK: - Official AniMe animation playback
+
+    /// Start (or restart) an official animation. Runs on the manager's run loop,
+    /// so it survives navigation away from AniMe Vision and keyboard detail tabs.
+    func startOfficialPlayback(_ animation: OfficialAniMeAnimation, brightness: Double) -> String? {
+        stopOfficialPlayback()
+        guard let device = devices.first(where: { $0.animeMatrixInterface != nil }) else {
+            return "没有找到 AniMe Matrix 键盘"
+        }
+        guard let frames = AniMeMatrix.officialFrames(for: animation), !frames.isEmpty else {
+            return "读取官方灯效失败：\(animation.title)"
+        }
+        officialAnimation = animation
+        officialDeviceID = device.id
+        officialFrames = frames
+        officialFrameIndex = 0
+        officialPlaybackID = animation.id
+        officialPlaybackBrightness = max(0, min(1, brightness))
+        officialPlaybackFrame = frames[0]
+        officialPlaybackIsPlaying = true
+
+        if let error = writeAniMeMatrixFrame(for: device, levels: frames[0], brightness: officialPlaybackBrightness) {
+            officialPlaybackIsPlaying = false
+            return error
+        }
+
+        let step = max(1, Int((animation.fps / 14.0).rounded()))
+        let interval = Double(step) / animation.fps
+        let timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.advanceOfficialPlayback() }
+        }
+        officialTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+        return nil
+    }
+
+    func stopOfficialPlayback() {
+        officialTimer?.invalidate()
+        officialTimer = nil
+        officialPlaybackIsPlaying = false
+    }
+
+    func setOfficialPlaybackBrightness(_ value: Double) {
+        officialPlaybackBrightness = max(0, min(1, value))
+    }
+
+    private func advanceOfficialPlayback() {
+        guard officialPlaybackIsPlaying, let animation = officialAnimation,
+              let deviceID = officialDeviceID,
+              let device = devices.first(where: { $0.id == deviceID }),
+              !officialFrames.isEmpty else {
+            stopOfficialPlayback()
+            return
+        }
+        let step = max(1, Int((animation.fps / 14.0).rounded()))
+        officialFrameIndex = (officialFrameIndex + step) % officialFrames.count
+        let frame = officialFrames[officialFrameIndex]
+        if writeAniMeMatrixFrame(for: device, levels: frame,
+                                 brightness: officialPlaybackBrightness) != nil {
+            stopOfficialPlayback()
+            return
+        }
+        officialPlaybackFrame = frame
     }
 
     private static func describe(ioReturn: IOReturn) -> String {

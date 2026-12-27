@@ -20,8 +20,6 @@ struct AniMeMatrixEditor: View {
     @State private var matrixFeedback: String?
     @State private var matrixFeedbackIsError = false
     @State private var officialAnimationID: String = AniMeMatrix.officialAnimations.first?.id ?? ""
-    @State private var officialFrames: [[UInt8]] = []
-    @State private var officialFrameIndex = 0
 
     private var accent: AccentTheme { app.accentTheme }
 
@@ -72,7 +70,7 @@ struct AniMeMatrixEditor: View {
                             Button(matrixPlaying ? "停止波浪" : "播放波浪") { toggleAniMeWave() }
                                 .buttonStyle(GhostButtonStyle(accent: accent.primary))
                         } else {
-                            Button(matrixPlaying ? "停止官方灯效" : "播放官方灯效") { toggleOfficialPlayback() }
+                            Button(peripherals.officialPlaybackIsPlaying ? "停止官方灯效" : "播放官方灯效") { toggleOfficialPlayback() }
                                 .buttonStyle(GhostButtonStyle(accent: accent.primary))
                         }
                         Spacer(minLength: 0)
@@ -126,7 +124,9 @@ struct AniMeMatrixEditor: View {
                             .foregroundStyle(Pal.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
-                        Text(matrixPlaying ? "正在播放官方灯效：\(selectedOfficialAnimation.title)" : "点「播放官方灯效」或下方官方动画卡片开始播放。")
+                        Text(peripherals.officialPlaybackIsPlaying
+                             ? "正在播放官方灯效：\(playingOfficialTitle)（切页不中断）"
+                             : "点「播放官方灯效」或下方官方动画卡片开始播放。")
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(Pal.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -146,15 +146,31 @@ struct AniMeMatrixEditor: View {
             }
         }
         .onAppear {
-            if matrixMode == .official && !matrixPlaying {
-                startOfficialPlayback(selectedOfficialAnimation)
+            if let playingID = peripherals.officialPlaybackID { officialAnimationID = playingID }
+            if matrixMode == .official {
+                if peripherals.officialPlaybackIsPlaying {
+                    matrixBrightness = peripherals.officialPlaybackBrightness
+                } else {
+                    startOfficialPlayback(selectedOfficialAnimation)
+                }
             }
         }
         .onChange(of: matrixMode) { _, mode in
             stopAniMeWave()
-            if mode == .official { startOfficialPlayback(selectedOfficialAnimation) }
+            if mode == .official {
+                if !peripherals.officialPlaybackIsPlaying {
+                    startOfficialPlayback(selectedOfficialAnimation)
+                }
+            } else {
+                peripherals.stopOfficialPlayback()
+            }
+        }
+        .onChange(of: matrixBrightness) { _, value in
+            if matrixMode == .official { peripherals.setOfficialPlaybackBrightness(value) }
         }
         .onDisappear {
+            // Only the page-local Wave effect stops with the view. Official ASUS
+            // animations are owned by the manager and continue behind other pages.
             stopAniMeWave()
         }
     }
@@ -165,6 +181,7 @@ struct AniMeMatrixEditor: View {
                            geo.size.height / CGFloat(AniMeMatrix.rows))
             let origin = CGPoint(x: (geo.size.width - cell * CGFloat(AniMeMatrix.columns)) / 2,
                                  y: (geo.size.height - cell * CGFloat(AniMeMatrix.rows)) / 2)
+            let canvasPixels = matrixMode == .official ? peripherals.officialPlaybackFrame : matrixPixels
             Canvas { context, _ in
                 for (index, point) in AniMeMatrix.coordinateByIndex.enumerated() {
                     let gcol = CGFloat(point.column)
@@ -174,7 +191,7 @@ struct AniMeMatrixEditor: View {
                                       width: cell - inset * 2,
                                       height: cell - inset * 2)
                     let path = Path(ellipseIn: rect)
-                    let level = Double(matrixPixels[index]) / 255.0 * matrixBrightness
+                    let level = Double(canvasPixels[index]) / 255.0 * matrixBrightness
                     if level > 0.002 {
                         context.fill(path, with: .color(accent.primary.opacity(0.25 + 0.75 * level)))
                     } else {
@@ -267,9 +284,14 @@ struct AniMeMatrixEditor: View {
             ?? AniMeMatrix.officialAnimations[0]
     }
 
+    private var playingOfficialTitle: String {
+        AniMeMatrix.officialAnimations.first(where: { $0.id == peripherals.officialPlaybackID })?.title
+            ?? selectedOfficialAnimation.title
+    }
+
     private func toggleOfficialPlayback() {
-        if matrixPlaying {
-            stopAniMeWave()
+        if peripherals.officialPlaybackIsPlaying {
+            peripherals.stopOfficialPlayback()
             matrixFeedback = "官方灯效已停止"
             matrixFeedbackIsError = false
             return
@@ -279,31 +301,14 @@ struct AniMeMatrixEditor: View {
 
     private func startOfficialPlayback(_ animation: OfficialAniMeAnimation) {
         stopAniMeWave()
-        guard let frames = AniMeMatrix.officialFrames(for: animation), !frames.isEmpty else {
-            matrixFeedback = "读取官方灯效失败：\(animation.title)"
+        if let error = peripherals.startOfficialPlayback(animation, brightness: matrixBrightness) {
+            matrixFeedback = error
             matrixFeedbackIsError = true
             return
         }
         officialAnimationID = animation.id
-        officialFrames = frames
-        officialFrameIndex = 0
-        matrixPixels = frames[0]
-        matrixPlaying = true
         matrixFeedback = "ASUS 官方灯效 · \(animation.title)"
         matrixFeedbackIsError = false
-        _ = sendMatrixFrame(showFeedback: false)
-        guard matrixPlaying else { return }
-
-        // Batch a few source frames per timer tick, targeting a comfortable HID
-        // round-trip cadence while preserving source playback speed.
-        let step = max(1, Int((animation.fps / 14.0).rounded()))
-        let interval = Double(step) / animation.fps
-        matrixTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in
-            guard !officialFrames.isEmpty else { return }
-            officialFrameIndex = (officialFrameIndex + step) % officialFrames.count
-            matrixPixels = officialFrames[officialFrameIndex]
-            _ = sendMatrixFrame(showFeedback: false)
-        }
     }
 
     private var officialGallery: some View {
@@ -329,7 +334,7 @@ struct AniMeMatrixEditor: View {
                                     .foregroundStyle(Pal.textPrimary)
                                     .lineLimit(2)
                                     .minimumScaleFactor(0.82)
-                                Text(animation.id == officialAnimationID && matrixMode == .official && matrixPlaying ? "正在播放" : "点击播放")
+                                Text(animation.id == officialAnimationID && matrixMode == .official && peripherals.officialPlaybackIsPlaying ? "正在播放" : "点击播放")
                                     .font(.system(size: 9, weight: .medium, design: .monospaced))
                                     .foregroundStyle(accent.primary.opacity(0.95))
                             }
