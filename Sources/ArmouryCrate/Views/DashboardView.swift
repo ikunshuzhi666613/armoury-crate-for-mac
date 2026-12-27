@@ -25,7 +25,7 @@ struct DashboardView: View {
                     HStack(alignment: .top, spacing: 22) {
                         deviceColumn
                             .padding(.top, 95)
-                            .frame(width: app.isSidebarCollapsed ? 420 : 300)
+                            .frame(width: app.isSidebarCollapsed ? 480 : 380)
                             .frame(maxHeight: .infinity, alignment: .top)
                         systemMonitorColumn
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -77,6 +77,8 @@ struct DashboardView: View {
             }
             .padding(.top, 2)
 
+            Spacer(minLength: 18)
+
             Text(displayName)
                 .font(.system(size: 18, weight: .black))
                 .italic()
@@ -107,10 +109,8 @@ struct DashboardView: View {
             .buttonStyle(.plain)
             .padding(.top, 12)
 
-            Spacer(minLength: 14)
-
             devicesStrip
-                .padding(.top, 4)
+                .padding(.top, 12)
         }
         .frame(maxWidth: .infinity)
     }
@@ -136,7 +136,7 @@ struct DashboardView: View {
         let total = source.count + 1   // this laptop is one of the devices too
         let columns = Array(repeating: GridItem(.flexible(), spacing: 9),
                             count: collapsed ? 4 : 3)
-        let iconHeight: CGFloat = collapsed ? 64 : 54
+        let iconHeight: CGFloat = collapsed ? 72 : 62
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 7) {
                 SlashRule(tint: accent.primary)
@@ -179,11 +179,11 @@ struct DashboardView: View {
                                     .frame(height: iconHeight)
                             }
                             Text(device.name)
-                                .font(.system(size: collapsed ? 8 : 7.5, weight: .semibold, design: .monospaced))
+                                .font(.system(size: collapsed ? 8.5 : 8.2, weight: .semibold, design: .monospaced))
                                 .foregroundStyle(Pal.textSecondary)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.center)
-                                .frame(height: collapsed ? 24 : 19, alignment: .top)
+                                .frame(height: 24, alignment: .top)
                         }
                         .frame(maxWidth: .infinity)
                         .contentShape(Rectangle())
