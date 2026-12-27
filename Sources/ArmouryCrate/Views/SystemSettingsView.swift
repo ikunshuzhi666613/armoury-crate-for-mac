@@ -19,14 +19,13 @@ struct SystemSettingsView: View {
     @State private var audioLoaded = false
 
     private enum SystemTab: Int, CaseIterable {
-        case system, memory, gpu, shortcuts, lighting, audio
+        case system, memory, gpu, lighting, audio
 
         var title: String {
             switch self {
             case .system: return "系统配置"
             case .memory: return "内存"
             case .gpu: return "GPU 性能"
-            case .shortcuts: return "自定义快捷键"
             case .lighting: return "灯光"
             case .audio: return "音频"
             }
@@ -124,7 +123,6 @@ struct SystemSettingsView: View {
         case .system: systemTab
         case .memory: memoryTab
         case .gpu: gpuTab
-        case .shortcuts: shortcutsTab
         case .lighting: lightingTab
         case .audio: audioTab
         }
@@ -374,27 +372,6 @@ struct SystemSettingsView: View {
                 .foregroundStyle(Pal.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    // MARK: 自定义快捷键
-
-    private var shortcutsTab: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "keyboard.badge.ellipsis")
-                .font(.system(size: 36, weight: .light))
-                .foregroundStyle(Pal.textTertiary)
-            Text("暂无可自定义的快捷键")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Pal.textSecondary)
-            Text("Windows 版的 Fn 组合键、宏键由 ASUS 固件 / 驱动处理，本应用不能改写。系统级快捷键可在 macOS 的「系统设置 → 键盘 → 键盘快捷键」中调整。")
-                .font(.system(size: 10.5))
-                .foregroundStyle(Pal.textTertiary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 80)
-        .padding(.top, 70)
     }
 
     // MARK: 灯光
