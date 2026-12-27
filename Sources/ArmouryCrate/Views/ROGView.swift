@@ -5,262 +5,471 @@ import IOKit.hid
 struct ROGView: View {
     @EnvironmentObject var app: AppState
     @EnvironmentObject var peripherals: ROGPeripheralManager
+    @AppStorage("deviceDisplayName") private var deviceDisplayName: String = AppState.defaultDeviceDisplayName
+    @AppStorage("auraPerformanceMode") private var auraPerformanceMode = false
 
-    private var externalDevices: [ROGDevice] {
-        peripherals.devices.filter { !$0.isBuiltIn }
+    @State private var selectedTab: ROGSyncTab = .sync
+    @State private var excludedIDs: Set<String> = []
+    @State private var editorDevice: ROGDevice?
+    @State private var showHueAlert = false
+
+    private enum ROGSyncTab: Int, CaseIterable {
+        case sync, aura, ai
+
+        var title: String {
+            switch self {
+            case .sync: return "同步设备"
+            case .aura: return "Aura灯效"
+            case .ai: return "AI神光同步"
+            }
+        }
     }
 
-    private var supportedCount: Int {
-        peripherals.devices.filter { $0.lightingSupport.isControllable }.count
+    private var accent: AccentTheme { app.accentTheme }
+
+    private var displayName: String {
+        let value = deviceDisplayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.isEmpty ? AppState.defaultDeviceDisplayName : value
+    }
+
+    /// Built-in keyboard first (the laptop card), then keyboards, mouse and headset.
+    private var displayDevices: [ROGDevice] {
+        let builtIn = peripherals.devices.filter { $0.isBuiltIn }
+        let external = peripherals.devices.filter { !$0.isBuiltIn && $0.kind != .receiver }
+        let sorted = external.sorted {
+            let a = Self.kindOrder($0.kind), b = Self.kindOrder($1.kind)
+            if a != b { return a < b }
+            return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
+        return builtIn + sorted
+    }
+
+    private static func kindOrder(_ kind: ROGDeviceKind) -> Int {
+        switch kind {
+        case .keyboard: return 0
+        case .mouse: return 1
+        case .headset: return 2
+        case .receiver: return 3
+        case .unknown: return 4
+        }
+    }
+
+    private var validIDs: Set<String> { Set(displayDevices.map(\.id)) }
+    private var allSelected: Bool { excludedIDs.isDisjoint(with: validIDs) }
+    private var selectedDevices: [ROGDevice] {
+        displayDevices.filter { !excludedIDs.contains($0.id) }
     }
 
     var body: some View {
-        let accent = app.accentTheme
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 14) {
-                header(accent: accent)
-                summaryCard(accent: accent)
-
-                if peripherals.devices.isEmpty {
-                    emptyState(accent: accent)
-                } else {
-                    ForEach(peripherals.devices) { device in
-                        deviceCard(device, accent: accent)
-                    }
-                }
-
-                footerNote(accent: accent)
-            }
-            .padding(.horizontal, 26)
-            .padding(.top, 24)
-            .padding(.bottom, 26)
-        }
-    }
-
-    private func header(accent: AccentTheme) -> some View {
-        HStack(alignment: .bottom) {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text("灯效 & Aura Sync")
                     .font(.system(size: 26, weight: .heavy))
                     .foregroundStyle(Pal.textPrimary)
-                Text("ROG PERIPHERALS  //  HID  AURA  LIGHTING")
-                    .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
-                    .tracking(1.3)
-                    .foregroundStyle(Pal.textTertiary)
+
+                tabBar.padding(.top, 14)
+                tabContent.padding(.top, 18)
             }
-            Spacer()
-            Button {
-                peripherals.rescan()
-            } label: {
-                Label("重新扫描", systemImage: "arrow.clockwise")
-            }
-            .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
+            .padding(.horizontal, 26)
+            .padding(.top, 16)
+            .padding(.bottom, 26)
+        }
+        .sheet(item: $editorDevice) { device in
+            DeviceLightingSheet(device: device, builtInName: displayName)
+                .environmentObject(app)
+                .environmentObject(peripherals)
+        }
+        .alert("连接 Hue", isPresented: $showHueAlert) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text("当前 macOS 版还没有接入 Hue 桥接协议。")
         }
     }
 
-    private func summaryCard(accent: AccentTheme) -> some View {
+    // MARK: Tabs
+
+    private var tabBar: some View {
         HStack(spacing: 0) {
-            summaryTile("已识别 ROG 外设", "\(externalDevices.count)", "devices", accent.primary)
-            dividerLine
-            summaryTile("支持灯光控制", "\(supportedCount)", "controlled", Pal.success)
-            dividerLine
-            summaryTile("HID 接口", "\(peripherals.devices.reduce(0) { $0 + $1.interfaces.count })", "interfaces", Pal.info)
-            dividerLine
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 5) {
-                    StatusDot(color: Pal.success, pulsing: true)
-                    Text("自动扫描中")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Pal.textSecondary)
-                }
-                Text("插拔即时刷新 · 1.5 秒兜底 · VID 0x0B05")
-                    .font(.system(size: 9.5, design: .monospaced))
-                    .foregroundStyle(Pal.textTertiary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 14)
-        }
-        .padding(.vertical, 13)
-        .panel(radius: 14)
-    }
-
-    private var dividerLine: some View {
-        Rectangle().fill(Pal.border).frame(width: 1).padding(.vertical, 4)
-    }
-
-    private func summaryTile(_ label: String, _ value: String, _ caption: String, _ tint: Color) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(value)
-                .font(.system(size: 25, weight: .heavy, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(tint)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(label)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Pal.textSecondary)
-                Text(caption.uppercased())
-                    .font(.system(size: 8, weight: .bold, design: .monospaced))
-                    .tracking(0.8)
-                    .foregroundStyle(Pal.textTertiary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14)
-    }
-
-    private func emptyState(accent: AccentTheme) -> some View {
-        VStack(spacing: 12) {
-            Image(systemName: "cable.connector.slash")
-                .font(.system(size: 32, weight: .light))
-                .foregroundStyle(Pal.textTertiary)
-            Text("未检测到 ASUS / ROG 外设")
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(Pal.textPrimary)
-            Text("请连接 ROG 键盘、鼠标、耳机或接收器，随后点击「重新扫描」。")
-                .font(.system(size: 11.5, weight: .medium))
-                .foregroundStyle(Pal.textSecondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 46)
-        .panel(radius: 15)
-    }
-
-    private func deviceIcon(_ kind: ROGDeviceKind) -> String {
-        switch kind {
-        case .keyboard: return "keyboard.fill"
-        case .mouse: return "computermouse.fill"
-        case .headset: return "headphones"
-        case .receiver: return "antenna.radiowaves.left.and.right"
-        case .unknown: return "gamecontroller.fill"
-        }
-    }
-
-    private func deviceCard(_ device: ROGDevice, accent: AccentTheme) -> some View {
-        let controllable = device.lightingSupport.isControllable
-        let supportTint: Color = controllable ? Pal.success : (device.isBuiltIn ? Pal.textTertiary : Pal.warning)
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 13) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 13, style: .continuous)
-                        .fill((controllable ? accent.primary : Pal.textSecondary).opacity(0.10))
-                    Image(systemName: deviceIcon(device.kind))
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(controllable ? accent.primary : Pal.textSecondary)
-                }
-                .frame(width: 48, height: 48)
-
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 7) {
-                        Text(device.name)
-                            .font(.system(size: 16, weight: .heavy))
-                            .foregroundStyle(Pal.textPrimary)
-                        Tag(text: device.kind.rawValue, color: Pal.textSecondary)
-                        if device.isBuiltIn {
-                            Tag(text: "内建", color: Pal.info)
-                        }
-                    }
-                    HStack(spacing: 8) {
-                        Text(device.vendorProductID)
-                            .font(.system(size: 10, weight: .bold, design: .monospaced))
-                            .foregroundStyle(Pal.textSecondary)
-                        Text("·")
-                            .foregroundStyle(Pal.textTertiary)
-                        Text(device.transport)
-                            .font(.system(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundStyle(Pal.textTertiary)
-                        Text("·")
-                            .foregroundStyle(Pal.textTertiary)
-                        Text("SN \(device.serialDisplay)")
-                            .font(.system(size: 10, weight: .medium, design: .monospaced))
-                            .foregroundStyle(Pal.textTertiary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-                    HStack(spacing: 6) {
-                        ForEach(device.usagePages, id: \.self) { page in
-                            Text(page)
-                                .font(.system(size: 8.5, weight: .bold, design: .monospaced))
-                                .foregroundStyle(Pal.textTertiary)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
-                                .background(RoundedRectangle(cornerRadius: 4).fill(Color.white.opacity(0.045)))
-                        }
-                        Text("\(device.interfaces.count) 个 HID 接口")
-                            .font(.system(size: 9, weight: .medium, design: .monospaced))
-                            .foregroundStyle(Pal.textTertiary)
-                        Spacer()
-                    }
-                }
-                Spacer(minLength: 6)
-                VStack(alignment: .trailing, spacing: 6) {
-                    HStack(spacing: 5) {
-                        Circle().fill(supportTint).frame(width: 6, height: 6)
-                        Text(device.lightingSupport.label)
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(supportTint)
-                    }
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 5)
-                    .background(RoundedRectangle(cornerRadius: 7).fill(supportTint.opacity(0.10)))
-                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(supportTint.opacity(0.25), lineWidth: 1))
-                    if let level = peripherals.batteryLevels[device.id] {
-                        HStack(spacing: 4) {
-                            Image(systemName: "battery.75")
-                            Text("\(level)%")
-                            if peripherals.batteryCharging[device.id] == true {
-                                Image(systemName: "bolt.fill")
-                                    .foregroundStyle(accent.primary)
+            ForEach(ROGSyncTab.allCases, id: \.self) { tab in
+                Button {
+                    selectedTab = tab
+                } label: {
+                    VStack(spacing: 9) {
+                        Text(tab.title)
+                            .font(.system(size: 15, weight: selectedTab == tab ? .semibold : .regular))
+                            .foregroundStyle(selectedTab == tab ? Pal.textPrimary : Pal.textSecondary)
+                        ZStack(alignment: .bottom) {
+                            Rectangle().fill(Pal.border).frame(height: 1)
+                            if selectedTab == tab {
+                                LinearGradient(colors: [accent.primary.opacity(0),
+                                                        accent.primary.opacity(0.9),
+                                                        accent.primary.opacity(0)],
+                                               startPoint: .leading, endPoint: .trailing)
+                                    .frame(height: 2)
                             }
                         }
-                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(Pal.textSecondary)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
                     }
+                    .frame(width: 148)
+                    .contentShape(Rectangle())
                 }
-            }
-
-            if let note = device.notes {
-                HStack(alignment: .top, spacing: 6) {
-                    Image(systemName: "info.circle")
-                        .font(.system(size: 10))
-                        .foregroundStyle(Pal.textTertiary)
-                        .padding(.top, 1)
-                    Text(note)
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(Pal.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-
-            if device.lightingSupport.isControllable {
-                Divider().overlay(Pal.border)
-                LightingPanel(device: device, accent: accent)
-            }
-        }
-        .padding(17)
-        .panel(radius: 15)
-    }
-
-    private func footerNote(accent: AccentTheme) -> some View {
-        HStack(alignment: .top, spacing: 9) {
-            Image(systemName: "chevron.left.forwardslash.chevron.right")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(Pal.textTertiary)
-                .padding(.top, 2)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("实现说明")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Pal.textSecondary)
-                Text("设备通过 IOHIDManager（VID 0x0B05）枚举，图标与型号来自 HID 描述符。当前适配 ROG FALCHION（静态逐灯 + 光效）与 ROG FALCHION ACE HFX（固件静态 + 光效，波浪为 3 包分块序列）。协议按 G-Helper 的 AuraKeyboard 实现校正（参考 OpenRGB 的报文布局），无需驱动、不改固件。DELTA S、OMNI RECEIVER、内建 N-KEY 只做识别，不会发送未知数据包。")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Pal.textTertiary)
-                    .lineSpacing(2.5)
-                    .fixedSize(horizontal: false, vertical: true)
+                .buttonStyle(.plain)
             }
             Spacer(minLength: 0)
         }
-        .padding(14)
+    }
+
+    @ViewBuilder
+    private var tabContent: some View {
+        switch selectedTab {
+        case .sync: syncTab
+        case .aura: auraTab
+        case .ai: aiTab
+        }
+    }
+
+    // MARK: Sync devices tab
+
+    private var syncTab: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("在被选取的设备上应用 Aura Sync 灯效，或点击“设置设备灯光”快捷键以设置该设备灯效。")
+                Text("*是否支持设备灯效因型号而异")
+                Text("有关 Windows 动态照明的详细信息，请参阅 FAQ。")
+            }
+            .font(.system(size: 10.5, weight: .regular))
+            .foregroundStyle(Pal.textSecondary)
+
+            HStack(spacing: 7) {
+                Button {
+                    toggleAll()
+                } label: {
+                    HStack(spacing: 7) {
+                        checkbox(allSelected, size: 14)
+                        Text("全选")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(Pal.textPrimary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Spacer(minLength: 0)
+            }
+            .padding(.leading, 12)
+            .padding(.top, 14)
+
+            if displayDevices.isEmpty {
+                emptyDevices
+            } else {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: 4),
+                          alignment: .leading, spacing: 14) {
+                    ForEach(displayDevices) { device in
+                        syncCard(device)
+                    }
+                }
+                .padding(.top, 14)
+            }
+
+            bottomPanels.padding(.top, 18)
+        }
+    }
+
+    private func syncCard(_ device: ROGDevice) -> some View {
+        let selected = !excludedIDs.contains(device.id)
+        let controllable = device.lightingSupport.isControllable
+        return VStack(spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                VStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    Image(systemName: cardIcon(for: device))
+                        .font(.system(size: 44, weight: .light))
+                        .foregroundStyle(Pal.textPrimary.opacity(controllable ? 0.9 : 0.42))
+                    Text(ROGDisplayName.name(for: device, builtInName: displayName))
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(Pal.textPrimary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 122)
+                .padding(.horizontal, 12)
+
+                Button {
+                    toggle(device.id)
+                } label: {
+                    checkbox(selected, size: 15)
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(5)
+                .help(selected ? "不参与同步" : "参与同步")
+            }
+
+            LinearGradient(colors: [Color(hex: 0x1BCB83), Color(hex: 0x18B6D9),
+                                    Color(hex: 0x7246FF), Color(hex: 0xE335A6),
+                                    Color(hex: 0xF15F35)],
+                           startPoint: .leading, endPoint: .trailing)
+                .frame(height: 2)
+                .opacity(selected ? 0.9 : 0.25)
+
+            Button {
+                editorDevice = device
+            } label: {
+                Text(controllable ? "设置设备灯光" : "设备详情")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(controllable ? Pal.textPrimary : Pal.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 30)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .background(Pal.panel)
+        .overlay(Rectangle().strokeBorder(Color.white.opacity(0.045), lineWidth: 1))
+        .opacity(selected ? 1 : 0.56)
+    }
+
+    private var emptyDevices: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "lightbulb")
+                .font(.system(size: 28, weight: .light))
+                .foregroundStyle(Pal.textTertiary)
+            Text("没有发现可显示的 ROG 设备")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Pal.textSecondary)
+            Text("插上外设后会自动刷新。")
+                .font(.system(size: 10))
+                .foregroundStyle(Pal.textTertiary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 50)
+        .padding(.bottom, 30)
+    }
+
+    private var bottomPanels: some View {
+        VStack(spacing: 12) {
+            HStack(alignment: .center, spacing: 9) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Aura 性能模式")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(Pal.textPrimary)
+                    Text("若 Aura Sync 同步设备的灯效出现卡顿，开启 Aura 性能模式并选择流畅度以提升灯效流畅度。")
+                        .font(.system(size: 9.5, weight: .regular))
+                        .foregroundStyle(Pal.textTertiary)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "questionmark.circle")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Pal.textTertiary)
+                Toggle("", isOn: $auraPerformanceMode)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .tint(accent.primary)
+                Text(auraPerformanceMode ? "ON" : "OFF")
+                    .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                    .foregroundStyle(Pal.textSecondary)
+                    .frame(width: 22, alignment: .leading)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Pal.textTertiary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
+            .background(Pal.panel)
+
+            HStack(alignment: .center, spacing: 9) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("连接 Hue")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(Pal.textPrimary)
+                    Text("请确认 Hue 桥接器与您的系统已连接至同一网络环境，并确保已通过 Hue 的附属应用程序检查及更新 Hue 桥接器固件至最新版本。")
+                        .font(.system(size: 9.5, weight: .regular))
+                        .foregroundStyle(Pal.textTertiary)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 8)
+                Button("搜索设备") { showHueAlert = true }
+                    .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
+                    .controlSize(.small)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
+            .background(Pal.panel)
+        }
+    }
+
+    // MARK: Aura effects / AI tabs
+
+    private var auraTab: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("这里列出「同步设备」中勾选的设备，可直接切换其灯效；更改会立即生效。")
+                .font(.system(size: 10.5))
+                .foregroundStyle(Pal.textSecondary)
+
+            if selectedDevices.isEmpty {
+                Text("当前没有勾选任何设备。回到「同步设备」勾选后再设置灯光。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Pal.textTertiary)
+                    .padding(.top, 20)
+            } else {
+                ForEach(selectedDevices) { device in
+                    VStack(alignment: .leading, spacing: 11) {
+                        HStack(spacing: 8) {
+                            Image(systemName: cardIcon(for: device))
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(Pal.textPrimary)
+                            Text(ROGDisplayName.name(for: device, builtInName: displayName))
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(Pal.textPrimary)
+                            Spacer(minLength: 8)
+                            if let level = peripherals.batteryLevels[device.id] {
+                                Text("\(level)%")
+                                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                    .foregroundStyle(Pal.textSecondary)
+                            }
+                            Text(device.lightingSupport.label)
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .foregroundStyle(device.lightingSupport.isControllable ? Pal.success : Pal.textTertiary)
+                        }
+                        if device.lightingSupport.isControllable {
+                            LightingPanel(device: device, accent: accent)
+                        } else {
+                            Text("此设备当前只读，未发现可写的灯光接口。")
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(Pal.textTertiary)
+                        }
+                    }
+                    .padding(15)
+                    .background(Pal.panel)
+                    .overlay(Rectangle().strokeBorder(Color.white.opacity(0.05), lineWidth: 1))
+                }
+            }
+        }
+    }
+
+    private var aiTab: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 34, weight: .light))
+                .foregroundStyle(Pal.textTertiary)
+            Text("AI神光同步")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Pal.textSecondary)
+            Text("此功能依赖云端灯光同步服务，macOS 版暂未接入。")
+                .font(.system(size: 11))
+                .foregroundStyle(Pal.textTertiary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 100)
+    }
+
+    // MARK: Helpers
+
+    private func checkbox(_ on: Bool, size: CGFloat) -> some View {
+        Image(systemName: on ? "checkmark.square.fill" : "square")
+            .font(.system(size: size, weight: .semibold))
+            .foregroundStyle(on ? Pal.textPrimary : Pal.textTertiary)
+    }
+
+    private func toggleAll() {
+        if allSelected { excludedIDs = validIDs } else { excludedIDs = [] }
+    }
+
+    private func toggle(_ id: String) {
+        if excludedIDs.contains(id) { excludedIDs.remove(id) } else { excludedIDs.insert(id) }
+    }
+
+    private func cardIcon(for device: ROGDevice) -> String {
+        if device.isBuiltIn { return "laptopcomputer" }
+        switch device.kind {
+        case .keyboard: return "keyboard"
+        case .mouse: return "computermouse"
+        case .headset: return "headphones"
+        case .receiver: return "antenna.radiowaves.left.and.right"
+        case .unknown: return "gamecontroller"
+        }
+    }
+}
+
+/// Product names as they appear in the Windows Armoury Crate sync page.
+private enum ROGDisplayName {
+    static func name(for device: ROGDevice, builtInName: String) -> String {
+        if device.isBuiltIn { return builtInName }
+        switch device.productID {
+        case 0x193C: return "ROG FALCHION / FALCHION NX"
+        case 0x1B7E: return "ROG 魔导士 ACE HFX"
+        case 0x1A94, 0x1A92: return "ROG 龙鳞 Ace AimLab 合作版"
+        case 0x1943: return "ROG DELTA S"
+        default: return device.name
+        }
+    }
+}
+
+/// Sheet opened from a device card's "设置设备灯光".
+private struct DeviceLightingSheet: View {
+    let device: ROGDevice
+    let builtInName: String
+    @EnvironmentObject var app: AppState
+    @EnvironmentObject var peripherals: ROGPeripheralManager
+    @Environment(\.dismiss) private var dismiss
+
+    private var accent: AccentTheme { app.accentTheme }
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("设置设备灯光")
+                            .font(.system(size: 22, weight: .heavy))
+                            .foregroundStyle(Pal.textPrimary)
+                        Text(ROGDisplayName.name(for: device, builtInName: builtInName))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Pal.textSecondary)
+                    }
+                    Spacer()
+                    Button("完成") { dismiss() }
+                        .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
+                }
+
+                HStack(spacing: 9) {
+                    Text(device.vendorProductID)
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .foregroundStyle(Pal.textSecondary)
+                    Text("·").foregroundStyle(Pal.textTertiary)
+                    Text(device.transport)
+                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .foregroundStyle(Pal.textTertiary)
+                    Spacer()
+                    if let level = peripherals.batteryLevels[device.id] {
+                        Image(systemName: "battery.75")
+                        Text("\(level)%")
+                        if peripherals.batteryCharging[device.id] == true {
+                            Image(systemName: "bolt.fill").foregroundStyle(accent.primary)
+                        }
+                    }
+                }
+                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Pal.textSecondary)
+
+                Divider().overlay(Pal.border)
+
+                if device.lightingSupport.isControllable {
+                    LightingPanel(device: device, accent: accent)
+                } else {
+                    Text("这只设备当前没有可写的灯光接口。")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Pal.textTertiary)
+                        .padding(.top, 16)
+                }
+            }
+            .padding(24)
+        }
+        .frame(width: 800, height: 620)
+        .background(Pal.bg0)
     }
 }
 
