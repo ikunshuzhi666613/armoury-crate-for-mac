@@ -62,6 +62,9 @@ fi
 for icon in "$RESOURCES"/ROGIcon*.png; do
     [ -f "$icon" ] && cp "$icon" "$APP/Contents/Resources/"
 done
+for bin in "$RESOURCES"/ROGAnime_*.bin; do
+    [ -f "$bin" ] && cp "$bin" "$APP/Contents/Resources/"
+done
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 codesign --force --deep --sign - --requirements '=designated => identifier "com.armourycrate.mac"' "$APP" >/dev/null 2>&1 || true

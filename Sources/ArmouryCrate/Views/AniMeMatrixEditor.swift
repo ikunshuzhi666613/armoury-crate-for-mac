@@ -11,7 +11,7 @@ struct AniMeMatrixEditor: View {
 
     @State private var matrixPixels: [UInt8] = AniMeMatrix.rogPattern()
     @State private var matrixBrightness: Double = 0.6
-    @State private var matrixMode: MatrixMode = .draw
+    @State private var matrixMode: MatrixMode = .official
     @State private var matrixErase = false
     @State private var matrixLastPainted: Int?
     @State private var matrixTimer: Timer?
@@ -19,12 +19,16 @@ struct AniMeMatrixEditor: View {
     @State private var matrixPlaying = false
     @State private var matrixFeedback: String?
     @State private var matrixFeedbackIsError = false
+    @State private var officialAnimationID: String = AniMeMatrix.officialAnimations.first?.id ?? ""
+    @State private var officialFrames: [[UInt8]] = []
+    @State private var officialFrameIndex = 0
 
     private var accent: AccentTheme { app.accentTheme }
 
     private enum MatrixMode: String, CaseIterable {
         case draw = "画板"
         case wave = "波浪"
+        case official = "官方"
     }
 
     var body: some View {
@@ -44,7 +48,7 @@ struct AniMeMatrixEditor: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(width: 170)
+                .frame(width: 232)
                 .tint(accent.primary)
             }
 
@@ -64,8 +68,11 @@ struct AniMeMatrixEditor: View {
                                 .toggleStyle(.checkbox)
                                 .font(.system(size: 10.5, weight: .medium))
                                 .foregroundStyle(Pal.textSecondary)
-                        } else {
+                        } else if matrixMode == .wave {
                             Button(matrixPlaying ? "停止波浪" : "播放波浪") { toggleAniMeWave() }
+                                .buttonStyle(GhostButtonStyle(accent: accent.primary))
+                        } else {
+                            Button(matrixPlaying ? "停止官方灯效" : "播放官方灯效") { toggleOfficialPlayback() }
                                 .buttonStyle(GhostButtonStyle(accent: accent.primary))
                         }
                         Spacer(minLength: 0)
@@ -85,6 +92,10 @@ struct AniMeMatrixEditor: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .foregroundStyle(matrixFeedbackIsError ? Pal.danger : Pal.success)
+                    }
+
+                    if matrixMode == .official {
+                        officialGallery
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -109,8 +120,13 @@ struct AniMeMatrixEditor: View {
                             .font(.system(size: 9.5, weight: .medium))
                             .foregroundStyle(Pal.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
-                    } else {
+                    } else if matrixMode == .wave {
                         Text(matrixPlaying ? "波浪正在写入，每 0.12 秒一帧。" : "点「播放波浪」开始，每 0.12 秒发送一帧。")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(Pal.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text(matrixPlaying ? "正在播放官方灯效：\(selectedOfficialAnimation.title)" : "点「播放官方灯效」或下方官方动画卡片开始播放。")
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(Pal.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -121,7 +137,7 @@ struct AniMeMatrixEditor: View {
                         .foregroundStyle(Pal.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text("键盘 AniMe Matrix 帧写入已验证通过它自己的 1024 字节 HID 接口；尚未实现 Armoury Crate 的图片库和板载存储。")
+                    Text("官方 AniMe Vision 内容库的 7 段 ASUS GIF 已逐帧转成 312 LED 数据；未实现本地 GIF 导入和板载存储。")
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundStyle(Pal.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -129,8 +145,14 @@ struct AniMeMatrixEditor: View {
                 .frame(width: 240, alignment: .leading)
             }
         }
+        .onAppear {
+            if matrixMode == .official && !matrixPlaying {
+                startOfficialPlayback(selectedOfficialAnimation)
+            }
+        }
         .onChange(of: matrixMode) { _, mode in
-            if mode != .wave { stopAniMeWave() }
+            stopAniMeWave()
+            if mode == .official { startOfficialPlayback(selectedOfficialAnimation) }
         }
         .onDisappear {
             stopAniMeWave()
@@ -236,6 +258,118 @@ struct AniMeMatrixEditor: View {
         matrixTimer?.invalidate()
         matrixTimer = nil
         matrixPlaying = false
+    }
+
+    // MARK: Official ASUS AniMe Vision content library
+
+    private var selectedOfficialAnimation: OfficialAniMeAnimation {
+        AniMeMatrix.officialAnimations.first(where: { $0.id == officialAnimationID })
+            ?? AniMeMatrix.officialAnimations[0]
+    }
+
+    private func toggleOfficialPlayback() {
+        if matrixPlaying {
+            stopAniMeWave()
+            matrixFeedback = "官方灯效已停止"
+            matrixFeedbackIsError = false
+            return
+        }
+        startOfficialPlayback(selectedOfficialAnimation)
+    }
+
+    private func startOfficialPlayback(_ animation: OfficialAniMeAnimation) {
+        stopAniMeWave()
+        guard let frames = AniMeMatrix.officialFrames(for: animation), !frames.isEmpty else {
+            matrixFeedback = "读取官方灯效失败：\(animation.title)"
+            matrixFeedbackIsError = true
+            return
+        }
+        officialAnimationID = animation.id
+        officialFrames = frames
+        officialFrameIndex = 0
+        matrixPixels = frames[0]
+        matrixPlaying = true
+        matrixFeedback = "ASUS 官方灯效 · \(animation.title)"
+        matrixFeedbackIsError = false
+        _ = sendMatrixFrame(showFeedback: false)
+        guard matrixPlaying else { return }
+
+        // Two source frames per timer tick keeps the source playback speed while
+        // staying comfortably inside the HID round-trip budget.
+        let step = 2
+        let interval = Double(step) / animation.fps
+        matrixTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in
+            guard !officialFrames.isEmpty else { return }
+            officialFrameIndex = (officialFrameIndex + step) % officialFrames.count
+            matrixPixels = officialFrames[officialFrameIndex]
+            _ = sendMatrixFrame(showFeedback: false)
+        }
+    }
+
+    private var officialGallery: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("ASUS 官方 AniMe Vision 内容库")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Pal.textPrimary)
+                Text("\(AniMeMatrix.officialAnimations.count) 个动画 · GIF 逐帧转为 312 LED")
+                    .font(.system(size: 9.5, weight: .medium))
+                    .foregroundStyle(Pal.textTertiary)
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 185), spacing: 10)], spacing: 10) {
+                ForEach(AniMeMatrix.officialAnimations) { animation in
+                    Button {
+                        startOfficialPlayback(animation)
+                    } label: {
+                        HStack(spacing: 8) {
+                            matrixThumbnail(AniMeMatrix.officialPosters[animation.id] ?? AniMeMatrix.blankPixels())
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(animation.title)
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(Pal.textPrimary)
+                                    .lineLimit(1)
+                                Text(animation.id == officialAnimationID && matrixMode == .official && matrixPlaying ? "正在播放" : "点击播放")
+                                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                                    .foregroundStyle(accent.primary.opacity(0.95))
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(8)
+                        .background(Pal.panel)
+                        .overlay(Rectangle().strokeBorder(
+                            animation.id == officialAnimationID && matrixMode == .official
+                                ? accent.primary.opacity(0.7) : Pal.overlay(0.08),
+                            lineWidth: 1))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(animation.blurb)
+                }
+            }
+        }
+        .padding(.top, 2)
+    }
+
+    private func matrixThumbnail(_ pixels: [UInt8]) -> some View {
+        Canvas { context, size in
+            let cell = min(size.width / CGFloat(AniMeMatrix.columns),
+                           size.height / CGFloat(AniMeMatrix.rows))
+            let ox = (size.width - cell * CGFloat(AniMeMatrix.columns)) / 2
+            let oy = (size.height - cell * CGFloat(AniMeMatrix.rows)) / 2
+            for (index, point) in AniMeMatrix.coordinateByIndex.enumerated() {
+                let gcol = CGFloat(point.column + (point.row + 1) / 2)
+                let inset = cell * 0.14
+                let rect = CGRect(x: ox + gcol * cell + inset,
+                                  y: oy + CGFloat(point.row) * cell + inset,
+                                  width: max(0.5, cell - inset * 2), height: max(0.5, cell - inset * 2))
+                let level = Double(pixels[index]) / 255.0
+                context.fill(Path(ellipseIn: rect),
+                             with: .color(level > 0.01 ? accent.primary.opacity(0.25 + 0.75 * level) : Pal.overlay(0.10)))
+            }
+        }
+        .frame(width: 50, height: 64)
+        .background(Pal.bg0)
+        .overlay(Rectangle().strokeBorder(Pal.overlay(0.08), lineWidth: 1))
     }
 
 }

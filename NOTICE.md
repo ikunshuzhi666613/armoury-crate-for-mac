@@ -49,6 +49,17 @@ non-commercial documentation. They are **not** licensed under GPL-3.0.
   documentation / ROG article and the product images above. See the file list in
   [`docs/reference/README.md`](docs/reference/README.md).
 
+## Official AniMe Vision animations
+
+The seven AniMe Vision content-library animations bundled as
+`Resources/ROGAnime_*.bin` were downloaded as GIFs from the public ASUS ROG
+AniMe Vision Pixel Editor page
+<https://rog.asus.com.cn/content/anime-vision-pixel-editor/> and converted frame by
+frame to the FLARE II ANIMATE’s 312-LED staggered layout (19 × 24 cells).
+The artwork and animation content remain the property of ASUSTeK Computer Inc.;
+they are not licensed under GPL-3.0. The official page describes the content as
+available for supported ROG devices.
+
 ## Data sources
 
 All telemetry comes from public macOS / XNU / IOKit / AppleSMC interfaces:

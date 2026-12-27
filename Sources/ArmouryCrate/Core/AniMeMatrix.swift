@@ -1,5 +1,14 @@
 import Foundation
 
+/// One animation from the official ASUS AniMe Vision content library.
+struct OfficialAniMeAnimation: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let blurb: String
+    let fps: Double
+    let posterFrame: Int
+}
+
 /// ROG STRIX FLARE II ANIMATE AniMe Matrix (312 LEDs).
 /// Layout and safe frame format are documented in
 /// NicRoss512/ASUS-ROG-Strix-Flare-II-Animate-AniMe-Matrix-Protocol.
@@ -94,4 +103,50 @@ enum AniMeMatrix {
         }
         return frame
     }
+
+    /// The seven public AniMe Vision content-libraries GIFs published by ASUS.
+    /// Source: https://rog.asus.com.cn/content/anime-vision-pixel-editor/
+    static let officialAnimations: [OfficialAniMeAnimation] = [
+        OfficialAniMeAnimation(id: "HalloweenII", title: "Halloween II",
+                               blurb: "不给糖就捣蛋！南瓜篮里装的可不是糖果……", fps: 25, posterFrame: 25),
+        OfficialAniMeAnimation(id: "Love", title: "Love",
+                               blurb: "爱心让你一整天都有好心情。", fps: 25, posterFrame: 37),
+        OfficialAniMeAnimation(id: "Meta", title: "Meta",
+                               blurb: "随着不断变化的节奏一起向前！", fps: 25, posterFrame: 300),
+        OfficialAniMeAnimation(id: "FightingGames2022", title: "Fighting Games 2022",
+                               blurb: "让战斗开始吧，玩家们！", fps: 25, posterFrame: 216),
+        OfficialAniMeAnimation(id: "PlayWithMe", title: "Play with me",
+                               blurb: "等你来玩，加入这场惊悚的游戏旅程。", fps: 33, posterFrame: 88),
+        OfficialAniMeAnimation(id: "Sagittarius", title: "Sagittarius",
+                               blurb: "弓箭穿过重重阻碍，射向夜空。", fps: 25, posterFrame: 491),
+        OfficialAniMeAnimation(id: "ElectronicMusic", title: "Electronic music",
+                               blurb: "跟着霓虹节拍舞动的文字。", fps: 25, posterFrame: 151),
+    ]
+
+    private static func officialURL(_ id: String) -> URL? {
+        Bundle.main.url(forResource: "ROGAnime_\(id)", withExtension: "bin")
+    }
+
+    static func officialFrames(for animation: OfficialAniMeAnimation) -> [[UInt8]]? {
+        guard let url = officialURL(animation.id), let data = try? Data(contentsOf: url),
+              data.count >= ledCount, data.count % ledCount == 0 else { return nil }
+        var frames: [[UInt8]] = []
+        var start = 0
+        while start + ledCount <= data.count {
+            frames.append(Array(data[start..<(start + ledCount)]))
+            start += ledCount
+        }
+        return frames
+    }
+
+    static let officialPosters: [String: [UInt8]] = {
+        var result: [String: [UInt8]] = [:]
+        for animation in officialAnimations {
+            guard let url = officialURL(animation.id), let data = try? Data(contentsOf: url) else { continue }
+            let start = animation.posterFrame * ledCount
+            guard start >= 0, start + ledCount <= data.count else { continue }
+            result[animation.id] = Array(data[start..<(start + ledCount)])
+        }
+        return result
+    }()
 }
