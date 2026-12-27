@@ -40,7 +40,7 @@ struct ROGView: View {
     private func header(accent: AccentTheme) -> some View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Aura Sync")
+                Text("灯效 & Aura Sync")
                     .font(.system(size: 26, weight: .heavy))
                     .foregroundStyle(Pal.textPrimary)
                 Text("ROG PERIPHERALS  //  HID  AURA  LIGHTING")

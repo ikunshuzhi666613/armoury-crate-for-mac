@@ -2,6 +2,10 @@ import SwiftUI
 import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        UserDefaults.standard.set(true, forKey: "ApplePersistenceIgnoreState")
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
@@ -10,6 +14,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }
+
+    // A screenshot run (or closing the main window) can leave a "no window" state
+    // that SwiftUI would restore on the next Dock click. The app has exactly one
+    // window, so disable state restoration and always open it fresh.
+    func applicationShouldSaveSecureApplicationState(_ app: NSApplication) -> Bool { false }
+    func applicationShouldRestoreSecureApplicationState(_ app: NSApplication) -> Bool { false }
 }
 
 @main
@@ -18,6 +28,9 @@ struct ArmouryCrateApp: App {
     @StateObject private var app = AppState()
 
     init() {
+        // SwiftUI's window restoration can remember a closed/no-window state from
+        // screenshot runs, leaving the single window invisible on the next launch.
+        UserDefaults.standard.set(true, forKey: "ApplePersistenceIgnoreState")
         if CommandLine.arguments.contains("--selftest") {
             SelfTest.run()
             exit(0)

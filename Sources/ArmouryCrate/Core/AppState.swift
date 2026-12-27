@@ -19,7 +19,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .monitor: return "Devices"
         case .performance: return "Scenario Profiles"
         case .fans: return "Fan Xpert"
-        case .rog: return "Aura Sync"
+        case .rog: return "灯效 & Aura Sync"
         case .library: return "Game Library"
         case .processes: return "Process Manager"
         case .settings: return "Settings"

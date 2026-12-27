@@ -20,7 +20,7 @@ struct SidebarView: View {
     ]
 
     private let playground: [NavEntry] = [
-        NavEntry(page: .rog, label: "Aura Sync", icon: "lightbulb.fill"),
+        NavEntry(page: .rog, label: "灯效 & Aura Sync", icon: "lightbulb.fill"),
     ]
 
     private let assistant: [NavEntry] = [

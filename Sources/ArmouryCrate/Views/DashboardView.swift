@@ -201,8 +201,8 @@ struct DashboardView: View {
                         .foregroundStyle(Pal.textPrimary)
                 }
                 HStack(alignment: .top, spacing: 24) {
-                    statColumn("GPU", rows: gpuRows)
                     statColumn("CPU", rows: cpuRows)
+                    statColumn("GPU", rows: gpuRows)
                 }
                 HStack(alignment: .top, spacing: 24) {
                     statColumn("风扇", rows: fanRows2)
@@ -239,23 +239,22 @@ struct DashboardView: View {
             OfficialStat(label: "频率", value: "—"),
             OfficialStat(label: "使用率", value: snapshot.gpu?.utilization.map { Fmt.percent($0) } ?? "--",
                          fraction: snapshot.gpu?.utilization),
+            OfficialStat(label: "内存频率", value: "—"),
             OfficialStat(label: "温度", value: snapshot.gpu?.temperatureC.map { String(format: "%.0f °C", $0) } ?? "--"),
+            OfficialStat(label: "电压", value: "—"),
+            OfficialStat(label: "Max TGP", value: "—"),
             OfficialStat(label: "显存占用", value: snapshot.gpu?.memoryUtilization.map { Fmt.percent($0) } ?? "--",
                          fraction: snapshot.gpu?.memoryUtilization),
-            OfficialStat(label: "显存总量", value: "8 GB"),
-            OfficialStat(label: "核心频率", value: "—"),
-            OfficialStat(label: "显存频率", value: "—"),
         ]
     }
 
     private var cpuRows: [OfficialStat] {
         [
-            OfficialStat(label: "频率", value: String(format: "%.2f GHz", cpuGHz)),
+            OfficialStat(label: "频率", value: String(format: "%.0f MHz", cpuGHz * 1000)),
             OfficialStat(label: "使用率", value: Fmt.percent(snapshot.cpu.total), fraction: snapshot.cpu.total),
+            OfficialStat(label: "内存频率", value: "—"),
             OfficialStat(label: "温度", value: Fmt.temperature(snapshot.sensors.cpuTemperature)),
-            OfficialStat(label: "负载 1m", value: String(format: "%.2f", snapshot.loadAverage[0])),
-            OfficialStat(label: "负载 5m", value: String(format: "%.2f", snapshot.loadAverage[1])),
-            OfficialStat(label: "负载 15m", value: String(format: "%.2f", snapshot.loadAverage[2])),
+            OfficialStat(label: "电压", value: "—"),
             OfficialStat(label: "核心 / 线程", value: "\(monitor.info.physicalCores) / \(monitor.info.logicalCores)"),
             OfficialStat(label: "主频上限", value: String(format: "%.2f GHz", cpuMaxGHz)),
         ]
@@ -265,11 +264,9 @@ struct DashboardView: View {
         [
             OfficialStat(label: "CPU 风扇", value: snapshot.sensors.fanSpeeds.first.map { "\(Int($0)) RPM" } ?? "—"),
             OfficialStat(label: "GPU 风扇", value: "—"),
+            OfficialStat(label: "系统风扇", value: "—"),
             OfficialStat(label: "风扇音量", value: "—"),
             OfficialStat(label: "SMC FNum", value: snapshot.sensors.fanCount == 0 ? "0（未暴露）" : "OK"),
-            OfficialStat(label: "控制状态", value: "—"),
-            OfficialStat(label: "最高转速", value: "—"),
-            OfficialStat(label: "最低转速", value: "—"),
         ]
     }
 
@@ -368,7 +365,7 @@ struct DashboardView: View {
 
     private let fanModeOptions: [FanModeOption] = [
         .init(id: "windows", label: "Windows", symbol: "window.horizontal", mode: nil),
-        .init(id: "silent", label: "静音", symbol: "wind", mode: .silent),
+        .init(id: "silent", label: "安静", symbol: "wind", mode: .silent),
         .init(id: "performance", label: "性能", symbol: "speedometer", mode: .balanced),
         .init(id: "turbo", label: "增强", symbol: "wind.circle", mode: .turbo),
         .init(id: "manual", label: "手动", symbol: "wrench.adjustable", mode: nil),

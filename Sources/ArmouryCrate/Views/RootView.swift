@@ -90,9 +90,34 @@ struct RootView: View {
     private func background(accent: AccentTheme) -> some View {
         ZStack {
             Pal.bg0
-            // Armoury Crate 6 is almost flat black; only a whisper of red at the top-left.
             LinearGradient(colors: [accent.primary.opacity(0.10), .clear],
                            startPoint: .topLeading, endPoint: .center)
+            // The real Armoury Crate home carries a very large, barely visible ROG eye
+            // and the "20th anniversary" type behind the content.
+            GeometryReader { geo in
+                ZStack(alignment: .topLeading) {
+                    VStack(alignment: .leading, spacing: -24) {
+                        Text("20")
+                            .font(.system(size: max(120, geo.size.height * 0.33), weight: .black, design: .rounded))
+                            .italic()
+                        Text("TH ANNIVERSARY")
+                            .font(.system(size: 24, weight: .heavy, design: .default))
+                            .tracking(7)
+                    }
+                    .foregroundStyle(Color.white.opacity(0.026))
+                    .offset(x: geo.size.width * 0.07, y: geo.size.height * 0.035)
+
+                    Image(nsImage: ROGLogoAsset.eyeImage)
+                        .resizable()
+                        .renderingMode(.template)
+                        .aspectRatio(contentMode: .fit)
+                        .foregroundStyle(Color.white.opacity(0.033))
+                        .rotationEffect(.degrees(-8))
+                        .frame(width: geo.size.width * 0.66)
+                        .offset(x: geo.size.width * 0.30, y: geo.size.height * 0.46)
+                }
+                .allowsHitTesting(false)
+            }
         }
         .ignoresSafeArea()
     }
