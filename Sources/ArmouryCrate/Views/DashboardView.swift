@@ -224,6 +224,7 @@ struct DashboardView: View {
                     statColumn("风扇", rows: fanRows2)
                     statColumn("内存", rows: memoryRows2)
                 }
+                .padding(.top, 24)
             }
             .padding(16)
 
