@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- ROG PELTA (2.4GHz)：接入开源 pelta-control 文档的 `0xCC` 灯光协议，支持恒亮 / 呼吸 / 闪烁 / 彩色循环与亮度；读回验证 0x12 0x03 / 0x12 0x13 可返回真实灯光状态。
+- ROG PELTA (2.4GHz)：接入开源 pelta-control 文档的 `0xCC` 灯光协议，支持恒亮 / 呼吸 / 闪烁 / 彩色循环与亮度；读回验证 0x12 0x03 / 0x12 0x13 可返回真实灯光状态。按用户确认，PELTA 与龙鳞 Ace 一样可用彩色循环兼容彩虹。
 - 新设备：ROG STRIX FLARE II ANIMATE（`0x19FC`）接入标准 Aura `0x51 0x2C` 键盘协议，支持 10 种灯效（含涟漪 / 流沙）；ROG PELTA (2.4GHz)（`0x1B84`）按耳机识别，详情页有系统输出音量；Aura Sync 的同步设备列表只保留真正可控灯光的设备。
 - FALCHION / FALCHION ACE HFX 补齐「涟漪」「流沙」到 10 种灯效；Wave / Ripple / Quicksand 使用 OpenRGB 兼容的多色停点报文。
 - Aura灯效只列出所有已启用设备共同支持的灯效；唯一的兼容例外是彩虹 —— 龙鳞 Ace 鼠标用彩色循环写入。勾选设备变化后，保存的灯效若不再兼容会自动回退到首个共同灯效。

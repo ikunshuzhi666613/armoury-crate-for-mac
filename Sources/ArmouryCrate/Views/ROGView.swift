@@ -367,7 +367,7 @@ struct ROGView: View {
     private func syncTargetEffect(for effect: AuraEffect, device: ROGDevice) -> AuraEffect {
         let supported = device.lightingSupport.effects
         if supported.contains(effect) { return effect }
-        if effect == .rainbowWave, device.productID == 0x1A94, supported.contains(.spectrumCycle) {
+        if effect == .rainbowWave, allowsRainbowColorCycleFallback(device), supported.contains(.spectrumCycle) {
             return .spectrumCycle
         }
         return effect
@@ -375,7 +375,13 @@ struct ROGView: View {
 
     private func supportsSyncEffect(_ effect: AuraEffect, device: ROGDevice) -> Bool {
         if device.lightingSupport.effects.contains(effect) { return true }
-        return effect == .rainbowWave && device.productID == 0x1A94 && device.lightingSupport.effects.contains(.spectrumCycle)
+        return effect == .rainbowWave && allowsRainbowColorCycleFallback(device)
+            && device.lightingSupport.effects.contains(.spectrumCycle)
+    }
+
+    /// The two devices whose firmware has no rainbow mode may use 彩色循环 for it.
+    private func allowsRainbowColorCycleFallback(_ device: ROGDevice) -> Bool {
+        device.productID == 0x1A94 || device.productID == 0x1B84
     }
 
     /// Strict Aura Sync rule: only modes every enabled device can render are offered.
@@ -436,12 +442,12 @@ struct ROGView: View {
                     .buttonStyle(SyncOutlineButtonStyle())
             }
 
-            Text("点击灯效或颜色后立即写入所有已启用 Aura Sync 的设备，不需要再点应用；这里只显示所有已启用设备共同支持的灯效。彩虹仅在其他设备都支持时出现，龙鳞 Ace 可用彩色循环兼容。")
+            Text("点击灯效或颜色后立即写入所有已启用 Aura Sync 的设备，不需要再点应用；这里只显示所有已启用设备共同支持的灯效。彩虹仅在其他设备都支持时出现；龙鳞 Ace 与 ROG PELTA 可用彩色循环兼容。")
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(Pal.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            let rainbowBlockers = syncableDevices.filter { $0.productID != 0x1A94 && !$0.lightingSupport.effects.contains(.rainbowWave) }
+            let rainbowBlockers = syncableDevices.filter { !allowsRainbowColorCycleFallback($0) && !$0.lightingSupport.effects.contains(.rainbowWave) }
             if !common.contains(.rainbowWave) && !rainbowBlockers.isEmpty {
                 Text("彩虹未显示：已启用的 \(rainbowBlockers.map(\.name).joined(separator: "、")) 不支持彩虹。取消勾选后可恢复。")
                     .font(.system(size: 10, weight: .medium))
@@ -471,7 +477,10 @@ struct ROGView: View {
 
                         let fallbackCount = targets.filter { syncTargetEffect(for: effectiveSyncEffect, device: $0) != effectiveSyncEffect }.count
                         if effectiveSyncEffect == .rainbowWave && fallbackCount > 0 {
-                            Text("已启用设备里有 \(fallbackCount) 台（龙鳞 Ace）没有彩虹模式，会自动用「彩色循环」兼容。")
+                            let fallbackNames = targets
+                                .filter { syncTargetEffect(for: effectiveSyncEffect, device: $0) != effectiveSyncEffect }
+                                .map(\.name).joined(separator: "、")
+                            Text("已启用设备里有 \(fallbackCount) 台（\(fallbackNames)）没有彩虹模式，会自动用「彩色循环」兼容。")
                                 .font(.system(size: 9.5, weight: .medium))
                                 .foregroundStyle(Pal.textTertiary)
                         }
