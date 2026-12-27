@@ -377,26 +377,9 @@ struct SystemSettingsView: View {
     // MARK: 灯光
 
     private var lightingTab: some View {
-        let builtIn = peripherals.devices.first(where: { $0.isBuiltIn })
-        return VStack(alignment: .leading, spacing: 14) {
-            if let device = builtIn {
-                VStack(alignment: .leading, spacing: 11) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "keyboard")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Pal.textPrimary)
-                        Text("内建键盘灯光")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(Pal.textPrimary)
-                        Text(device.lightingSupport.label)
-                            .font(.system(size: 9.5, weight: .semibold))
-                            .foregroundStyle(Pal.textTertiary)
-                        Spacer()
-                    }
-                    LightingPanel(device: device, accent: accent)
-                }
-                .padding(16)
-                .background(Pal.panel)
+        Group {
+            if let device = peripherals.devices.first(where: { $0.isBuiltIn }) {
+                SystemLightingView(device: device)
             } else {
                 VStack(spacing: 8) {
                     Image(systemName: "keyboard")
@@ -410,25 +393,9 @@ struct SystemSettingsView: View {
                         .foregroundStyle(Pal.textTertiary)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 40)
+                .padding(.vertical, 60)
                 .background(Pal.panel)
             }
-
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("外设灯光")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Pal.textPrimary)
-                    Text("ROG FALCHION、FALCHION ACE HFX、HARPE ACE、DELTA S 及 OMNI 接收器。")
-                        .font(.system(size: 10))
-                        .foregroundStyle(Pal.textTertiary)
-                }
-                Spacer()
-                Button("打开灯效 & Aura Sync") { app.navigate(to: .rog) }
-                    .buttonStyle(GhostButtonStyle(accent: accent.primary))
-            }
-            .padding(16)
-            .background(Pal.panel)
         }
     }
 
