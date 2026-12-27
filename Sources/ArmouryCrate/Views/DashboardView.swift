@@ -131,8 +131,13 @@ struct DashboardView: View {
             if a != b { return a < b }
             return $0.name.localizedStandardCompare($1.name) == .orderedAscending
         }
-        let shown = Array(sorted.prefix(3))
+        let collapsed = app.isSidebarCollapsed
+        let shown = Array(sorted.prefix(collapsed ? 4 : 3))
         let total = source.count + 1   // this laptop is one of the devices too
+        let columns = collapsed
+            ? [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+            : [GridItem(.flexible(), spacing: 9), GridItem(.flexible(), spacing: 9), GridItem(.flexible(), spacing: 9)]
+        let iconHeight: CGFloat = collapsed ? 68 : 54
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 7) {
                 SlashRule(tint: accent.primary)
@@ -154,7 +159,7 @@ struct DashboardView: View {
                 .buttonStyle(.plain)
             }
 
-            HStack(alignment: .top, spacing: 9) {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
                 ForEach(shown) { device in
                     Button {
                         app.navigate(to: .rog)
@@ -166,16 +171,16 @@ struct DashboardView: View {
                                     .interpolation(.high)
                                     .aspectRatio(contentMode: .fit)
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: 48)
+                                    .frame(height: iconHeight)
                             } else {
                                 Image(systemName: deviceSymbol(device.kind))
                                     .font(.system(size: 27, weight: .thin))
                                     .foregroundStyle(Pal.textPrimary)
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: 48)
+                                    .frame(height: iconHeight)
                             }
                             Text(device.name)
-                                .font(.system(size: 7.5, weight: .semibold, design: .monospaced))
+                                .font(.system(size: collapsed ? 8 : 7.5, weight: .semibold, design: .monospaced))
                                 .foregroundStyle(Pal.textSecondary)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.center)
@@ -187,7 +192,7 @@ struct DashboardView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 9)
+            .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
