@@ -12,6 +12,10 @@ struct ROGView: View {
     @State private var excludedIDs: Set<String> = []
     @State private var editorDevice: ROGDevice?
     @State private var showHueAlert = false
+    @State private var syncSetting = LightingSetting()
+    @State private var syncMessage: String?
+    @State private var syncMessageIsError = false
+    @State private var syncGeneration = 0
 
     private enum ROGSyncTab: Int, CaseIterable {
         case sync, aura
@@ -309,7 +313,7 @@ struct ROGView: View {
 
     private var auraTab: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("这里列出「同步设备」中勾选的设备，可直接切换其灯效；更改会立即生效。")
+            Text("在「同步设备」里勾选要一起变化的设备；这里可以把同一套灯效和颜色应用到所有已选的设备，也可以在下面单独细调每台。")
                 .font(.system(size: 10.5))
                 .foregroundStyle(Pal.textSecondary)
 
@@ -319,6 +323,7 @@ struct ROGView: View {
                     .foregroundStyle(Pal.textTertiary)
                     .padding(.top, 20)
             } else {
+                syncAllCard
                 ForEach(selectedDevices) { device in
                     VStack(alignment: .leading, spacing: 11) {
                         HStack(spacing: 8) {
@@ -340,6 +345,7 @@ struct ROGView: View {
                         }
                         if device.lightingSupport.isControllable {
                             LightingPanel(device: device, accent: accent)
+                                .id("\(device.id)-\(syncGeneration)")
                         } else {
                             Text("此设备当前只读，未发现可写的灯光接口。")
                                 .font(.system(size: 10.5))
@@ -351,6 +357,217 @@ struct ROGView: View {
                     .overlay(Rectangle().strokeBorder(Pal.overlay(0.05), lineWidth: 1))
                 }
             }
+        }
+        .onChange(of: excludedIDs) { _, _ in syncMessage = nil }
+    }
+
+    // MARK: Aura Sync across all selected devices
+
+    private var syncableDevices: [ROGDevice] {
+        selectedDevices.filter { $0.lightingSupport.isControllable }
+    }
+
+    /// Only effects that every selected controllable device actually supports are offered.
+    private var commonSyncEffects: [AuraEffect] {
+        let sets = syncableDevices.map { Set($0.lightingSupport.effects) }
+        guard var common = sets.first else { return [] }
+        for other in sets.dropFirst() { common.formIntersection(other) }
+        return AuraEffect.allCases.filter { common.contains($0) }
+    }
+
+    private var effectiveSyncEffect: AuraEffect {
+        let common = commonSyncEffects
+        if common.contains(syncSetting.effect) { return syncSetting.effect }
+        return common.first ?? .staticColor
+    }
+
+    private func syncDisplayTitle(_ effect: AuraEffect) -> String {
+        switch effect {
+        case .staticColor: return "恒亮"
+        case .spectrumCycle: return "彩色循环"
+        case .rainbowWave: return "彩虹"
+        default: return effect.title
+        }
+    }
+
+    private var syncAllCard: some View {
+        let targets = syncableDevices
+        let common = commonSyncEffects
+        let skipped = selectedDevices.count - targets.count
+        return VStack(alignment: .leading, spacing: 11) {
+            HStack(spacing: 8) {
+                SlashRule(tint: accent.primary)
+                Text("Aura Sync · 神光同步")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Pal.textPrimary)
+                Spacer(minLength: 8)
+                Text("已选 \(targets.count) 台可控设备" + (skipped > 0 ? " · \(skipped) 台不支持灯效会跳过" : ""))
+                    .font(.system(size: 9.5, weight: .medium))
+                    .foregroundStyle(Pal.textTertiary)
+            }
+
+            Text("同一个灯效 + 同一个颜色写入所有已选设备。只显示这些设备共同支持的灯效；亮度与速度仍按各设备分别设置。")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(Pal.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if common.isEmpty || targets.isEmpty {
+                Text("当前所选设备没有共同可写的灯效接口。")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Pal.warning)
+            } else {
+                HStack(spacing: 8) {
+                    ForEach(common) { effect in
+                        syncEffectButton(effect)
+                    }
+                    Spacer(minLength: 8)
+                }
+
+                HStack(spacing: 8) {
+                    Text("统一颜色")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(Pal.textSecondary)
+                    if effectiveSyncEffect.usesColor {
+                        ForEach(syncColorPresets, id: \.name) { preset in
+                            Button {
+                                syncSetting.red = preset.red
+                                syncSetting.green = preset.green
+                                syncSetting.blue = preset.blue
+                            } label: {
+                                Circle()
+                                    .fill(Color(.sRGB, red: preset.red, green: preset.green, blue: preset.blue, opacity: 1))
+                                    .frame(width: 18, height: 18)
+                                    .overlay(Circle().strokeBorder(Pal.overlay(isSyncColor(preset) ? 0.95 : 0.16),
+                                                                   lineWidth: isSyncColor(preset) ? 2 : 1))
+                            }
+                            .buttonStyle(.plain)
+                            .help(preset.name)
+                        }
+                        ColorPicker("", selection: syncColorBinding, supportsOpacity: false)
+                            .labelsHidden()
+                            .help("统一自定义颜色")
+                    } else {
+                        Text("这个灯效由设备固件生成颜色")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Pal.textTertiary)
+                    }
+                    Spacer(minLength: 8)
+                    Button("同步到所选设备") { applySync() }
+                        .buttonStyle(PrimaryButtonStyle(tint: accent.primary))
+                }
+
+                if let syncMessage {
+                    HStack(alignment: .top, spacing: 6) {
+                        Image(systemName: syncMessageIsError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                            .font(.system(size: 10, weight: .bold))
+                        Text(syncMessage)
+                            .font(.system(size: 10.5, weight: .medium))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .foregroundStyle(syncMessageIsError ? Pal.danger : Pal.success)
+                }
+            }
+        }
+        .padding(15)
+        .background(Pal.panel)
+        .overlay(Rectangle().strokeBorder(Pal.overlay(0.09), lineWidth: 1))
+    }
+
+    private func syncEffectButton(_ effect: AuraEffect) -> some View {
+        let selected = effectiveSyncEffect == effect
+        return Button {
+            syncSetting.effect = effect
+            syncMessage = nil
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: effect.symbol)
+                    .font(.system(size: 9, weight: .semibold))
+                Text(syncDisplayTitle(effect))
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(selected ? Color.black.opacity(0.85) : Pal.textSecondary)
+            .padding(.horizontal, 7)
+            .frame(height: 26)
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(selected ? accent.primary : Pal.overlay(0.04)))
+            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .strokeBorder(selected ? Color.clear : Pal.border, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(effect.subtitle)
+    }
+
+    private struct SyncColorPreset {
+        let name: String
+        let red: Double
+        let green: Double
+        let blue: Double
+    }
+
+    private var syncColorPresets: [SyncColorPreset] {
+        [
+            .init(name: "ROG 红", red: 1.0, green: 0.176, blue: 0.333),
+            .init(name: "熔岩橙", red: 1.0, green: 0.541, blue: 0.239),
+            .init(name: "赛博青", red: 0.133, green: 0.898, blue: 1.0),
+            .init(name: "钴蓝", red: 0.302, green: 0.549, blue: 1.0),
+            .init(name: "暗夜紫", red: 0.659, green: 0.522, blue: 1.0),
+            .init(name: "纯白", red: 0.949, green: 0.961, blue: 0.98),
+        ]
+    }
+
+    private func isSyncColor(_ preset: SyncColorPreset) -> Bool {
+        abs(syncSetting.red - preset.red) < 0.02 &&
+        abs(syncSetting.green - preset.green) < 0.02 &&
+        abs(syncSetting.blue - preset.blue) < 0.02
+    }
+
+    private var syncColorBinding: Binding<Color> {
+        Binding(
+            get: { Color(.sRGB, red: syncSetting.red, green: syncSetting.green, blue: syncSetting.blue, opacity: 1) },
+            set: { newValue in
+                let ns = NSColor(newValue).usingColorSpace(.sRGB) ?? NSColor.white
+                syncSetting.red = Double(ns.redComponent)
+                syncSetting.green = Double(ns.greenComponent)
+                syncSetting.blue = Double(ns.blueComponent)
+            }
+        )
+    }
+
+    private func applySync() {
+        let targets = syncableDevices
+        let effect = effectiveSyncEffect
+        guard !targets.isEmpty, !commonSyncEffects.isEmpty else {
+            syncMessage = "当前所选设备没有共同可写的灯效。"
+            syncMessageIsError = true
+            return
+        }
+
+        var success = 0
+        var failures: [String] = []
+        for device in targets {
+            var current = peripherals.setting(for: device.id)
+            current.enabled = true
+            current.effect = effect
+            if effect.usesColor {
+                current.red = syncSetting.red
+                current.green = syncSetting.green
+                current.blue = syncSetting.blue
+            }
+            if let error = peripherals.applyLighting(to: device, setting: current) {
+                failures.append("\(ROGDisplayName.name(for: device, builtInName: displayName))：\(error)")
+            } else {
+                success += 1
+            }
+        }
+        syncGeneration += 1
+        if failures.isEmpty {
+            syncMessage = "已同步到 \(success) 台设备 · \(syncDisplayTitle(effect))"
+            syncMessageIsError = false
+        } else {
+            syncMessage = "成功 \(success) 台，失败 \(failures.count) 台：\(failures.first ?? "")"
+            syncMessageIsError = true
         }
     }
 
