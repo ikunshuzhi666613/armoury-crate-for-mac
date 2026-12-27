@@ -1,9 +1,9 @@
-# Armoury Crate for Mac · v0.1.0
+# Armoury Crate for Mac · v0.1.2
 
 一个非官方、ROG 风格的原生 macOS 系统控制中心，用 Swift + SwiftUI 写成。  
 在 **ROG 枪神 7（G614 / i9-13980HX / RTX 4060 Laptop / 16 GB / macOS 26.7.4 黑苹果）** 上开发和实测。
 
-> 非 ASUS 官方软件。不安装 kext，不修改系统文件，不联网。这是 **0.1.0 实验版本**，不是通用的 Armoury Crate 替代品。
+> 非 ASUS 官方软件。不安装 kext，不修改系统文件，不联网。这是 **0.1.2 实验版本**，不是通用的 Armoury Crate 替代品。
 
 ![首页](docs/screenshots/dashboard.png)
 
@@ -26,7 +26,7 @@
 
 > 「自定义名称」只影响显示；首页大字和「设备」页标题都会变。留空会回退到默认名称。
 
-## 设备支持（v0.1.0 的真实状态）
+## 设备支持（v0.1.2 的真实状态）
 
 仅枚举 ASUS 设备（VID `0x0B05`）；其他品牌不会出现在列表里。
 
@@ -57,7 +57,7 @@
 
 ## 安装（发布包）
 
-1. 下载/解压 `ArmouryCrate-macOS-0.1.0-universal.zip`，把 `Armoury Crate.app` 放进「应用程序」；
+1. 下载/解压 [`ArmouryCrate-macOS-0.1.2-universal.zip`](https://github.com/ikunshuzhi666613/armoury-crate-for-mac/releases/download/v0.1.2/ArmouryCrate-macOS-0.1.2-universal.zip)，把 `Armoury Crate.app` 放进「应用程序」；
 2. 如果被 Gatekeeper 拦住：右键 → 打开（本版本是 ad-hoc 签名，**没有公证**）；
 3. 首次启动按提示授权「输入监控」；没有弹窗就到 系统设置 → 隐私与安全性 → 输入监控 里打开 Armoury Crate，再重启应用。
 4. 可选：设置 → 登录时自动启动，会在 `~/Library/LaunchAgents` 写当前用户 LaunchAgent。
@@ -74,7 +74,7 @@ swift build
 UNIVERSAL=1 ./scripts/build_app.sh     # Universal（x86_64 + arm64）
 ```
 
-构建产物：`dist/Armoury Crate.app` 和对应版本的 `dist/ArmouryCrate-macOS-0.1.0-universal.zip`。  
+构建产物：`dist/Armoury Crate.app` 和对应版本的 `dist/ArmouryCrate-macOS-0.1.2-universal.zip`。  
 `scripts/build_app.sh` 会读取 `Resources/Info.plist` 的版本号并打好 zip；`dist/` 和 `.build/` 已加入 `.gitignore`。
 
 ### 自测
@@ -99,7 +99,7 @@ scripts/build_app.sh        组装 .app / 签名 / zip
 docs/screenshots/           页面截图
 docs/reference/             官方 UI 参考图（仅供研究，版权见 docs/reference/README.md）
 NOTICE.md / LICENSE         GPL-3.0-or-later 与第三方归属
-CHANGELOG.md                0.1.0 变更与已知问题
+CHANGELOG.md                0.1.2 变更与已知问题
 ```
 
 ## 技术要点
