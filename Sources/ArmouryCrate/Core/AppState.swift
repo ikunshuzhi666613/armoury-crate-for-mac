@@ -66,6 +66,9 @@ enum AppPage: String, CaseIterable, Identifiable {
 final class AppState: ObservableObject {
     static let defaultDeviceDisplayName = "ROG 枪神 7"
     @Published var page: AppPage = .dashboard
+    @Published var isSidebarCollapsed: Bool = false {
+        didSet { UserDefaults.standard.set(isSidebarCollapsed, forKey: "sidebarCollapsed") }
+    }
     @Published var accentTheme: AccentTheme {
         didSet { UserDefaults.standard.set(accentTheme.rawValue, forKey: "accentTheme") }
     }
@@ -92,6 +95,7 @@ final class AppState: ObservableObject {
 
     init() {
         let defaults = UserDefaults.standard
+        isSidebarCollapsed = defaults.bool(forKey: "sidebarCollapsed")
         accentTheme = AccentTheme(rawValue: defaults.string(forKey: "accentTheme") ?? "") ?? .crimson
         let storedInterval = defaults.double(forKey: "refreshInterval")
         refreshInterval = storedInterval > 0 ? storedInterval : 1.0

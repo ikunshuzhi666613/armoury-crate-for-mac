@@ -32,63 +32,95 @@ struct SidebarView: View {
 
     var body: some View {
         let accent = app.accentTheme
-        VStack(alignment: .leading, spacing: 0) {
-            brandBlock(accent: accent)
-                .padding(.horizontal, 16)
-                .padding(.top, 42)
-                .padding(.bottom, 14)
-
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 1) {
-                    ForEach(primary) { entry in navItem(entry, accent: accent) }
-
-                    sectionLabel("游乐场")
-                    ForEach(playground) { entry in navItem(entry, accent: accent) }
-                    inactiveItem("AniMe Vision", icon: "rectangle.inset.filled.and.person.filled")
-
-                    sectionLabel("助理")
-                    ForEach(assistant) { entry in navItem(entry, accent: accent) }
-
-                }
-                .padding(.horizontal, 8)
-                .padding(.bottom, 8)
-            }
-
-            Spacer(minLength: 6)
-
-            VStack(alignment: .leading, spacing: 0) {
-                navItem(NavEntry(page: .settings, label: "设置", icon: "gearshape.fill"), accent: accent)
-                    .padding(.horizontal, 8)
-
-                HStack(spacing: 6) {
-                    Circle().fill(accent.primary).frame(width: 4, height: 4)
-                    Text("CPU \(Fmt.percent(monitor.snapshot.cpu.total))  ·  \(Fmt.temperature(monitor.snapshot.sensors.cpuTemperature))  ·  \(performance.appliedMode.title)")
-                        .font(.system(size: 8.5, weight: .medium, design: .monospaced))
-                        .foregroundStyle(Pal.textTertiary)
-                        .lineLimit(1)
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 8)
-                .padding(.bottom, 14)
+        Group {
+            if app.isSidebarCollapsed {
+                collapsedSidebar(accent: accent)
+            } else {
+                expandedSidebar(accent: accent)
             }
         }
-        .frame(width: 212)
+        .frame(width: app.isSidebarCollapsed ? 64 : 212)
         .background(
             ZStack(alignment: .topLeading) {
                 Pal.sidebar
-                // The official rail carries a faint red wash at the top-left edge.
                 LinearGradient(colors: [accent.primary.opacity(0.11), .clear],
                                startPoint: .topLeading, endPoint: .center)
-                SlashRule(tint: accent.primary)
-                    .frame(width: 22, height: 18)
-                    .offset(x: 3, y: 34)
-                    .opacity(0.55)
+                if !app.isSidebarCollapsed {
+                    SlashRule(tint: accent.primary)
+                        .frame(width: 22, height: 18)
+                        .offset(x: 3, y: 34)
+                        .opacity(0.55)
+                }
             }
             .ignoresSafeArea()
         )
         .overlay(alignment: .trailing) {
             Rectangle().fill(Color.white.opacity(0.06)).frame(width: 1).ignoresSafeArea()
         }
+        .animation(.easeInOut(duration: 0.18), value: app.isSidebarCollapsed)
+    }
+
+    private func expandedSidebar(accent: AccentTheme) -> some View {
+            VStack(alignment: .leading, spacing: 0) {
+                brandBlock(accent: accent)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 42)
+                    .padding(.bottom, 14)
+
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        ForEach(primary) { entry in navItem(entry, accent: accent) }
+
+                        sectionLabel("游乐场")
+                        ForEach(playground) { entry in navItem(entry, accent: accent) }
+                        inactiveItem("AniMe Vision", icon: "rectangle.inset.filled.and.person.filled")
+
+                        sectionLabel("助理")
+                        ForEach(assistant) { entry in navItem(entry, accent: accent) }
+
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 8)
+                }
+
+                Spacer(minLength: 6)
+
+                VStack(alignment: .leading, spacing: 0) {
+                    navItem(NavEntry(page: .settings, label: "设置", icon: "gearshape.fill"), accent: accent)
+                        .padding(.horizontal, 8)
+
+                    HStack(spacing: 6) {
+                        Circle().fill(accent.primary).frame(width: 4, height: 4)
+                        Text("CPU \(Fmt.percent(monitor.snapshot.cpu.total))  ·  \(Fmt.temperature(monitor.snapshot.sensors.cpuTemperature))  ·  \(performance.appliedMode.title)")
+                            .font(.system(size: 8.5, weight: .medium, design: .monospaced))
+                            .foregroundStyle(Pal.textTertiary)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.top, 8)
+                    .padding(.bottom, 14)
+                }
+            }
+        .frame(width: 212)
+    }
+
+    /// Collapsed rail: only the ROG eye remains. Click the eye to bring the rail back.
+    private func collapsedSidebar(accent: AccentTheme) -> some View {
+        VStack(spacing: 0) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.18)) { app.isSidebarCollapsed = false }
+            } label: {
+                LogoMark(accent: accent, size: 26)
+                    .frame(width: 40, height: 40)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("展开侧边栏")
+            .accessibilityLabel("展开侧边栏")
+            .padding(.top, 40)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private func brandBlock(accent: AccentTheme) -> some View {
@@ -99,9 +131,18 @@ struct SidebarView: View {
                 .tracking(1.2)
                 .foregroundStyle(Pal.textPrimary)
             Spacer(minLength: 0)
-            Image(systemName: "line.3.horizontal")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Pal.textTertiary)
+            Button {
+                withAnimation(.easeInOut(duration: 0.18)) { app.isSidebarCollapsed = true }
+            } label: {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Pal.textTertiary)
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("收起侧边栏")
+            .accessibilityLabel("收起侧边栏")
         }
     }
 
