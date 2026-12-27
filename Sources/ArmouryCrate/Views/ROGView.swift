@@ -356,12 +356,19 @@ struct ROGView: View {
         selectedDevices.filter { $0.lightingSupport.isControllable }
     }
 
-    /// Only effects that every selected controllable device actually supports are offered.
+    /// Effects that every enabled controllable device can express. 彩虹 is the one
+    /// exception: the HARPE OMNI scroll-wheel has no rainbow mode, so its closest
+    /// synchronised fallback is 彩色循环 (spectrum cycle).
     private var commonSyncEffects: [AuraEffect] {
-        let sets = syncableDevices.map { Set($0.lightingSupport.effects) }
-        guard var common = sets.first else { return [] }
-        for other in sets.dropFirst() { common.formIntersection(other) }
-        return AuraEffect.allCases.filter { common.contains($0) }
+        guard !syncableDevices.isEmpty else { return [] }
+        return AuraEffect.allCases.filter { effect in
+            syncableDevices.allSatisfy { supportsSyncEffect(effect, device: $0) }
+        }
+    }
+
+    private func supportsSyncEffect(_ effect: AuraEffect, device: ROGDevice) -> Bool {
+        device.lightingSupport.effects.contains(effect)
+            || (effect == .rainbowWave && device.lightingSupport.effects.contains(.spectrumCycle))
     }
 
     private var effectiveSyncEffect: AuraEffect {
@@ -403,7 +410,7 @@ struct ROGView: View {
                     .buttonStyle(SyncOutlineButtonStyle())
             }
 
-            Text("点击灯效或颜色后立即写入所有已启用 Aura Sync 的设备，不需要再点应用；这里只显示这些设备共同支持的灯效。")
+            Text("点击灯效或颜色后立即写入所有已启用 Aura Sync 的设备，不需要再点应用；这里只显示这些设备共同支持（或可兼容）的灯效。")
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(Pal.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -428,6 +435,12 @@ struct ROGView: View {
                                 .transition(.opacity)
                         }
 
+                        let fallbackCount = targets.filter { !$0.lightingSupport.effects.contains(effectiveSyncEffect) }.count
+                        if effectiveSyncEffect == .rainbowWave && fallbackCount > 0 {
+                            Text("已启用设备里有 \(fallbackCount) 台（龙鳞 Ace）没有彩虹模式，会自动用「彩色循环」替代。")
+                                .font(.system(size: 9.5, weight: .medium))
+                                .foregroundStyle(Pal.textTertiary)
+                        }
                         if skipped > 0 {
                             Text("已勾选的设备里有 \(skipped) 台没有可写灯光接口，会跳过同步。")
                                 .font(.system(size: 9.5, weight: .medium))
@@ -647,11 +660,14 @@ struct ROGView: View {
 
         var success = 0
         var failures: [String] = []
+        var fallbackCount = 0
         for device in targets {
             var current = peripherals.setting(for: device.id)
             current.enabled = true
-            current.effect = effect
-            if effect.usesColor {
+            let targetEffect = device.lightingSupport.effects.contains(effect) ? effect : .spectrumCycle
+            if targetEffect != effect { fallbackCount += 1 }
+            current.effect = targetEffect
+            if targetEffect.usesColor {
                 current.red = syncSetting.red
                 current.green = syncSetting.green
                 current.blue = syncSetting.blue
@@ -667,7 +683,7 @@ struct ROGView: View {
             UserDefaults.standard.set(data, forKey: "auraSyncSetting")
         }
         if failures.isEmpty {
-            syncMessage = "已同步到 \(success) 台设备 · \(syncDisplayTitle(effect))"
+            syncMessage = "已同步到 \(success) 台设备 · \(syncDisplayTitle(effect))" + (fallbackCount > 0 ? "（\(fallbackCount) 台兼容为彩色循环）" : "")
             syncMessageIsError = false
         } else {
             syncMessage = "成功 \(success) 台，失败 \(failures.count) 台：\(failures.first ?? "")"
