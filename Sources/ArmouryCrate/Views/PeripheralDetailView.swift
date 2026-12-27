@@ -29,7 +29,7 @@ struct PeripheralDetailView: View {
                 Image(systemName: "keyboard")
                     .font(.system(size: 32, weight: .light))
                     .foregroundStyle(Pal.textTertiary)
-                Text("这个键盘已经断开连接")
+                Text("这个设备已经断开连接")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Pal.textPrimary)
                 Button("返回设备") { app.navigate(to: .monitor) }
@@ -72,6 +72,12 @@ private struct KeyboardDetailContent: View {
         if device.lightingSupport.isControllable { result.append(.lighting) }
         if peripherals.supportsBattery(device) { result.append(.battery) }
         return result
+    }
+
+    /// The mouse's USB lamp-array interface has battery but no writable lighting,
+    /// so the first available tab must become the active one automatically.
+    private var activeTab: DetailTab {
+        tabs.contains(selectedTab) ? selectedTab : (tabs.first ?? .lighting)
     }
 
     var body: some View {
@@ -132,11 +138,11 @@ private struct KeyboardDetailContent: View {
                 } label: {
                     VStack(spacing: 9) {
                         Text(tab.title)
-                            .font(.system(size: 14.5, weight: selectedTab == tab ? .semibold : .regular))
-                            .foregroundStyle(selectedTab == tab ? Pal.textPrimary : Pal.textSecondary)
+                            .font(.system(size: 14.5, weight: activeTab == tab ? .semibold : .regular))
+                            .foregroundStyle(activeTab == tab ? Pal.textPrimary : Pal.textSecondary)
                         ZStack(alignment: .bottom) {
                             Rectangle().fill(Pal.border).frame(height: 1)
-                            if selectedTab == tab {
+                            if activeTab == tab {
                                 LinearGradient(colors: [accent.primary.opacity(0),
                                                         accent.primary.opacity(0.9),
                                                         accent.primary.opacity(0)],
@@ -156,7 +162,7 @@ private struct KeyboardDetailContent: View {
 
     @ViewBuilder
     private var tabContent: some View {
-        switch selectedTab {
+        switch activeTab {
         case .lighting: lightingContent
         case .battery: batteryContent
         }
@@ -181,7 +187,7 @@ private struct KeyboardDetailContent: View {
             }
 
             if effects.isEmpty {
-                Text("这个键盘没有可写的 Aura 灯光接口。")
+                Text("这个设备没有可写的 Aura 灯光接口。")
                     .font(.system(size: 11))
                     .foregroundStyle(Pal.textTertiary)
                     .padding(.vertical, 30)
@@ -199,7 +205,7 @@ private struct KeyboardDetailContent: View {
                             }
                         }
 
-                        Text("这里只列出该键盘实际支持的灯效；按键、触控条、固件更新在 macOS 上无法设置，所以没有放进标签栏。")
+                        Text(lightingScopeNote)
                             .font(.system(size: 9.5, weight: .medium))
                             .foregroundStyle(Pal.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -438,19 +444,19 @@ private struct KeyboardDetailContent: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Pal.textPrimary)
                     batteryInfoRow("连接方式", device.transport)
-                    batteryInfoRow("刷新方式", "HID 0x12 0x01 · 每 60 秒")
+                    batteryInfoRow("刷新方式", batteryQueryLabel)
                     batteryInfoRow("充电状态", charging ? "正在充电" : (level == nil ? "读取中" : "未在充电"))
                 }
 
                 HStack(spacing: 10) {
                     Button("刷新电量") { peripherals.refreshBatteryLevels() }
                         .buttonStyle(GhostButtonStyle(accent: accent.primary))
-                    Text("电量由键盘固件报告，当前为只读信息。")
+                    Text("电量由设备固件报告，当前为只读信息。")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Pal.textTertiary)
                 }
 
-                Text("Windows 版的低电量灯光警示、空闲后休眠和省电模式由键盘固件设置，当前 macOS 版无法写入，因此没有显示这些选项。")
+                Text("Windows 版的低电量灯光警示、空闲后休眠和省电模式由设备固件设置，当前 macOS 版无法写入，因此没有显示这些选项。")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -475,7 +481,7 @@ private struct KeyboardDetailContent: View {
                     }
                 }
                 .frame(maxWidth: 360, maxHeight: 250)
-                Text("ROG FALCHION / FALCHION NX")
+                Text(displayTitle)
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Pal.textSecondary)
                 Text("电池供电 · 可查看电量")
@@ -498,6 +504,27 @@ private struct KeyboardDetailContent: View {
                 .foregroundStyle(Pal.textPrimary)
         }
         .frame(height: 26)
+    }
+
+    private var lightingScopeNote: String {
+        switch device.kind {
+        case .keyboard:
+            return "这里只列出该键盘实际支持的灯效；按键、触控条、固件更新在 macOS 上无法设置，所以没有放进标签栏。"
+        case .mouse:
+            return "这里只列出鼠标实际支持的灯效；DPI、轮询率、直线修正、定位角度和按键映射在 macOS 上无法设置，所以没有放进标签栏。"
+        case .headset:
+            return "这里只列出耳机实际支持的灯效；Windows 版的音频和按键设置在 macOS 上无法设置，所以没有放进标签栏。"
+        default:
+            return "这里只列出设备实际支持的灯效。"
+        }
+    }
+
+    private var batteryQueryLabel: String {
+        switch device.productID {
+        case 0x193C: return "HID 0x12 0x01 · 每 60 秒"
+        case 0x1A94, 0x1A92: return "HID 0x12 0x07 · 每 60 秒"
+        default: return "每 60 秒"
+        }
     }
 
     private func batterySymbol(level: Int) -> String {

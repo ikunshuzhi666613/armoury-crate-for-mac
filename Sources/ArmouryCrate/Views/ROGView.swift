@@ -212,7 +212,7 @@ struct ROGView: View {
                 .opacity(selected ? 0.9 : 0.25)
 
             Button {
-                if device.kind == .keyboard {
+                if device.kind == .keyboard || device.kind == .mouse {
                     app.openPeripheralDetail(device)
                 } else {
                     editorDevice = device
