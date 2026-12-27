@@ -20,19 +20,20 @@ struct DashboardView: View {
     var body: some View {
         GeometryReader { geo in
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 12) {
                     header
                     HStack(alignment: .top, spacing: 22) {
                         deviceColumn
-                            .frame(width: 330)
+                            .padding(.top, 95)
+                            .frame(width: 300)
                             .frame(maxHeight: .infinity, alignment: .top)
                         systemMonitorColumn
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     }
-                    .frame(height: max(560, geo.size.height - 96), alignment: .top)
+                    .frame(height: max(560, geo.size.height - 82), alignment: .top)
                 }
                 .padding(.horizontal, 26)
-                .padding(.top, 24)
+                .padding(.top, 6)
                 .padding(.bottom, 16)
                 .frame(minHeight: geo.size.height, alignment: .top)
             }
@@ -68,28 +69,28 @@ struct DashboardView: View {
                         .resizable()
                         .interpolation(.high)
                         .aspectRatio(contentMode: .fit)
-                        .frame(width: 312, height: 225)
+                        .frame(width: 240, height: 162)
                 } else {
                     ROGLaptopView(accent: accent)
-                        .frame(width: 312, height: 208)
+                        .frame(width: 240, height: 160)
                 }
             }
             .padding(.top, 2)
 
             Text(displayName)
-                .font(.system(size: 23, weight: .black))
+                .font(.system(size: 18, weight: .black))
                 .italic()
                 .tracking(1.2)
                 .foregroundStyle(Pal.textPrimary)
 
             Text(monitor.info.cpuName)
-                .font(.system(size: 10.5, weight: .regular))
+                .font(.system(size: 9.5, weight: .regular))
                 .foregroundStyle(Pal.textSecondary)
                 .lineLimit(1)
                 .padding(.top, 5)
 
             Text(monitor.gpuName)
-                .font(.system(size: 10, weight: .regular))
+                .font(.system(size: 9, weight: .regular))
                 .foregroundStyle(Pal.textTertiary)
                 .lineLimit(1)
                 .padding(.top, 2)
@@ -98,9 +99,9 @@ struct DashboardView: View {
                 app.navigate(to: .settings)
             } label: {
                 Text("系统设置")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Pal.textPrimary)
-                    .frame(width: 236, height: 30)
+                    .frame(width: 190, height: 27)
                     .overlay(Rectangle().strokeBorder(Color.white.opacity(0.55), lineWidth: 0.8))
             }
             .buttonStyle(.plain)
@@ -115,9 +116,24 @@ struct DashboardView: View {
     }
 
     private var devicesStrip: some View {
-        let shown = Array(peripherals.devices.filter { !$0.isBuiltIn && $0.kind != .receiver }.prefix(4))
-        let total = shown.count
-        return VStack(alignment: .leading, spacing: 8) {
+        let source = peripherals.devices.filter { !$0.isBuiltIn && $0.kind != .receiver }
+        let kindOrder: (ROGDeviceKind) -> Int = { kind in
+            switch kind {
+            case .keyboard: return 0
+            case .mouse: return 1
+            case .headset: return 2
+            case .receiver: return 3
+            case .unknown: return 4
+            }
+        }
+        let sorted = source.sorted {
+            let a = kindOrder($0.kind), b = kindOrder($1.kind)
+            if a != b { return a < b }
+            return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
+        let shown = Array(sorted.prefix(3))
+        let total = source.count + 1   // this laptop is one of the devices too
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 7) {
                 SlashRule(tint: accent.primary)
                 Text("设备 (\(total))")
@@ -129,7 +145,7 @@ struct DashboardView: View {
                 } label: {
                     HStack(spacing: 3) {
                         Text("显示所有")
-                        Image(systemName: "chevron.right")
+                        Image(systemName: "chevron.up")
                             .font(.system(size: 8, weight: .bold))
                     }
                     .font(.system(size: 10, weight: .medium))
@@ -138,43 +154,43 @@ struct DashboardView: View {
                 .buttonStyle(.plain)
             }
 
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            HStack(alignment: .top, spacing: 9) {
                 ForEach(shown) { device in
                     Button {
                         app.navigate(to: .rog)
                     } label: {
-                        VStack(spacing: 2) {
+                        VStack(spacing: 3) {
                             if let art = ROGDeviceArt.image(for: device.name) {
                                 Image(nsImage: art)
                                     .resizable()
                                     .interpolation(.high)
                                     .aspectRatio(contentMode: .fit)
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: 78)
+                                    .frame(height: 48)
                             } else {
                                 Image(systemName: deviceSymbol(device.kind))
-                                    .font(.system(size: 34, weight: .thin))
+                                    .font(.system(size: 27, weight: .thin))
                                     .foregroundStyle(Pal.textPrimary)
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 48)
                             }
                             Text(device.name)
-                                .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
+                                .font(.system(size: 7.5, weight: .semibold, design: .monospaced))
                                 .foregroundStyle(Pal.textSecondary)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.center)
-                                .frame(height: 20, alignment: .top)
+                                .frame(height: 19, alignment: .top)
                         }
-                        .padding(.horizontal, 7)
-                        .padding(.top, 7)
-                        .padding(.bottom, 5)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 114)
-                        .overlay(Rectangle().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
             }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 8)
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
