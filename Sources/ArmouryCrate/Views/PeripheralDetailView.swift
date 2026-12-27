@@ -405,39 +405,99 @@ private struct KeyboardDetailContent: View {
     private var batteryContent: some View {
         let level = peripherals.batteryLevels[device.id]
         let charging = peripherals.batteryCharging[device.id] == true
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 22) {
-                Image(systemName: batterySymbol(level: level ?? 0))
-                    .font(.system(size: 72, weight: .light))
-                    .foregroundStyle(accent.primary)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(level.map { "\($0)%" } ?? "读取中…")
-                        .font(.system(size: 40, weight: .heavy, design: .rounded))
-                        .foregroundStyle(Pal.textPrimary)
-                        .monospacedDigit()
-                    Text(charging ? "正在充电" : "电池供电")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(charging ? Pal.success : Pal.textSecondary)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(22)
-            .background(Pal.panel)
+        return HStack(alignment: .top, spacing: 28) {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("无线省电选项：")
+                    .font(.system(size: 20, weight: .heavy))
+                    .foregroundStyle(Pal.textPrimary)
 
-            HStack(spacing: 10) {
-                Button("刷新电量") { peripherals.refreshBatteryLevels() }
-                    .buttonStyle(GhostButtonStyle(accent: accent.primary))
-                Text("每 60 秒自动刷新；由键盘固件通过 HID 0x12 0x01 报告。")
+                VStack(alignment: .leading, spacing: 11) {
+                    Text("电量")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Pal.textPrimary)
+                    HStack(alignment: .center, spacing: 16) {
+                        Image(systemName: batterySymbol(level: level ?? 0))
+                            .font(.system(size: 64, weight: .light))
+                            .foregroundStyle(accent.primary)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(level.map { "\($0)%" } ?? "读取中…")
+                                .font(.system(size: 42, weight: .heavy, design: .rounded))
+                                .foregroundStyle(Pal.textPrimary)
+                                .monospacedDigit()
+                            Text(charging ? "正在充电" : (level == nil ? "读取 HID 电量报告…" : "电池供电"))
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(charging ? Pal.success : Pal.textSecondary)
+                        }
+                    }
+                }
+
+                Rectangle().fill(Pal.border).frame(height: 1)
+
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("电池信息")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Pal.textPrimary)
+                    batteryInfoRow("连接方式", device.transport)
+                    batteryInfoRow("刷新方式", "HID 0x12 0x01 · 每 60 秒")
+                    batteryInfoRow("充电状态", charging ? "正在充电" : (level == nil ? "读取中" : "未在充电"))
+                }
+
+                HStack(spacing: 10) {
+                    Button("刷新电量") { peripherals.refreshBatteryLevels() }
+                        .buttonStyle(GhostButtonStyle(accent: accent.primary))
+                    Text("电量由键盘固件报告，当前为只读信息。")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Pal.textTertiary)
+                }
+
+                Text("Windows 版的低电量灯光警示、空闲后休眠和省电模式由键盘固件设置，当前 macOS 版无法写入，因此没有显示这些选项。")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
-                Spacer(minLength: 0)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
 
-            Text("ROG FALCHION / FALCHION NX 支持查看电量；这里只读取电量与充电状态，Windows 版里的无线省电选项和低电通知没有搬到 macOS。")
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(Pal.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 10) {
+                ZStack {
+                    RadialGradient(colors: [accent.primary.opacity(0.25), .clear],
+                                   center: .center, startRadius: 10, endRadius: 180)
+                        .frame(width: 330, height: 240)
+                        .blur(radius: 22)
+                    if let art = ROGDeviceArt.image(for: device.name) {
+                        Image(nsImage: art)
+                            .resizable()
+                            .interpolation(.high)
+                            .aspectRatio(contentMode: .fit)
+                    } else {
+                        Image(systemName: "keyboard")
+                            .font(.system(size: 70, weight: .light))
+                            .foregroundStyle(Pal.textSecondary)
+                    }
+                }
+                .frame(maxWidth: 360, maxHeight: 250)
+                Text("ROG FALCHION / FALCHION NX")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Pal.textSecondary)
+                Text("电池供电 · 可查看电量")
+                    .font(.system(size: 9.5, weight: .medium))
+                    .foregroundStyle(Pal.textTertiary)
+            }
+            .frame(maxWidth: 360)
+            .padding(.top, 24)
         }
+    }
+
+    private func batteryInfoRow(_ title: String, _ value: String) -> some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Pal.textSecondary)
+            Spacer(minLength: 12)
+            Text(value)
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Pal.textPrimary)
+        }
+        .frame(height: 26)
     }
 
     private func batterySymbol(level: Int) -> String {
