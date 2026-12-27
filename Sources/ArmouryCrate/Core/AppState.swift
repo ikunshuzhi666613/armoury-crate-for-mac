@@ -9,6 +9,7 @@ enum AppPage: String, CaseIterable, Identifiable {
     case performance
     case fans
     case rog
+    case animeVision
     case library
     case processes
     case settings
@@ -24,6 +25,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .performance: return "Scenario Profiles"
         case .fans: return "Fan Xpert"
         case .rog: return "灯效 & Aura Sync"
+        case .animeVision: return "AniMe Vision"
         case .library: return "Game Library"
         case .processes: return "Process Manager"
         case .settings: return "Settings"
@@ -39,6 +41,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .performance: return "情境设置档"
         case .fans: return "风扇控制"
         case .rog: return "灯效 & Aura Sync"
+        case .animeVision: return "AniMe Vision"
         case .library: return "游戏库"
         case .processes: return "进程"
         case .settings: return "设置"
@@ -54,6 +57,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .performance: return "PERFORMANCE"
         case .fans: return "THERMAL"
         case .rog: return "ROG PERIPHERALS"
+        case .animeVision: return "ANIME MATRIX"
         case .library: return "GAME LIBRARY"
         case .processes: return "PROCESS WATCH"
         case .settings: return "PREFERENCES"
@@ -69,6 +73,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .performance: return "speedometer"
         case .fans: return "fanblades.fill"
         case .rog: return "lightbulb.fill"
+        case .animeVision: return "rectangle.inset.filled.and.person.filled"
         case .library: return "gamecontroller.fill"
         case .processes: return "list.bullet.rectangle.fill"
         case .settings: return "gearshape.fill"
@@ -78,7 +83,7 @@ enum AppPage: String, CaseIterable, Identifiable {
     var group: String {
         switch self {
         case .dashboard, .monitor, .systemSettings, .peripheralDetail: return "系统"
-        case .performance, .fans, .rog: return "控制"
+        case .performance, .fans, .rog, .animeVision: return "控制"
         case .library, .processes: return "应用"
         case .settings: return "其他"
         }

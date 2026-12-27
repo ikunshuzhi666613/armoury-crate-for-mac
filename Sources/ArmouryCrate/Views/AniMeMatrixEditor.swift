@@ -1,0 +1,241 @@
+import SwiftUI
+import AppKit
+
+/// Shared AniMe Matrix editor used by both the connected keyboard's detail tab
+/// and the left-side AniMe Vision page. Frames go through the keyboard's
+/// dedicated 0xFF02 1024-byte HID collection.
+struct AniMeMatrixEditor: View {
+    @EnvironmentObject var app: AppState
+    @EnvironmentObject var peripherals: ROGPeripheralManager
+    let device: ROGDevice
+
+    @State private var matrixPixels: [UInt8] = AniMeMatrix.rogPattern()
+    @State private var matrixBrightness: Double = 0.6
+    @State private var matrixMode: MatrixMode = .draw
+    @State private var matrixErase = false
+    @State private var matrixLastPainted: Int?
+    @State private var matrixTimer: Timer?
+    @State private var matrixPhase: Double = 0
+    @State private var matrixPlaying = false
+    @State private var matrixFeedback: String?
+    @State private var matrixFeedbackIsError = false
+
+    private var accent: AccentTheme { app.accentTheme }
+
+    private enum MatrixMode: String, CaseIterable {
+        case draw = "画板"
+        case wave = "波浪"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 8) {
+                Text("AniMe 矩阵")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Pal.textPrimary)
+                Text("312 LED · HID 0xFF02 · 1024 字节帧")
+                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                    .foregroundStyle(Pal.textTertiary)
+                Spacer(minLength: 8)
+                Picker("", selection: $matrixMode) {
+                    ForEach(MatrixMode.allCases, id: \.self) { mode in
+                        Text(mode.rawValue).tag(mode)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(width: 170)
+                .tint(accent.primary)
+            }
+
+            HStack(alignment: .top, spacing: 22) {
+                VStack(alignment: .leading, spacing: 12) {
+                    matrixCanvas
+
+                    HStack(spacing: 8) {
+                        if matrixMode == .draw {
+                            Button("清空") { applyMatrixPreset(AniMeMatrix.blankPixels()) }
+                                .buttonStyle(GhostButtonStyle(accent: accent.primary))
+                            Button("全亮") { applyMatrixPreset(AniMeMatrix.filledPixels()) }
+                                .buttonStyle(GhostButtonStyle(accent: accent.primary))
+                            Button("ROG") { applyMatrixPreset(AniMeMatrix.rogPattern()) }
+                                .buttonStyle(GhostButtonStyle(accent: accent.primary))
+                            Toggle("橡皮", isOn: $matrixErase)
+                                .toggleStyle(.checkbox)
+                                .font(.system(size: 10.5, weight: .medium))
+                                .foregroundStyle(Pal.textSecondary)
+                        } else {
+                            Button(matrixPlaying ? "停止波浪" : "播放波浪") { toggleAniMeWave() }
+                                .buttonStyle(GhostButtonStyle(accent: accent.primary))
+                        }
+                        Spacer(minLength: 0)
+                    }
+
+                    Text("24 行交错的 312 颗 LED。画板模式点击或拖动；“全亮 / ROG”会立即发送，手绘后用右侧「发送到键盘」。波浪为本地生成的连续帧。")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Pal.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if let matrixFeedback {
+                        HStack(alignment: .top, spacing: 6) {
+                            Image(systemName: matrixFeedbackIsError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                                .font(.system(size: 10, weight: .bold))
+                            Text(matrixFeedback)
+                                .font(.system(size: 10.5, weight: .medium))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .foregroundStyle(matrixFeedbackIsError ? Pal.danger : Pal.success)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Text("亮度")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Pal.textPrimary)
+                        Spacer()
+                        Text("\(Int((matrixBrightness * 100).rounded()))%")
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(Pal.textSecondary)
+                    }
+                    Slider(value: $matrixBrightness, in: 0...1)
+                        .tint(accent.primary)
+
+                    if matrixMode == .draw {
+                        Button("发送到键盘") { sendMatrixFrame() }
+                            .buttonStyle(GhostButtonStyle(accent: accent.primary))
+                        Text("发送的是当前画板画面，不改变 Aura 键盘灯光。")
+                            .font(.system(size: 9.5, weight: .medium))
+                            .foregroundStyle(Pal.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text(matrixPlaying ? "波浪正在写入，每 0.12 秒一帧。" : "点「播放波浪」开始，每 0.12 秒发送一帧。")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(Pal.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Text("此接口没有单独的亮度命令，亮度通过每颗 LED 的灰度值控制。")
+                        .font(.system(size: 9.5, weight: .medium))
+                        .foregroundStyle(Pal.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text("键盘 AniMe Matrix 帧写入已验证通过它自己的 1024 字节 HID 接口；尚未实现 Armoury Crate 的图片库和板载存储。")
+                        .font(.system(size: 9.5, weight: .medium))
+                        .foregroundStyle(Pal.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(width: 240, alignment: .leading)
+            }
+        }
+        .onChange(of: matrixMode) { _, mode in
+            if mode != .wave { stopAniMeWave() }
+        }
+        .onDisappear {
+            stopAniMeWave()
+        }
+    }
+
+    private var matrixCanvas: some View {
+        GeometryReader { geo in
+            let cell = min(geo.size.width / CGFloat(AniMeMatrix.columns),
+                           geo.size.height / CGFloat(AniMeMatrix.rows))
+            let origin = CGPoint(x: (geo.size.width - cell * CGFloat(AniMeMatrix.columns)) / 2,
+                                 y: (geo.size.height - cell * CGFloat(AniMeMatrix.rows)) / 2)
+            Canvas { context, _ in
+                for (index, point) in AniMeMatrix.coordinateByIndex.enumerated() {
+                    let gcol = CGFloat(point.column + (point.row + 1) / 2)
+                    let inset = cell * 0.12
+                    let rect = CGRect(x: origin.x + gcol * cell + inset,
+                                      y: origin.y + CGFloat(point.row) * cell + inset,
+                                      width: cell - inset * 2,
+                                      height: cell - inset * 2)
+                    let path = Path(ellipseIn: rect)
+                    let level = Double(matrixPixels[index]) / 255.0 * matrixBrightness
+                    if level > 0.002 {
+                        context.fill(path, with: .color(accent.primary.opacity(0.25 + 0.75 * level)))
+                    } else {
+                        context.fill(path, with: .color(Pal.overlay(0.10)))
+                    }
+                }
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0, coordinateSpace: .local)
+                    .onChanged { value in
+                        guard matrixMode == .draw else { return }
+                        paintMatrix(at: value.location, cell: cell, origin: origin)
+                    }
+                    .onEnded { _ in matrixLastPainted = nil }
+            )
+            .allowsHitTesting(matrixMode == .draw)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 390)
+        .background(Pal.panel)
+        .overlay(Rectangle().strokeBorder(Pal.overlay(0.1), lineWidth: 1))
+        .clipShape(Rectangle())
+    }
+
+    private func paintMatrix(at point: CGPoint, cell: CGFloat, origin: CGPoint) {
+        guard cell > 0 else { return }
+        let row = Int(floor((point.y - origin.y) / cell))
+        let gcol = Int(floor((point.x - origin.x) / cell))
+        guard let index = AniMeMatrix.rawIndex(row: row, globalColumn: gcol) else { return }
+        guard index != matrixLastPainted else { return }
+        matrixLastPainted = index
+        matrixPixels[index] = matrixErase ? 0 : 255
+        matrixFeedback = nil
+    }
+
+    private func applyMatrixPreset(_ pixels: [UInt8]) {
+        stopAniMeWave()
+        matrixPixels = pixels
+        matrixFeedback = nil
+        _ = sendMatrixFrame()
+    }
+
+    @discardableResult
+    private func sendMatrixFrame(showFeedback: Bool = true) -> Bool {
+        let error = peripherals.writeAniMeMatrixFrame(for: device, levels: matrixPixels, brightness: matrixBrightness)
+        if let error {
+            matrixFeedback = error
+            matrixFeedbackIsError = true
+            stopAniMeWave()
+            return false
+        }
+        if showFeedback {
+            matrixFeedback = "已写入 AniMe Matrix"
+            matrixFeedbackIsError = false
+        }
+        return true
+    }
+
+    private func toggleAniMeWave() {
+        if matrixPlaying {
+            stopAniMeWave()
+            matrixFeedback = "波浪已停止"
+            matrixFeedbackIsError = false
+            return
+        }
+        matrixPhase = 0
+        matrixPlaying = true
+        matrixFeedback = nil
+        matrixFeedbackIsError = false
+        matrixPixels = AniMeMatrix.wavePixels(phase: 0)
+        _ = sendMatrixFrame(showFeedback: false)
+        matrixTimer = Timer.scheduledTimer(withTimeInterval: 0.12, repeats: true) { _ in
+            matrixPhase += 0.55
+            matrixPixels = AniMeMatrix.wavePixels(phase: matrixPhase)
+            _ = sendMatrixFrame(showFeedback: false)
+        }
+    }
+
+    private func stopAniMeWave() {
+        matrixTimer?.invalidate()
+        matrixTimer = nil
+        matrixPlaying = false
+    }
+
+}

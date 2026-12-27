@@ -3,6 +3,7 @@
 ## Unreleased
 
 - ROG PELTA (2.4GHz)：接入开源 pelta-control 文档的 `0xCC` 灯光协议，支持恒亮 / 呼吸 / 闪烁 / 彩色循环与亮度；读回验证 0x12 0x03 / 0x12 0x13 可返回真实灯光状态。按用户确认，PELTA 与龙鳞 Ace 一样可用彩色循环兼容彩虹。
+- 左侧栏 AniMe Vision 从空占位改为真实页面：展示已连接的 AniMe Matrix 键盘和完整点阵编辑器，并提供「设备详情」入口；设备详情里的 AniMe 矩阵标签保留，两者复用同一编辑器。
 - ROG STRIX FLARE II ANIMATE 的 AniMe Matrix 已适配：用 `0xFF02` 无编号 1024 字节帧（`60 81 ...`）驱动 312 颗 LED；键盘详情新增「AniMe 矩阵」标签，支持真实错位点阵画板、清空 / 全亮 / ROG 预设、波浪动画与灰度亮度。图片库和板载存储未实现。
 - 新设备：ROG STRIX FLARE II ANIMATE（`0x19FC`）接入标准 Aura `0x51 0x2C` 键盘协议，支持 10 种灯效（含涟漪 / 流沙）；ROG PELTA (2.4GHz)（`0x1B84`）按耳机识别，详情页有系统输出音量；Aura Sync 的同步设备列表只保留真正可控灯光的设备。
 - FALCHION / FALCHION ACE HFX 补齐「涟漪」「流沙」到 10 种灯效；Wave / Ripple / Quicksand 使用 OpenRGB 兼容的多色停点报文。

@@ -134,6 +134,7 @@ struct RootView: View {
         case .performance: PerformanceView()
         case .fans: FansView()
         case .rog: ROGView()
+        case .animeVision: AniMeVisionView()
         case .library: LibraryView()
         case .processes: ProcessesView()
         case .settings: SettingsView()

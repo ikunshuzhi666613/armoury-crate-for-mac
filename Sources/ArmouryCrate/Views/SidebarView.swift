@@ -21,6 +21,7 @@ struct SidebarView: View {
 
     private let playground: [NavEntry] = [
         NavEntry(page: .rog, label: "灯效 & Aura Sync", icon: "lightbulb.fill"),
+        NavEntry(page: .animeVision, label: "AniMe Vision", icon: "rectangle.inset.filled.and.person.filled"),
     ]
 
     private let assistant: [NavEntry] = [
@@ -73,7 +74,6 @@ struct SidebarView: View {
 
                         sectionLabel("游乐场")
                         ForEach(playground) { entry in navItem(entry, accent: accent) }
-                        inactiveItem("AniMe Vision", icon: "rectangle.inset.filled.and.person.filled")
 
                         sectionLabel("助理")
                         ForEach(assistant) { entry in navItem(entry, accent: accent) }
@@ -127,11 +127,6 @@ struct SidebarView: View {
                     ForEach(primary) { entry in railItem(entry, accent: accent) }
                     railGap
                     ForEach(playground) { entry in railItem(entry, accent: accent) }
-                    Image(systemName: "rectangle.inset.filled.and.person.filled")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Pal.textTertiary.opacity(0.5))
-                        .frame(width: 36, height: 34)
-                        .help("AniMe Vision — 暂无对应功能")
                     railGap
                     ForEach(assistant) { entry in railItem(entry, accent: accent) }
                 }
