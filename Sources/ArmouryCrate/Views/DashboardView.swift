@@ -25,7 +25,7 @@ struct DashboardView: View {
                     HStack(alignment: .top, spacing: 22) {
                         deviceColumn
                             .padding(.top, 95)
-                            .frame(width: 300)
+                            .frame(width: app.isSidebarCollapsed ? 420 : 300)
                             .frame(maxHeight: .infinity, alignment: .top)
                         systemMonitorColumn
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -134,10 +134,9 @@ struct DashboardView: View {
         let collapsed = app.isSidebarCollapsed
         let shown = Array(sorted.prefix(collapsed ? 4 : 3))
         let total = source.count + 1   // this laptop is one of the devices too
-        let columns = collapsed
-            ? [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
-            : [GridItem(.flexible(), spacing: 9), GridItem(.flexible(), spacing: 9), GridItem(.flexible(), spacing: 9)]
-        let iconHeight: CGFloat = collapsed ? 68 : 54
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 9),
+                            count: collapsed ? 4 : 3)
+        let iconHeight: CGFloat = collapsed ? 64 : 54
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 7) {
                 SlashRule(tint: accent.primary)
@@ -184,7 +183,7 @@ struct DashboardView: View {
                                 .foregroundStyle(Pal.textSecondary)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.center)
-                                .frame(height: 19, alignment: .top)
+                                .frame(height: collapsed ? 24 : 19, alignment: .top)
                         }
                         .frame(maxWidth: .infinity)
                         .contentShape(Rectangle())

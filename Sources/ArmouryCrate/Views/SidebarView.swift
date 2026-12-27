@@ -39,7 +39,7 @@ struct SidebarView: View {
                 expandedSidebar(accent: accent)
             }
         }
-        .frame(width: app.isSidebarCollapsed ? 64 : 212)
+        .frame(width: app.isSidebarCollapsed ? 56 : 212)
         .background(
             ZStack(alignment: .topLeading) {
                 Pal.sidebar
@@ -104,23 +104,70 @@ struct SidebarView: View {
         .frame(width: 212)
     }
 
-    /// Collapsed rail: only the ROG eye remains. Click the eye to bring the rail back.
+    /// Collapsed state, as in the real Armoury Crate: a 56pt icon-only rail.
+    /// The hamburger stays at the top so the labels can be brought back.
     private func collapsedSidebar(accent: AccentTheme) -> some View {
         VStack(spacing: 0) {
             Button {
                 withAnimation(.easeInOut(duration: 0.18)) { app.isSidebarCollapsed = false }
             } label: {
-                LogoMark(accent: accent, size: 26)
-                    .frame(width: 40, height: 40)
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Pal.textSecondary)
+                    .frame(width: 36, height: 30)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("展开侧边栏")
             .accessibilityLabel("展开侧边栏")
-            .padding(.top, 40)
-            Spacer(minLength: 0)
+            .padding(.top, 42)
+
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 2) {
+                    ForEach(primary) { entry in railItem(entry, accent: accent) }
+                    railGap
+                    ForEach(playground) { entry in railItem(entry, accent: accent) }
+                    Image(systemName: "rectangle.inset.filled.and.person.filled")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Pal.textTertiary.opacity(0.5))
+                        .frame(width: 36, height: 34)
+                        .help("AniMe Vision — 暂无对应功能")
+                    railGap
+                    ForEach(assistant) { entry in railItem(entry, accent: accent) }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 8)
+                .padding(.bottom, 8)
+            }
+
+            Spacer(minLength: 4)
+
+            railItem(NavEntry(page: .settings, label: "设置", icon: "gearshape.fill"), accent: accent)
+                .padding(.bottom, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    private var railGap: some View { Color.clear.frame(height: 9) }
+
+    private func railItem(_ entry: NavEntry, accent: AccentTheme) -> some View {
+        let active = app.page == entry.page
+        return Button {
+            app.navigate(to: entry.page)
+        } label: {
+            Image(systemName: entry.icon)
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(active ? accent.primary : Pal.textSecondary.opacity(0.8))
+                .frame(width: 36, height: 34)
+                .background(active ? accent.primary.opacity(0.16) : Color.clear)
+                .overlay(alignment: .leading) {
+                    if active { Rectangle().fill(accent.primary).frame(width: 2) }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(entry.label)
+        .accessibilityLabel(entry.label)
     }
 
     private func brandBlock(accent: AccentTheme) -> some View {
