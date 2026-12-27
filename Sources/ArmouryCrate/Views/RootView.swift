@@ -130,6 +130,7 @@ struct RootView: View {
         case .dashboard: DashboardView()
         case .monitor: DevicesView()
         case .systemSettings: SystemSettingsView()
+        case .peripheralDetail: PeripheralDetailView()
         case .performance: PerformanceView()
         case .fans: FansView()
         case .rog: ROGView()

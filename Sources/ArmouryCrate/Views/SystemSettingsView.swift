@@ -206,7 +206,7 @@ struct SystemSettingsView: View {
     }
 
     private func cycleLaunchPage() {
-        let pages = AppPage.allCases
+        let pages = AppPage.allCases.filter { $0 != .peripheralDetail }
         guard let index = pages.firstIndex(of: app.launchPage) else {
             app.launchPage = .dashboard
             return

@@ -5,6 +5,7 @@ enum AppPage: String, CaseIterable, Identifiable {
     case dashboard
     case monitor
     case systemSettings
+    case peripheralDetail
     case performance
     case fans
     case rog
@@ -19,6 +20,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .dashboard: return "Dashboard"
         case .monitor: return "Devices"
         case .systemSettings: return "System Settings"
+        case .peripheralDetail: return "Peripheral Settings"
         case .performance: return "Scenario Profiles"
         case .fans: return "Fan Xpert"
         case .rog: return "灯效 & Aura Sync"
@@ -33,6 +35,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .dashboard: return "首页"
         case .monitor: return "设备"
         case .systemSettings: return "系统设置"
+        case .peripheralDetail: return "设备设置"
         case .performance: return "情境设置档"
         case .fans: return "风扇控制"
         case .rog: return "灯效 & Aura Sync"
@@ -47,6 +50,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .dashboard: return "HOME · COMMAND CENTER"
         case .monitor: return "SYSTEM TELEMETRY"
         case .systemSettings: return "DEVICE SETUP"
+        case .peripheralDetail: return "PERIPHERAL SETTINGS"
         case .performance: return "PERFORMANCE"
         case .fans: return "THERMAL"
         case .rog: return "ROG PERIPHERALS"
@@ -61,6 +65,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .dashboard: return "square.grid.2x2.fill"
         case .monitor: return "waveform.path.ecg"
         case .systemSettings: return "slider.horizontal.3"
+        case .peripheralDetail: return "keyboard"
         case .performance: return "speedometer"
         case .fans: return "fanblades.fill"
         case .rog: return "lightbulb.fill"
@@ -72,7 +77,7 @@ enum AppPage: String, CaseIterable, Identifiable {
 
     var group: String {
         switch self {
-        case .dashboard, .monitor, .systemSettings: return "系统"
+        case .dashboard, .monitor, .systemSettings, .peripheralDetail: return "系统"
         case .performance, .fans, .rog: return "控制"
         case .library, .processes: return "应用"
         case .settings: return "其他"
@@ -90,6 +95,7 @@ final class AppState: ObservableObject {
     @Published var launchPage: AppPage = .dashboard {
         didSet { UserDefaults.standard.set(launchPage.rawValue, forKey: "launchPage") }
     }
+    @Published var peripheralDetailID: String?
     @Published var accentTheme: AccentTheme {
         didSet { UserDefaults.standard.set(accentTheme.rawValue, forKey: "accentTheme") }
     }
@@ -147,6 +153,11 @@ final class AppState: ObservableObject {
         withAnimation(.easeInOut(duration: 0.18)) {
             self.page = page
         }
+    }
+
+    func openPeripheralDetail(_ device: ROGDevice) {
+        peripheralDetailID = device.id
+        navigate(to: .peripheralDetail)
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {

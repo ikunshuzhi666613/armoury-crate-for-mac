@@ -119,7 +119,7 @@ struct SettingsView: View {
             }
             Spacer(minLength: 20)
             Menu {
-                ForEach(AppPage.allCases) { page in
+                ForEach(AppPage.allCases.filter { $0 != .peripheralDetail }) { page in
                     Button(page.chineseTitle) { app.launchPage = page }
                 }
             } label: {

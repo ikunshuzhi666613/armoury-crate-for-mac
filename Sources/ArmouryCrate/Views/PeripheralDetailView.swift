@@ -1,0 +1,547 @@
+import SwiftUI
+import AppKit
+
+/// Detail page opened from a keyboard tile on 设备. It mirrors the Windows
+/// ROG FALCHION / FALCHION NX page, but only keeps tabs that this macOS app
+/// can really operate: 灯光, and 电量 where the firmware exposes a battery.
+struct PeripheralDetailView: View {
+    @EnvironmentObject var app: AppState
+    @EnvironmentObject var peripherals: ROGPeripheralManager
+
+    private var device: ROGDevice? {
+        if let id = app.peripheralDetailID {
+            return peripherals.devices.first(where: { $0.id == id })
+        }
+        // Documentation / CLI screenshot helper: `--page peripheralDetail`
+        // opens the first external keyboard. Normal navigation always sets the id.
+        if app.page == .peripheralDetail {
+            return peripherals.devices.first(where: { $0.kind == .keyboard && !$0.isBuiltIn })
+        }
+        return nil
+    }
+
+    var body: some View {
+        if let device {
+            KeyboardDetailContent(device: device)
+                .id(device.id)
+        } else {
+            VStack(spacing: 12) {
+                Image(systemName: "keyboard")
+                    .font(.system(size: 32, weight: .light))
+                    .foregroundStyle(Pal.textTertiary)
+                Text("这个键盘已经断开连接")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Pal.textPrimary)
+                Button("返回设备") { app.navigate(to: .monitor) }
+                    .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
+private struct KeyboardDetailContent: View {
+    @EnvironmentObject var app: AppState
+    @EnvironmentObject var peripherals: ROGPeripheralManager
+    let device: ROGDevice
+
+    @State private var selectedTab: DetailTab = .lighting
+    @State private var setting = LightingSetting()
+    @State private var loaded = false
+    @State private var autoApplyReady = false
+    @State private var applyWorkItem: DispatchWorkItem?
+    @State private var feedback: String?
+    @State private var feedbackIsError = false
+
+    private enum DetailTab: Hashable {
+        case lighting, battery
+
+        var title: String {
+            switch self {
+            case .lighting: return "灯光"
+            case .battery: return "电量"
+            }
+        }
+    }
+
+    private var accent: AccentTheme { app.accentTheme }
+    private var effects: [AuraEffect] { device.lightingSupport.effects }
+
+    private var tabs: [DetailTab] {
+        var result: [DetailTab] = []
+        if device.lightingSupport.isControllable { result.append(.lighting) }
+        if peripherals.supportsBattery(device) { result.append(.battery) }
+        return result
+    }
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                tabBar.padding(.top, 14)
+                tabContent.padding(.top, 18)
+            }
+            .padding(.horizontal, 26)
+            .padding(.top, 16)
+            .padding(.bottom, 28)
+        }
+        .onAppear(perform: loadSetting)
+        .onChange(of: setting) { _, _ in
+            guard autoApplyReady else { return }
+            scheduleApply()
+        }
+        .onDisappear {
+            applyWorkItem?.cancel()
+            applyWorkItem = nil
+        }
+    }
+
+    // MARK: Header + tabs
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Button {
+                app.navigate(to: .monitor)
+            } label: {
+                Image(nsImage: ROGLogoAsset.eyeImage)
+                    .resizable()
+                    .renderingMode(.template)
+                    .aspectRatio(contentMode: .fit)
+                    .foregroundStyle(Pal.textPrimary)
+                    .frame(width: 50, height: 25)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("返回设备")
+
+            Text(displayTitle)
+                .font(.system(size: 25, weight: .heavy))
+                .foregroundStyle(Pal.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var tabBar: some View {
+        HStack(spacing: 0) {
+            ForEach(tabs, id: \.self) { tab in
+                Button {
+                    selectedTab = tab
+                } label: {
+                    VStack(spacing: 9) {
+                        Text(tab.title)
+                            .font(.system(size: 14.5, weight: selectedTab == tab ? .semibold : .regular))
+                            .foregroundStyle(selectedTab == tab ? Pal.textPrimary : Pal.textSecondary)
+                        ZStack(alignment: .bottom) {
+                            Rectangle().fill(Pal.border).frame(height: 1)
+                            if selectedTab == tab {
+                                LinearGradient(colors: [accent.primary.opacity(0),
+                                                        accent.primary.opacity(0.9),
+                                                        accent.primary.opacity(0)],
+                                               startPoint: .leading, endPoint: .trailing)
+                                    .frame(height: 2)
+                            }
+                        }
+                    }
+                    .frame(width: 142)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    @ViewBuilder
+    private var tabContent: some View {
+        switch selectedTab {
+        case .lighting: lightingContent
+        case .battery: batteryContent
+        }
+    }
+
+    // MARK: Lighting tab
+
+    private var lightingContent: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 8) {
+                Toggle("", isOn: $setting.enabled)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .tint(accent.primary)
+                Text(setting.enabled ? "ON" : "OFF")
+                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .foregroundStyle(setting.enabled ? Pal.textPrimary : Pal.textTertiary)
+                Spacer()
+                Button("重置") { restoreDefaults() }
+                    .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
+            }
+
+            if effects.isEmpty {
+                Text("这个键盘没有可写的 Aura 灯光接口。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Pal.textTertiary)
+                    .padding(.vertical, 30)
+            } else {
+                HStack(alignment: .top, spacing: 22) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("基本效果")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Pal.textPrimary)
+
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 5),
+                                  alignment: .leading, spacing: 14) {
+                            ForEach(effects) { effect in
+                                effectCell(effect)
+                            }
+                        }
+
+                        Text("这里只列出该键盘实际支持的灯效；按键、触控条、固件更新在 macOS 上无法设置，所以没有放进标签栏。")
+                            .font(.system(size: 9.5, weight: .medium))
+                            .foregroundStyle(Pal.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        if let feedback {
+                            HStack(alignment: .top, spacing: 6) {
+                                Image(systemName: feedbackIsError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                                    .font(.system(size: 10, weight: .bold))
+                                Text(feedback)
+                                    .font(.system(size: 10.5, weight: .medium))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .foregroundStyle(feedbackIsError ? Pal.danger : Pal.success)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+
+                    previewPane
+                        .frame(width: 292)
+                }
+            }
+        }
+    }
+
+    private func effectCell(_ effect: AuraEffect) -> some View {
+        let selected = setting.effect == effect
+        return Button {
+            setting.enabled = true
+            setting.effect = effect
+            feedback = nil
+        } label: {
+            VStack(spacing: 8) {
+                Image(systemName: glyph(for: effect))
+                    .font(.system(size: 35, weight: .light))
+                    .frame(height: 44)
+                Text(displayTitle(effect))
+                    .font(.system(size: 11, weight: selected ? .semibold : .regular))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.76)
+            }
+            .foregroundStyle(selected ? accent.primary : Pal.textSecondary)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 5)
+            .padding(.bottom, 7)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(selected ? accent.primary : Color.clear)
+                    .frame(height: 2)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(effect.subtitle)
+    }
+
+    // MARK: Right preview card
+
+    private var previewPane: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Spacer(minLength: 8)
+            VStack(spacing: 10) {
+                Image(systemName: glyph(for: setting.effect))
+                    .font(.system(size: 55, weight: .light))
+                    .foregroundStyle(accent.primary.opacity(setting.enabled ? 1 : 0.3))
+                Text(setting.enabled ? "当前灯效 · \(displayTitle(setting.effect))" : "灯光已关闭")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Pal.textPrimary)
+                Text(effectHint)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Pal.textTertiary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+            }
+            .frame(maxWidth: .infinity)
+            Spacer(minLength: 8)
+
+            Rectangle().fill(Pal.border).frame(height: 1)
+
+            if device.lightingSupport.supportsBrightnessControl {
+                HStack {
+                    Text("亮度").font(.system(size: 11, weight: .semibold)).foregroundStyle(Pal.textSecondary)
+                    Spacer()
+                    Text("\(Int(setting.brightness * 100))%")
+                        .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                        .foregroundStyle(Pal.textPrimary)
+                }
+                Slider(value: $setting.brightness, in: 0.05...1.0)
+                    .tint(accent.primary)
+            }
+
+            if device.lightingSupport.supportsAnimationSpeed && setting.effect.hasSpeed {
+                HStack {
+                    Text("动画速度").font(.system(size: 11, weight: .semibold)).foregroundStyle(Pal.textSecondary)
+                    Spacer()
+                    Text(speedLabel).font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(Pal.textPrimary)
+                }
+                Slider(value: Binding(get: { Double(setting.speed) }, set: { setting.speed = Int($0.rounded()) }),
+                       in: 1...3, step: 1)
+                    .tint(accent.primary)
+            }
+
+            if setting.effect.usesColor && setting.enabled {
+                colorRow
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 325, alignment: .top)
+        .background {
+            ZStack {
+                Pal.panel.opacity(0.38)
+                LightingHatch()
+            }
+        }
+        .overlay(Rectangle().strokeBorder(Pal.borderStrong.opacity(0.8), lineWidth: 1))
+    }
+
+    private var effectHint: String {
+        if !setting.enabled { return "用上方开关重新打开灯光。" }
+        switch setting.effect {
+        case .staticColor: return "单色常亮，可调颜色、亮度和速度。"
+        case .breathing: return "亮度缓慢呼吸渐变。"
+        case .spectrumCycle: return "由固件生成的彩色循环。"
+        case .reactive: return "按下按键时触发高亮。"
+        case .rainbowWave: return "彩虹色波纹，由固件生成。"
+        case .starryNight: return "随机闪烁的星光效果。"
+        case .current: return "流动的光带效果。"
+        case .rainDrop: return "雨滴落下的动态效果。"
+        default: return setting.effect.subtitle
+        }
+    }
+
+    private var colorRow: some View {
+        HStack(spacing: 7) {
+            ForEach(colorPresets, id: \.name) { preset in
+                Button {
+                    setting.red = preset.red
+                    setting.green = preset.green
+                    setting.blue = preset.blue
+                } label: {
+                    Circle()
+                        .fill(Color(.sRGB, red: preset.red, green: preset.green, blue: preset.blue, opacity: 1))
+                        .frame(width: 18, height: 18)
+                        .overlay(Circle().strokeBorder(Color.white.opacity(isChosen(preset) ? 0.95 : 0.16),
+                                                       lineWidth: isChosen(preset) ? 2 : 1))
+                }
+                .buttonStyle(.plain)
+                .help(preset.name)
+            }
+            Spacer(minLength: 2)
+            ColorPicker("", selection: colorBinding, supportsOpacity: false)
+                .labelsHidden()
+                .help("自定义颜色")
+        }
+    }
+
+    private struct ColorPreset {
+        let name: String
+        let red: Double
+        let green: Double
+        let blue: Double
+    }
+
+    private var colorPresets: [ColorPreset] {
+        [
+            .init(name: "ROG 红", red: 1.0, green: 0.176, blue: 0.333),
+            .init(name: "熔岩橙", red: 1.0, green: 0.541, blue: 0.239),
+            .init(name: "电光绿", red: 0.714, green: 1.0, blue: 0.231),
+            .init(name: "赛博青", red: 0.133, green: 0.898, blue: 1.0),
+            .init(name: "钴蓝", red: 0.302, green: 0.549, blue: 1.0),
+            .init(name: "暗夜紫", red: 0.659, green: 0.522, blue: 1.0),
+            .init(name: "霓虹粉", red: 1.0, green: 0.357, blue: 0.784),
+            .init(name: "纯白", red: 0.949, green: 0.961, blue: 0.98),
+        ]
+    }
+
+    private func isChosen(_ preset: ColorPreset) -> Bool {
+        abs(setting.red - preset.red) < 0.02 &&
+        abs(setting.green - preset.green) < 0.02 &&
+        abs(setting.blue - preset.blue) < 0.02
+    }
+
+    private var colorBinding: Binding<Color> {
+        Binding(
+            get: { Color(.sRGB, red: setting.red, green: setting.green, blue: setting.blue, opacity: 1) },
+            set: { newValue in
+                let ns = NSColor(newValue).usingColorSpace(.sRGB) ?? NSColor.white
+                setting.red = Double(ns.redComponent)
+                setting.green = Double(ns.greenComponent)
+                setting.blue = Double(ns.blueComponent)
+                setting.enabled = true
+            }
+        )
+    }
+
+    private var speedLabel: String {
+        ["", "慢", "标准", "快"][min(3, max(1, setting.speed))]
+    }
+
+    // MARK: Battery tab
+
+    private var batteryContent: some View {
+        let level = peripherals.batteryLevels[device.id]
+        let charging = peripherals.batteryCharging[device.id] == true
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 22) {
+                Image(systemName: batterySymbol(level: level ?? 0))
+                    .font(.system(size: 72, weight: .light))
+                    .foregroundStyle(accent.primary)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(level.map { "\($0)%" } ?? "读取中…")
+                        .font(.system(size: 40, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Pal.textPrimary)
+                        .monospacedDigit()
+                    Text(charging ? "正在充电" : "电池供电")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(charging ? Pal.success : Pal.textSecondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(22)
+            .background(Pal.panel)
+
+            HStack(spacing: 10) {
+                Button("刷新电量") { peripherals.refreshBatteryLevels() }
+                    .buttonStyle(GhostButtonStyle(accent: accent.primary))
+                Text("每 60 秒自动刷新；由键盘固件通过 HID 0x12 0x01 报告。")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Pal.textTertiary)
+                Spacer(minLength: 0)
+            }
+
+            Text("ROG FALCHION / FALCHION NX 支持查看电量；这里只读取电量与充电状态，Windows 版里的无线省电选项和低电通知没有搬到 macOS。")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(Pal.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func batterySymbol(level: Int) -> String {
+        switch level {
+        case 88...: return "battery.100"
+        case 63..<88: return "battery.75"
+        case 38..<63: return "battery.50"
+        case 13..<38: return "battery.25"
+        default: return "battery.0"
+        }
+    }
+
+    // MARK: Names + mapping
+
+    private var displayTitle: String {
+        if device.isBuiltIn { return AppState.defaultDeviceDisplayName }
+        switch device.productID {
+        case 0x193C: return "ROG FALCHION / FALCHION NX"
+        case 0x1B7E: return "ROG 魔导士 ACE HFX"
+        case 0x1A94, 0x1A92: return "ROG 龙鳞 Ace AimLab 合作版"
+        case 0x1943: return "ROG DELTA S"
+        default: return device.name
+        }
+    }
+
+    private func displayTitle(_ effect: AuraEffect) -> String {
+        switch effect {
+        case .staticColor: return "恒亮"
+        case .breathing: return "呼吸"
+        case .spectrumCycle: return "彩色循环"
+        case .reactive: return "触发"
+        case .rainbowWave: return "彩虹"
+        case .starryNight: return "星空"
+        case .current: return "电流"
+        case .rainDrop: return "雨滴"
+        case .pulse: return "脉冲"
+        case .strobing: return "闪烁"
+        }
+    }
+
+    private func glyph(for effect: AuraEffect) -> String {
+        switch effect {
+        case .staticColor: return "circle.circle"
+        case .breathing: return "waveform"
+        case .spectrumCycle: return "circle.hexagongrid"
+        case .reactive: return "hand.tap"
+        case .rainbowWave: return "water.waves"
+        case .starryNight: return "sparkles"
+        case .current: return "waveform.path"
+        case .rainDrop: return "cloud.rain"
+        case .pulse: return "dot.radiowaves.left.and.right"
+        case .strobing: return "bolt.circle"
+        }
+    }
+
+    // MARK: State / apply
+
+    private func loadSetting() {
+        guard !loaded else { return }
+        setting = peripherals.setting(for: device.id)
+        if !effects.contains(setting.effect) { setting.effect = .staticColor }
+        loaded = true
+        DispatchQueue.main.async { autoApplyReady = true }
+    }
+
+    private func restoreDefaults() {
+        setting = LightingSetting()
+        feedback = nil
+        scheduleApply()
+    }
+
+    private func scheduleApply() {
+        applyWorkItem?.cancel()
+        let work = DispatchWorkItem { apply() }
+        applyWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.22, execute: work)
+    }
+
+    private func apply() {
+        let error = peripherals.applyLighting(to: device, setting: setting)
+        if let error {
+            feedback = error
+            feedbackIsError = true
+            return
+        }
+        feedback = setting.enabled ? "已写入 · \(displayTitle(setting.effect))" : "已关闭灯光"
+        feedbackIsError = false
+    }
+}
+
+/// Subtle diagonal hatch behind the preview card, like the Windows Aura preview.
+private struct LightingHatch: View {
+    var body: some View {
+        Canvas { context, size in
+            var path = Path()
+            let step: CGFloat = 5
+            var x: CGFloat = -size.height
+            while x < size.width {
+                path.move(to: CGPoint(x: x, y: size.height))
+                path.addLine(to: CGPoint(x: x + size.height, y: 0))
+                x += step
+            }
+            context.stroke(path, with: .color(.white.opacity(0.025)), lineWidth: 1)
+        }
+        .allowsHitTesting(false)
+    }
+}

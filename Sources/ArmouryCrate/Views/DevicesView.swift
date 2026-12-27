@@ -102,7 +102,11 @@ struct DevicesView: View {
 
     private func peripheralTile(_ device: ROGDevice) -> some View {
         Button {
-            app.navigate(to: .rog)
+            if device.kind == .keyboard {
+                app.openPeripheralDetail(device)
+            } else {
+                app.navigate(to: .rog)
+            }
         } label: {
             VStack(spacing: 5) {
                 Group {

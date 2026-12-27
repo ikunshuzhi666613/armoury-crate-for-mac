@@ -212,7 +212,11 @@ struct ROGView: View {
                 .opacity(selected ? 0.9 : 0.25)
 
             Button {
-                editorDevice = device
+                if device.kind == .keyboard {
+                    app.openPeripheralDetail(device)
+                } else {
+                    editorDevice = device
+                }
             } label: {
                 Text(controllable ? "设置设备灯光" : "设备详情")
                     .font(.system(size: 9.5, weight: .semibold))

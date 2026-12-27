@@ -151,7 +151,7 @@ struct SidebarView: View {
     private var railGap: some View { Color.clear.frame(height: 9) }
 
     private func railItem(_ entry: NavEntry, accent: AccentTheme) -> some View {
-        let active = app.page == entry.page || (entry.page == .monitor && app.page == .systemSettings)
+        let active = app.page == entry.page || (entry.page == .monitor && (app.page == .systemSettings || app.page == .peripheralDetail))
         return Button {
             app.navigate(to: entry.page)
         } label: {
@@ -204,7 +204,7 @@ struct SidebarView: View {
     }
 
     private func navItem(_ entry: NavEntry, accent: AccentTheme) -> some View {
-        let isActive = app.page == entry.page || (entry.page == .monitor && app.page == .systemSettings)
+        let isActive = app.page == entry.page || (entry.page == .monitor && (app.page == .systemSettings || app.page == .peripheralDetail))
         return Button {
             app.navigate(to: entry.page)
         } label: {
