@@ -58,12 +58,12 @@ struct ROGLaptopView: View {
                 .padding(14)
 
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                .strokeBorder(Pal.overlay(0.18), lineWidth: 1)
 
             // Screen reflection
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .fill(
-                    LinearGradient(colors: [Color.white.opacity(0.09), Color.white.opacity(0.0)],
+                    LinearGradient(colors: [Pal.overlay(0.09), Pal.overlay(0.0)],
                                    startPoint: .topLeading, endPoint: .center)
                 )
                 .padding(8)
@@ -73,7 +73,7 @@ struct ROGLaptopView: View {
         .shadow(color: .black.opacity(0.6), radius: 9, y: 4)
         .overlay(alignment: .top) {
             Circle()
-                .fill(Color.white.opacity(0.25))
+                .fill(Pal.overlay(0.25))
                 .frame(width: 3, height: 3)
                 .padding(.top, 3)
         }
@@ -92,7 +92,7 @@ struct ROGLaptopView: View {
                     path.move(to: CGPoint(x: offset, y: size.height))
                     path.addLine(to: CGPoint(x: offset + size.height, y: 0))
                 }
-                context.stroke(path, with: .color(.white.opacity(0.028)), lineWidth: 1)
+                context.stroke(path, with: .color(Pal.overlay(0.028)), lineWidth: 1)
             }
             .clipShape(RoundedRectangle(cornerRadius: 3))
 
@@ -170,7 +170,7 @@ struct ROGLaptopView: View {
                                    startPoint: .top, endPoint: .bottom)
                 )
             LaptopDeckShape()
-                .strokeBorder(Color.white.opacity(0.13), lineWidth: 1)
+                .strokeBorder(Pal.overlay(0.13), lineWidth: 1)
 
             VStack(spacing: 0) {
                 LaptopKeyboard(accent: accent)
@@ -179,10 +179,10 @@ struct ROGLaptopView: View {
                     .padding(.top, 5)
 
                 RoundedRectangle(cornerRadius: 2.2, style: .continuous)
-                    .fill(Color.white.opacity(0.045))
+                    .fill(Pal.overlay(0.045))
                     .overlay(
                         RoundedRectangle(cornerRadius: 2.2, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.07), lineWidth: 0.6)
+                            .strokeBorder(Pal.overlay(0.07), lineWidth: 0.6)
                     )
                     .frame(width: 70, height: 9)
                     .padding(.top, 3)
@@ -263,7 +263,7 @@ struct LaptopKeyboard: View {
                         let tint = lit < 2 ? accent.primary : accent.secondary
                         context.fill(key, with: .color(tint.opacity(lit == 0 ? 0.72 : 0.42)))
                     } else if lit == 4 {
-                        context.fill(key, with: .color(Color.white.opacity(0.10)))
+                        context.fill(key, with: .color(Pal.overlay(0.10)))
                     }
                 }
             }

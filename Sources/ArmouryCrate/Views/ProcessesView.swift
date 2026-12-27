@@ -124,7 +124,7 @@ struct ProcessesView: View {
         }
         .padding(.horizontal, 9)
         .padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.035)))
+        .background(RoundedRectangle(cornerRadius: 8).fill(Pal.overlay(0.035)))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Pal.border, lineWidth: 1))
     }
 
@@ -264,7 +264,7 @@ struct ProcessRow: View {
         }
         .padding(.horizontal, 15)
         .padding(.vertical, 8)
-        .background(hovering ? Color.white.opacity(0.035) : Color.clear)
+        .background(hovering ? Pal.overlay(0.035) : Color.clear)
         .onHover { hovering = $0 }
     }
 }

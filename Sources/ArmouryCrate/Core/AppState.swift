@@ -99,6 +99,9 @@ final class AppState: ObservableObject {
     @Published var accentTheme: AccentTheme {
         didSet { UserDefaults.standard.set(accentTheme.rawValue, forKey: "accentTheme") }
     }
+    @Published var appearanceMode: AppAppearance = .dark {
+        didSet { UserDefaults.standard.set(appearanceMode.rawValue, forKey: "appearanceMode") }
+    }
     @Published var refreshInterval: Double {
         didSet {
             UserDefaults.standard.set(refreshInterval, forKey: "refreshInterval")
@@ -127,6 +130,7 @@ final class AppState: ObservableObject {
         launchPage = savedLaunch
         page = savedLaunch
         accentTheme = AccentTheme(rawValue: defaults.string(forKey: "accentTheme") ?? "") ?? .crimson
+        appearanceMode = AppAppearance(rawValue: defaults.string(forKey: "appearanceMode") ?? "") ?? .dark
         let storedInterval = defaults.double(forKey: "refreshInterval")
         refreshInterval = storedInterval > 0 ? storedInterval : 1.0
         showMenuBar = defaults.object(forKey: "showMenuBar") as? Bool ?? true
@@ -185,6 +189,7 @@ final class AppState: ObservableObject {
 
     func resetPreferences() {
         accentTheme = .crimson
+        appearanceMode = .dark
         launchPage = .dashboard
         refreshInterval = 1.0
         showMenuBar = true

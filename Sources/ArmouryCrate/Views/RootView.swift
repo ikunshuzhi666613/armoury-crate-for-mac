@@ -17,7 +17,7 @@ struct GridPattern: View {
                 path.addLine(to: CGPoint(x: size.width, y: y))
                 y += step
             }
-            context.stroke(path, with: .color(.white.opacity(0.018)), lineWidth: 0.5)
+            context.stroke(path, with: .color(Pal.overlay(0.018)), lineWidth: 0.5)
         }
         .allowsHitTesting(false)
     }
@@ -105,14 +105,14 @@ struct RootView: View {
                                 .font(.system(size: 24, weight: .heavy, design: .default))
                                 .tracking(7)
                         }
-                        .foregroundStyle(Color.white.opacity(0.026))
+                        .foregroundStyle(Pal.overlay(0.026))
                         .offset(x: geo.size.width * 0.07, y: geo.size.height * 0.035)
 
                         Image(nsImage: ROGLogoAsset.eyeImage)
                             .resizable()
                             .renderingMode(.template)
                             .aspectRatio(contentMode: .fit)
-                            .foregroundStyle(Color.white.opacity(0.033))
+                            .foregroundStyle(Pal.overlay(0.033))
                             .rotationEffect(.degrees(-8))
                             .frame(width: geo.size.width * 0.66)
                             .offset(x: geo.size.width * 0.30, y: geo.size.height * 0.46)

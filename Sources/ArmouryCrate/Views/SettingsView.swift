@@ -196,9 +196,12 @@ struct SettingsView: View {
     }
 
     private func themeChoice(_ theme: AccentTheme, currentAccent: AccentTheme) -> some View {
-        let selected = app.accentTheme == theme
+        let selected = app.appearanceMode == .dark && app.accentTheme == theme
         return Button {
-            withAnimation(.easeInOut(duration: 0.2)) { app.accentTheme = theme }
+            withAnimation(.easeInOut(duration: 0.2)) {
+                app.appearanceMode = .dark
+                app.accentTheme = theme
+            }
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: selected ? "largecircle.fill.circle" : "circle")
@@ -239,7 +242,7 @@ struct SettingsView: View {
         .frame(height: 52)
         .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous)
-            .strokeBorder(theme == .anniversary ? Color(hex: 0xB89C57).opacity(0.65) : Color.white.opacity(0.06),
+            .strokeBorder(theme == .anniversary ? Color(hex: 0xB89C57).opacity(0.65) : Pal.overlay(0.06),
                           lineWidth: 1))
     }
 
@@ -274,43 +277,55 @@ struct SettingsView: View {
     }
 
     private var lightThemeOption: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "circle")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Pal.textSecondary)
-            ZStack {
-                LinearGradient(colors: [Color(hex: 0xF1F1F1), Color(hex: 0xD4D4D4)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                Text("ROG").font(.system(size: 21, weight: .black, design: .rounded)).italic()
-                    .foregroundStyle(Color(hex: 0x242424))
+        let selected = app.appearanceMode == .light
+        return Button {
+            withAnimation(.easeInOut(duration: 0.2)) { app.appearanceMode = .light }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: selected ? "largecircle.fill.circle" : "circle")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(selected ? app.accentTheme.primary : Pal.textSecondary)
+                ZStack {
+                    LinearGradient(colors: [Color(hex: 0xF1F1F1), Color(hex: 0xD4D4D4)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                    Text("ROG").font(.system(size: 21, weight: .black, design: .rounded)).italic()
+                        .foregroundStyle(Color(hex: 0x242424))
+                }
+                .frame(height: 52)
+                .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Pal.overlay(0.06), lineWidth: 1))
             }
-            .frame(height: 52)
-            .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+            .contentShape(Rectangle())
         }
-        .opacity(0.42)
-        .help("浅色模式暂未适配 macOS 版")
+        .buttonStyle(.plain)
+        .help("浅色模式")
     }
 
     private var systemThemeOption: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "circle")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Pal.textSecondary)
-            ZStack {
-                HStack(spacing: 0) {
-                    Color(hex: 0x1A1A1A)
-                    Color(hex: 0xECECEC)
+        let selected = app.appearanceMode == .system
+        return Button {
+            withAnimation(.easeInOut(duration: 0.2)) { app.appearanceMode = .system }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: selected ? "largecircle.fill.circle" : "circle")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(selected ? app.accentTheme.primary : Pal.textSecondary)
+                ZStack {
+                    HStack(spacing: 0) {
+                        Color(hex: 0x1A1A1A)
+                        Color(hex: 0xECECEC)
+                    }
+                    Text("ROG").font(.system(size: 21, weight: .black, design: .rounded)).italic()
+                        .foregroundStyle(Color.white)
                 }
-                Text("ROG").font(.system(size: 21, weight: .black, design: .rounded)).italic()
-                    .foregroundStyle(Color.white)
+                .frame(height: 52)
+                .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Pal.overlay(0.06), lineWidth: 1))
             }
-            .frame(height: 52)
-            .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+            .contentShape(Rectangle())
         }
-        .opacity(0.42)
-        .help("跟随系统设置暂未适配 macOS 版")
+        .buttonStyle(.plain)
+        .help("根据系统设置切换深色或浅色")
     }
 
     // MARK: Device picture style
@@ -375,7 +390,7 @@ struct SettingsView: View {
                     .multilineTextAlignment(.trailing)
                     .padding(.horizontal, 10)
                     .frame(width: 220, height: 28)
-                    .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(0.05)))
+                    .background(RoundedRectangle(cornerRadius: 7).fill(Pal.overlay(0.05)))
                     .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Pal.border, lineWidth: 1))
             }
             .padding(16)
@@ -481,7 +496,7 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity)
                         .background(
                             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(selected ? theme.primary.opacity(0.075) : Color.white.opacity(0.025))
+                                .fill(selected ? theme.primary.opacity(0.075) : Pal.overlay(0.025))
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -505,7 +520,7 @@ struct SettingsView: View {
                     .multilineTextAlignment(.trailing)
                     .padding(.horizontal, 10)
                     .frame(width: 220, height: 28)
-                    .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(0.05)))
+                    .background(RoundedRectangle(cornerRadius: 7).fill(Pal.overlay(0.05)))
                     .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Pal.border, lineWidth: 1))
             }
         }
@@ -636,7 +651,7 @@ struct SettingsView: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 9).fill(Color.white.opacity(0.028)))
+        .background(RoundedRectangle(cornerRadius: 9).fill(Pal.overlay(0.028)))
         .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Pal.border, lineWidth: 1))
     }
 

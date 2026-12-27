@@ -66,23 +66,40 @@ enum AccentTheme: String, CaseIterable, Identifiable, Codable {
 // MARK: - Palette
 
 enum Pal {
-    static let bg0 = Color(hex: 0x0A0A0A)
-    static let bg1 = Color(hex: 0x0D0D0D)
-    static let sidebar = Color(hex: 0x0A0A0A)
-    static let panel = Color(hex: 0x121212)
-    static let panelRaised = Color(hex: 0x161616)
-    static let panelHover = Color(hex: 0x1C1C1C)
-    static let border = Color.white.opacity(0.075)
-    static let borderStrong = Color.white.opacity(0.16)
-    static let textPrimary = Color(hex: 0xF4F4F4)
-    static let textSecondary = Color(hex: 0xB4B4B4)
-    static let textTertiary = Color(hex: 0x7C7C7C)
-    static let success = Color(hex: 0x3BE88B)
-    static let warning = Color(hex: 0xFFC24B)
-    static let danger = Color(hex: 0xFF4D6D)
-    static let info = Color(hex: 0x4DA3FF)
+    // Every palette entry is a dynamic NSColor, so the whole app follows the
+    // selected appearance without rewriting the views.
+    static let bg0 = adaptive(light: 0xF2F2EE, dark: 0x0A0A0A)
+    static let bg1 = adaptive(light: 0xEAEAE5, dark: 0x0D0D0D)
+    static let sidebar = adaptive(light: 0xF7F7F4, dark: 0x0A0A0A)
+    static let panel = adaptive(light: 0xFFFFFF, dark: 0x121212)
+    static let panelRaised = adaptive(light: 0xFFFFFF, dark: 0x161616)
+    static let panelHover = adaptive(light: 0xEDEDE9, dark: 0x1C1C1C)
+    static let border = overlay(0.075)
+    static let borderStrong = overlay(0.16)
+    static let textPrimary = adaptive(light: 0x1C1C1E, dark: 0xF4F4F4)
+    static let textSecondary = adaptive(light: 0x58585C, dark: 0xB4B4B4)
+    static let textTertiary = adaptive(light: 0x8D8D93, dark: 0x7C7C7C)
+    static let success = adaptive(light: 0x158C50, dark: 0x3BE88B)
+    static let warning = adaptive(light: 0xC28314, dark: 0xFFC24B)
+    static let danger = adaptive(light: 0xD12C46, dark: 0xFF4D6D)
+    static let info = adaptive(light: 0x2B6FD6, dark: 0x4DA3FF)
 
     static let mono = Font.system(size: 12, weight: .medium, design: .monospaced)
+
+    private static func adaptive(light: UInt32, dark: UInt32) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return NSColor(hex: isDark ? dark : light)
+        })
+    }
+
+    /// Translucent separators / fills: white in dark mode, ink-black in light mode.
+    static func overlay(_ opacity: Double) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return (isDark ? NSColor.white : NSColor.black).withAlphaComponent(opacity)
+        })
+    }
 }
 
 extension Color {
@@ -100,6 +117,38 @@ extension NSColor {
         let g = CGFloat((hex >> 8) & 0xFF) / 255
         let b = CGFloat(hex & 0xFF) / 255
         self.init(srgbRed: r, green: g, blue: b, alpha: alpha)
+    }
+}
+
+enum AppAppearance: String, CaseIterable, Identifiable {
+    case dark
+    case light
+    case system
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .dark: return "深色模式"
+        case .light: return "浅色模式"
+        case .system: return "根据系统设置"
+        }
+    }
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .dark: return .dark
+        case .light: return .light
+        case .system: return nil
+        }
+    }
+
+    var windowAppearance: NSAppearance? {
+        switch self {
+        case .dark: return NSAppearance(named: .darkAqua)
+        case .light: return NSAppearance(named: .aqua)
+        case .system: return nil
+        }
     }
 }
 

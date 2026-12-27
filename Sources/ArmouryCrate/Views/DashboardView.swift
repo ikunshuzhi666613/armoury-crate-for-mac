@@ -102,7 +102,7 @@ struct DashboardView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Pal.textPrimary)
                     .frame(width: 190, height: 27)
-                    .overlay(Rectangle().strokeBorder(Color.white.opacity(0.55), lineWidth: 0.8))
+                    .overlay(Rectangle().strokeBorder(Pal.overlay(0.55), lineWidth: 0.8))
             }
             .buttonStyle(.plain)
             .padding(.top, 12)
@@ -194,7 +194,7 @@ struct DashboardView: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+                .strokeBorder(Pal.overlay(0.10), lineWidth: 1))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -246,7 +246,7 @@ struct DashboardView: View {
                         .foregroundStyle(Pal.textSecondary)
                         .buttonStyle(.plain)
                         .padding(.horizontal, 9).padding(.vertical, 3)
-                        .overlay(Rectangle().strokeBorder(Color.white.opacity(0.45), lineWidth: 0.7))
+                        .overlay(Rectangle().strokeBorder(Pal.overlay(0.45), lineWidth: 0.7))
                 }
                 fanModeStrip
             }
@@ -410,7 +410,7 @@ struct DashboardView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 76)
                     .overlay(alignment: .bottom) {
-                        Rectangle().fill(active ? accent.primary : Color.white.opacity(0.10))
+                        Rectangle().fill(active ? accent.primary : Pal.overlay(0.10))
                             .frame(height: active ? 2 : 1)
                     }
                     .contentShape(Rectangle())
@@ -451,7 +451,7 @@ struct OfficialStatRow: View {
             if let fraction = row.fraction {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
-                        Rectangle().fill(Color.white.opacity(0.10)).frame(height: 2)
+                        Rectangle().fill(Pal.overlay(0.10)).frame(height: 2)
                         Rectangle()
                             .fill(LinearGradient(colors: [Color(hex: 0x6E48FF), Color(hex: 0xDD3CF0), Color(hex: 0xFF3C5C)],
                                                  startPoint: .leading, endPoint: .trailing))
@@ -560,7 +560,7 @@ struct ROGLaptopLineArtView: View {
                     .resizable()
                     .renderingMode(.template)
                     .aspectRatio(contentMode: .fit)
-                    .foregroundStyle(Color.white.opacity(0.72))
+                    .foregroundStyle(Pal.overlay(0.72))
                     .frame(width: w * 0.34)
                     .offset(y: -h * 0.125)
 

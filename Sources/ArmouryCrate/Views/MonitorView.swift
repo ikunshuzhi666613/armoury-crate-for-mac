@@ -200,7 +200,7 @@ struct MonitorView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(0.035)))
+        .background(RoundedRectangle(cornerRadius: 7).fill(Pal.overlay(0.035)))
     }
 
     // MARK: Per-core
@@ -231,7 +231,7 @@ struct MonitorView: View {
                         }
                         .padding(.horizontal, 8)
                         .padding(.vertical, 6)
-                        .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(0.03)))
+                        .background(RoundedRectangle(cornerRadius: 7).fill(Pal.overlay(0.03)))
                     }
                 }
             }

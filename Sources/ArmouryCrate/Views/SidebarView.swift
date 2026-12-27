@@ -55,7 +55,7 @@ struct SidebarView: View {
             .ignoresSafeArea()
         )
         .overlay(alignment: .trailing) {
-            Rectangle().fill(Color.white.opacity(0.06)).frame(width: 1).ignoresSafeArea()
+            Rectangle().fill(Pal.overlay(0.06)).frame(width: 1).ignoresSafeArea()
         }
         .animation(.easeInOut(duration: 0.18), value: app.isSidebarCollapsed)
     }
@@ -225,7 +225,7 @@ struct SidebarView: View {
                             .foregroundStyle(Pal.textTertiary)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1)
-                            .background(Rectangle().fill(Color.white.opacity(0.08)))
+                            .background(Rectangle().fill(Pal.overlay(0.08)))
                     }
                 }
             }

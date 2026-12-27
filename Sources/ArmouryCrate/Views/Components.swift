@@ -78,7 +78,7 @@ struct GaugeRing: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(Color.white.opacity(0.055), lineWidth: lineWidth)
+            Circle().stroke(Pal.overlay(0.055), lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: max(0.005, min(1, fraction)))
                 .stroke(
@@ -181,7 +181,7 @@ struct LoadHistoryChart: View {
         Group {
             if history.count < 2 {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.02))
+                    RoundedRectangle(cornerRadius: 10).fill(Pal.overlay(0.02))
                     VStack(spacing: 8) {
                         Image(systemName: "waveform.path.ecg")
                             .font(.system(size: 20, weight: .light))
@@ -220,7 +220,7 @@ struct LoadHistoryChart: View {
                 .chartYAxis {
                     AxisMarks(position: .leading, values: [0, 0.5, 1]) { value in
                         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 3]))
-                            .foregroundStyle(Color.white.opacity(0.08))
+                            .foregroundStyle(Pal.overlay(0.08))
                         AxisValueLabel {
                             if let fraction = value.as(Double.self) {
                                 Text("\(Int(fraction * 100))%")
@@ -244,7 +244,7 @@ struct NetworkHistoryChart: View {
         Group {
             if history.count < 2 {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.02))
+                    RoundedRectangle(cornerRadius: 10).fill(Pal.overlay(0.02))
                     Text("正在采集实时数据…")
                         .font(.system(size: 11)).foregroundStyle(Pal.textTertiary)
                 }
@@ -273,7 +273,7 @@ struct NetworkHistoryChart: View {
                 .chartYAxis {
                     AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 3]))
-                            .foregroundStyle(Color.white.opacity(0.08))
+                            .foregroundStyle(Pal.overlay(0.08))
                         AxisValueLabel {
                             if let rate = value.as(Double.self) {
                                 Text(Fmt.rate(rate))
@@ -347,11 +347,11 @@ struct ActionChip: View {
                 .padding(.vertical, 6)
                 .background(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(isActive ? tint : Color.white.opacity(0.05))
+                        .fill(isActive ? tint : Pal.overlay(0.05))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(isActive ? Color.clear : Color.white.opacity(0.09), lineWidth: 1)
+                        .strokeBorder(isActive ? Color.clear : Pal.overlay(0.09), lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)

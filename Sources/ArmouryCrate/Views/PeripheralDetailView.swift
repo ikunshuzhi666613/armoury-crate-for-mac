@@ -362,7 +362,7 @@ private struct KeyboardDetailContent: View {
                     Circle()
                         .fill(Color(.sRGB, red: preset.red, green: preset.green, blue: preset.blue, opacity: 1))
                         .frame(width: 18, height: 18)
-                        .overlay(Circle().strokeBorder(Color.white.opacity(isChosen(preset) ? 0.95 : 0.16),
+                        .overlay(Circle().strokeBorder(Pal.overlay(isChosen(preset) ? 0.95 : 0.16),
                                                        lineWidth: isChosen(preset) ? 2 : 1))
                 }
                 .buttonStyle(.plain)
@@ -745,7 +745,7 @@ private struct LightingHatch: View {
                 path.addLine(to: CGPoint(x: x + size.height, y: 0))
                 x += step
             }
-            context.stroke(path, with: .color(.white.opacity(0.025)), lineWidth: 1)
+            context.stroke(path, with: .color(Pal.overlay(0.025)), lineWidth: 1)
         }
         .allowsHitTesting(false)
     }

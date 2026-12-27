@@ -105,7 +105,7 @@ struct FansView: View {
                 ForEach(Array(snapshot.sensors.fanSpeeds.enumerated()), id: \.offset) { index, rpm in
                     HStack(spacing: 12) {
                         ZStack {
-                            Circle().stroke(Color.white.opacity(0.06), lineWidth: 6)
+                            Circle().stroke(Pal.overlay(0.06), lineWidth: 6)
                             Circle()
                                 .trim(from: 0, to: min(1, max(0.02, rpm / 6500)))
                                 .stroke(accent.primary, style: StrokeStyle(lineWidth: 6, lineCap: .round))
@@ -126,7 +126,7 @@ struct FansView: View {
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 11).fill(Color.white.opacity(0.03)))
+                    .background(RoundedRectangle(cornerRadius: 11).fill(Pal.overlay(0.03)))
                 }
             }
 
@@ -219,7 +219,7 @@ struct FansView: View {
         }
         .padding(.horizontal, 9)
         .padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.035)))
+        .background(RoundedRectangle(cornerRadius: 8).fill(Pal.overlay(0.035)))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Pal.border, lineWidth: 1))
     }
 

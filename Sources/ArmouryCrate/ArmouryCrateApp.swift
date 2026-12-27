@@ -59,9 +59,9 @@ struct ArmouryCrateApp: App {
                 .environmentObject(app.peripherals)
                 .environmentObject(app.fans)
                 .environment(\.accent, app.accentTheme)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(app.appearanceMode.colorScheme)
                 .frame(minWidth: 1120, minHeight: 730)
-                .background(WindowConfigurator())
+                .background(WindowConfigurator(appearance: app.appearanceMode))
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1240, height: 820)
@@ -81,20 +81,29 @@ struct ArmouryCrateApp: App {
 
 /// Configures the hosting NSWindow for a borderless-feeling dark workstation look.
 struct WindowConfigurator: NSViewRepresentable {
+    let appearance: AppAppearance
+
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
-        DispatchQueue.main.async { [weak view] in
-            guard let window = view?.window else { return }
-            window.isMovableByWindowBackground = true
-            window.titlebarAppearsTransparent = true
-            window.backgroundColor = NSColor(hex: 0x07090D)
-            window.appearance = NSAppearance(named: .darkAqua)
-            window.isOpaque = true
-        }
+        DispatchQueue.main.async { [weak view] in apply(to: view) }
         return view
     }
 
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    func updateNSView(_ nsView: NSView, context: Context) {
+        DispatchQueue.main.async { [weak nsView] in apply(to: nsView) }
+    }
+
+    private func apply(to view: NSView?) {
+        guard let window = view?.window else { return }
+        window.isMovableByWindowBackground = true
+        window.titlebarAppearsTransparent = true
+        window.appearance = appearance.windowAppearance
+        window.backgroundColor = NSColor(name: nil) { current in
+            let isDark = current.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? NSColor(hex: 0x07090D) : NSColor(hex: 0xF2F2EE)
+        }
+        window.isOpaque = true
+    }
 }
 
 struct MenuBarLabel: View {

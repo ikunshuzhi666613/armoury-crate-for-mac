@@ -230,7 +230,7 @@ struct ROGView: View {
             .buttonStyle(.plain)
         }
         .background(Pal.panel)
-        .overlay(Rectangle().strokeBorder(Color.white.opacity(0.045), lineWidth: 1))
+        .overlay(Rectangle().strokeBorder(Pal.overlay(0.045), lineWidth: 1))
         .opacity(selected ? 1 : 0.56)
     }
 
@@ -348,7 +348,7 @@ struct ROGView: View {
                     }
                     .padding(15)
                     .background(Pal.panel)
-                    .overlay(Rectangle().strokeBorder(Color.white.opacity(0.05), lineWidth: 1))
+                    .overlay(Rectangle().strokeBorder(Pal.overlay(0.05), lineWidth: 1))
                 }
             }
         }
@@ -550,7 +550,7 @@ struct LightingPanel: View {
                                 .fill(Color(.sRGB, red: preset.red, green: preset.green, blue: preset.blue, opacity: 1))
                             .frame(width: 22, height: 22)
                             .overlay(
-                                Circle().strokeBorder(selected ? Color.white : Color.white.opacity(0.14),
+                                Circle().strokeBorder(selected ? Color.white : Pal.overlay(0.14),
                                                       lineWidth: selected ? 2 : 1)
                             )
                             .overlay(
@@ -579,7 +579,7 @@ struct LightingPanel: View {
                 .foregroundStyle(Pal.textTertiary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.03)))
+                .background(RoundedRectangle(cornerRadius: 8).fill(Pal.overlay(0.03)))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Pal.border, lineWidth: 1))
             }
 
@@ -751,7 +751,7 @@ struct LightingPanel: View {
             .frame(maxWidth: .infinity)
             .background(
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(selected ? accent.primary : Color.white.opacity(0.04))
+                    .fill(selected ? accent.primary : Pal.overlay(0.04))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
