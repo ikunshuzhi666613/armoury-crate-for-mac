@@ -20,6 +20,8 @@ enum ROGLightingSupport {
     case auraKeyboard
     /// FALCHION ACE HFX (0x1B7E): firmware effects only; wave uses G-Helper's chunked 02/01/00 sequence.
     case auraKeyboardChunked
+    /// ROG STRIX FLARE II ANIMATE (0x19FC): standard Aura 0x51 0x2C keyboard effects.
+    case auraKeyboardStandard
     /// Built-in ROG N-KEY keyboard (0x19B6): asusd Aura laptop packets on report ID 0x5D.
     case auraLaptopKeyboard
     /// ROG HARPE ACE AIM LAB EDITION paired through the OMNI receiver (report ID 3).
@@ -31,7 +33,7 @@ enum ROGLightingSupport {
 
     var label: String {
         switch self {
-        case .auraKeyboard, .auraKeyboardChunked, .auraLaptopKeyboard, .auraMouseOmni, .auraHeadsetDeltaS:
+        case .auraKeyboard, .auraKeyboardChunked, .auraKeyboardStandard, .auraLaptopKeyboard, .auraMouseOmni, .auraHeadsetDeltaS:
             return "灯光可控"
         case .lampArray: return "LampArray（未适配）"
         case .none: return "已识别"
@@ -40,7 +42,7 @@ enum ROGLightingSupport {
 
     var isControllable: Bool {
         switch self {
-        case .auraKeyboard, .auraKeyboardChunked, .auraLaptopKeyboard, .auraMouseOmni, .auraHeadsetDeltaS:
+        case .auraKeyboard, .auraKeyboardChunked, .auraKeyboardStandard, .auraLaptopKeyboard, .auraMouseOmni, .auraHeadsetDeltaS:
             return true
         default: return false
         }
@@ -49,7 +51,7 @@ enum ROGLightingSupport {
     /// Effects that will actually render on this device.
     var effects: [AuraEffect] {
         switch self {
-        case .auraKeyboard, .auraKeyboardChunked: return AuraEffect.keyboardEffects
+        case .auraKeyboard, .auraKeyboardChunked, .auraKeyboardStandard: return AuraEffect.keyboardEffects
         case .auraLaptopKeyboard: return AuraEffect.laptopPerKeyEffects
         case .auraMouseOmni: return [.staticColor, .breathing, .spectrumCycle, .reactive]
         case .auraHeadsetDeltaS: return [.staticColor, .breathing, .strobing, .spectrumCycle, .rainbowWave]
@@ -67,7 +69,7 @@ enum ROGLightingSupport {
     var supportsAnimationSpeed: Bool {
         switch self {
         case .auraMouseOmni, .auraHeadsetDeltaS: return false
-        case .auraLaptopKeyboard, .auraKeyboard, .auraKeyboardChunked: return true
+        case .auraLaptopKeyboard, .auraKeyboard, .auraKeyboardChunked, .auraKeyboardStandard: return true
         default: return false
         }
     }
@@ -103,7 +105,7 @@ struct ROGDevice: Identifiable {
     /// The HID interface to use for this device's lighting protocol.
     var lightingInterface: IOHIDDevice? {
         switch lightingSupport {
-        case .auraKeyboard, .auraKeyboardChunked:
+        case .auraKeyboard, .auraKeyboardChunked, .auraKeyboardStandard:
             return interfaces.first(where: { $0.usagePage == 0xFF00 && $0.usage == 1 })?.device
         case .auraLaptopKeyboard:
             return interfaces.first(where: { $0.usagePage == 0xFF89 })?.device ?? interfaces.first?.device
@@ -154,13 +156,14 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
     case ripple
     case comet
     case flash
+    case quicksand
 
     var id: String { rawValue }
 
     /// Effects offered by the two USB Aura keyboards (the original 8).
     static let keyboardEffects: [AuraEffect] = [
-        .staticColor, .breathing, .spectrumCycle, .reactive,
-        .rainbowWave, .starryNight, .current, .rainDrop,
+        .staticColor, .breathing, .spectrumCycle, .reactive, .rainbowWave,
+        .ripple, .starryNight, .quicksand, .current, .rainDrop,
     ]
 
     /// G614JV firmware probe (0x5D feature report byte 9) reports 0x03 = per-key.
@@ -187,6 +190,7 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
         case .ripple: return "涟漪"
         case .comet: return "彗星"
         case .flash: return "跳跃闪烁"
+        case .quicksand: return "流沙"
         }
     }
 
@@ -206,6 +210,7 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
         case .ripple: return "RIPPLE"
         case .comet: return "COMET"
         case .flash: return "FLASH"
+        case .quicksand: return "QUICKSAND"
         }
     }
 
@@ -225,6 +230,7 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
         case .ripple: return "water.waves"
         case .comet: return "moon.stars.fill"
         case .flash: return "bolt.fill"
+        case .quicksand: return "square.stack.fill"
         }
     }
 
@@ -244,12 +250,13 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
         case .ripple: return "涟漪扩散灯光（内建 per-key 键盘）"
         case .comet: return "彗星拖尾效果（内建 per-key 键盘）"
         case .flash: return "跳跃闪烁（内建 per-key 键盘）"
+        case .quicksand: return "流沙动画效果（Aura 键盘）"
         }
     }
 
     /// Whether the effect reads the selected colour. Spectrum Cycle / Rainbow Wave use firmware colours.
     var usesColor: Bool {
-        self != .spectrumCycle && self != .rainbowWave
+        self != .spectrumCycle && self != .rainbowWave && self != .ripple && self != .quicksand
     }
 
     var hasSpeed: Bool { self != .staticColor }
@@ -257,7 +264,7 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
     /// Mode byte for the 0x51 0x2C effect command.
     var modeByte: UInt8 {
         switch self {
-        case .staticColor: return 0x0F   // Direct (not used: static is sent via 0xC0 0x81 reports)
+        case .staticColor: return 0     // Static firmware mode (FALCHION still uses direct reports)
         case .breathing: return 1
         case .spectrumCycle: return 2
         case .reactive: return 3
@@ -267,7 +274,9 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
         case .rainDrop: return 9
         case .pulse: return 10
         case .strobing: return 3
-        case .laser, .ripple, .comet, .flash: return 0x0F
+        case .ripple: return 5
+        case .quicksand: return 7
+        case .laser, .comet, .flash: return 0x0F
         }
     }
 
@@ -286,7 +295,7 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
         case .pulse: return 10
         case .comet: return 11
         case .flash: return 12
-        case .strobing, .current: return 0
+        case .strobing, .current, .quicksand: return 0
         }
     }
 
@@ -404,8 +413,10 @@ final class ROGPeripheralManager: ObservableObject {
     ]
 
     private static let knownPIDs: [Int: (kind: ROGDeviceKind, support: ROGLightingSupport, note: String?)] = [
-        0x193C: (.keyboard, .auraKeyboard, "Aura USB 键盘协议 · 静态颜色 + 7 种固件动态光效（参考 G-Helper / OpenRGB）"),
-        0x1B7E: (.keyboard, .auraKeyboardChunked, "Aura USB 键盘协议 · 静态色 + 7 种动态光效 · 波浪使用分块报文（参考 G-Helper）"),
+        0x193C: (.keyboard, .auraKeyboard, "Aura USB 键盘协议 · 静态颜色 + 9 种固件动态光效（参考 G-Helper / OpenRGB）"),
+        0x1B7E: (.keyboard, .auraKeyboardChunked, "Aura USB 键盘协议 · 静态色 + 9 种动态光效 · 波浪使用分块报文（参考 G-Helper）"),
+        0x19FC: (.keyboard, .auraKeyboardStandard, "ROG STRIX FLARE II ANIMATE · Standard Aura 0x51 0x2C 键盘协议 · 10 种灯效 · AniMe Matrix 未适配"),
+        0x1B84: (.headset, .none, "ROG PELTA 2.4GHz 接收器 · 系统音频输出 · 无可写灯光接口"),
         0x1943: (.headset, .auraHeadsetDeltaS, "ROG DELTA S · 双耳罩 Aura 灯效（G-Helper I2C-bridge 协议）"),
         0x1ACE: (.receiver, .lampArray, "ROG OMNI RECEIVER · 经 0x01 通道查询配对设备；鼠标灯效通过通道 3 控制。"),
         0x19B6: (.keyboard, .auraLaptopKeyboard, "内建 ROG N-KEY 键盘 · 固件回报 per-key · Aura USB 光效（asusd 0x5D 协议）· 需在「输入监控」中授权"),
@@ -809,6 +820,7 @@ final class ROGPeripheralManager: ObservableObject {
         switch device.lightingSupport {
         case .auraKeyboard: error = applyFalchion(handle: handle, setting: setting)
         case .auraKeyboardChunked: error = applyHFX(handle: handle, setting: setting)
+        case .auraKeyboardStandard: error = applyStandardKeyboard(handle: handle, setting: setting)
         case .auraLaptopKeyboard: error = applyLaptop(handle: handle, setting: setting)
         case .auraMouseOmni: error = applyMouse(handle: handle, setting: setting)
         case .auraHeadsetDeltaS: error = applyDeltaS(handle: handle, setting: setting)
@@ -817,6 +829,18 @@ final class ROGPeripheralManager: ObservableObject {
         if error == nil { updateSetting(setting, for: device.id) }
         NSLog("ArmouryCrate HID apply: %@ [%@] -> %@", device.name, setting.effect.rawValue, error ?? "OK")
         return error
+    }
+
+    // MARK: ROG STRIX FLARE II ANIMATE (standard Aura 0x51 0x2C effects)
+
+    private func applyStandardKeyboard(handle: IOHIDDevice, setting: LightingSetting) -> String? {
+        let report = Self.effectReport(setting: setting)
+        let writeResult = Self.sendReport(handle: handle, report: report)
+        if writeResult != kIOReturnSuccess {
+            return "写入光效数据失败：\(Self.describe(ioReturn: writeResult))"
+        }
+        usleep(25_000)
+        return nil
     }
 
     // MARK: FALCHION (direct per-LED static + single-packet firmware effects)
@@ -1196,11 +1220,30 @@ final class ROGPeripheralManager: ObservableObject {
         report[4] = 0x00
         report[5] = setting.effectSpeedByte
         report[6] = setting.effectBrightnessByte
-        report[7] = effect == .rainbowWave ? 1 : 0   // random colour for wave, single colour otherwise
+        report[7] = 0x00
         report[8] = 0x00
         report[9] = 0x02                              // per-LED keyboard marker
 
-        if effect.usesColor {
+        // OpenRGB's per-LED Aura packets: Wave and Ripple carry percentage-positioned
+        // colour stops (up to 7), Quicksand carries 6 colours. Other colour modes use
+        // one primary colour at 10..12.
+        if effect == .rainbowWave || effect == .ripple {
+            let stops = Self.auraColorStops
+            report[10] = UInt8(stops.count)
+            for (i, color) in stops.enumerated() {
+                report[11 + i * 4] = UInt8((100 * (i + 1)) / stops.count)
+                report[12 + i * 4] = color.0
+                report[13 + i * 4] = color.1
+                report[14 + i * 4] = color.2
+            }
+        } else if effect == .quicksand {
+            let stops = Array(Self.auraColorStops.prefix(6))
+            for (i, color) in stops.enumerated() {
+                report[10 + i * 3] = color.0
+                report[11 + i * 3] = color.1
+                report[12 + i * 3] = color.2
+            }
+        } else if effect.usesColor {
             let (red, green, blue) = setting.rawRGB
             report[10] = red
             report[11] = green
@@ -1208,6 +1251,12 @@ final class ROGPeripheralManager: ObservableObject {
         }
         return report
     }
+
+    /// Seven-position Aura colour stop used by Wave / Ripple / Quicksand.
+    private static let auraColorStops: [(UInt8, UInt8, UInt8)] = [
+        (255, 0, 0), (255, 128, 0), (255, 255, 0), (0, 255, 0),
+        (0, 255, 255), (0, 0, 255), (150, 0, 255),
+    ]
 
     private static func describe(ioReturn: IOReturn) -> String {
         String(format: "0x%08X", ioReturn)

@@ -31,13 +31,15 @@
 
 | 设备 | PID | 识别 | 灯光 | 电量 |
 | --- | --- | --- | --- | --- |
-| ROG FALCHION | `0x193C` | ✅ | ✅ 静态色 + 7 种光效 | ✅ `0x12 0x01` |
-| ROG FALCHION ACE HFX | `0x1B7E` | ✅ | ✅ 静态 + 7 种光效（波浪 3 包） | 无电池 |
+| ROG FALCHION | `0x193C` | ✅ | ✅ 静态色 + 9 种光效（共 10 种） | ✅ `0x12 0x01` |
+| ROG FALCHION ACE HFX | `0x1B7E` | ✅ | ✅ 静态 + 9 种光效（共 10 种；波浪 3 包） | 无电池 |
 | 内建 N-KEY 键盘 | `0x19B6` | ✅ | ✅ asusd `0x5D` · 固件回报 per-key，12 种灯效 | 无电池 |
 | ROG HARPE ACE AIM LAB（OMNI 无线） | `0x1A94` | ✅ | ✅ 滚轮灯效 | ✅（OMNI 路径已实现） |
 | ROG HARPE ACE AIM LAB（USB 线） | `0x1A92` | ✅ | ❌ 未适配 | ✅ |
 | ROG OMNI RECEIVER | `0x1ACE` | ✅ | —（接收器本身没灯） | — |
 | ROG DELTA S | `0x1943` | ✅ | ❌ **当前未生效（已知问题）** | 无电池 |
+| ROG STRIX FLARE II ANIMATE | `0x19FC` | ✅ | ✅ 标准 Aura `0x51 0x2C`，10 种灯效（AniMe Matrix 未适配） | 无电池 |
+| ROG PELTA (2.4GHz) | `0x1B84` | ✅ | —（无可写灯光接口） | —（详情页只保留音量） |
 | 其他 ROG 外设 | — | 可能识别出设备信息 | 未适配 | 未适配 |
 
 - **ROG DELTA S 尚未搞定**：app 里能发 G-Helper 的 I2C-bridge 报文并收到 ACK，`--effecttest` 返回 OK，但读回的灯光配置仍是 0，实际灯效不变。需要该固件版本的官方 AC USBPcap 抓包继续定位，详见 [`CHANGELOG.md`](CHANGELOG.md)。未适配前请别把它当作可用功能。

@@ -38,8 +38,8 @@ struct ROGView: View {
 
     /// Built-in keyboard first (the laptop card), then keyboards, mouse and headset.
     private var displayDevices: [ROGDevice] {
-        let builtIn = peripherals.devices.filter { $0.isBuiltIn }
-        let external = peripherals.devices.filter { !$0.isBuiltIn && $0.kind != .receiver }
+        let builtIn = peripherals.devices.filter { $0.isBuiltIn && $0.lightingSupport.isControllable }
+        let external = peripherals.devices.filter { !$0.isBuiltIn && $0.kind != .receiver && $0.lightingSupport.isControllable }
         let sorted = external.sorted {
             let a = Self.kindOrder($0.kind), b = Self.kindOrder($1.kind)
             if a != b { return a < b }
@@ -540,6 +540,7 @@ struct ROGView: View {
         case .ripple: return "water.waves"
         case .comet: return "moon.stars.fill"
         case .flash: return "bolt.fill"
+        case .quicksand: return "square.stack.fill"
         }
     }
 
@@ -764,6 +765,8 @@ private enum ROGDisplayName {
         case 0x1B7E: return "ROG 魔导士 ACE HFX"
         case 0x1A94, 0x1A92: return "ROG 龙鳞 Ace AimLab 合作版"
         case 0x1943: return "ROG DELTA S"
+        case 0x19FC: return "ROG STRIX FLARE II ANIMATE"
+        case 0x1B84: return "ROG PELTA (2.4GHz)"
         default: return device.name
         }
     }

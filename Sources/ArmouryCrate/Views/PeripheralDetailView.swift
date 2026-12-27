@@ -603,7 +603,7 @@ private struct KeyboardDetailContent: View {
             HStack(alignment: .top, spacing: 10) {
                 Button("重新读取音量") { loadAudio(force: true) }
                     .buttonStyle(GhostButtonStyle(accent: accent.primary))
-                Text("调整的是 macOS 当前默认输出设备的系统音量。如果默认输出不是 ROG DELTA S，请先在 系统设置 → 声音 中切换输出设备。")
+                Text("调整的是 macOS 当前默认输出设备的系统音量。如果默认输出不是 \(displayTitle)，请先在 系统设置 → 声音 中切换输出设备。")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -664,6 +664,8 @@ private struct KeyboardDetailContent: View {
         case 0x1B7E: return "ROG 魔导士 ACE HFX"
         case 0x1A94, 0x1A92: return "ROG 龙鳞 Ace AimLab 合作版"
         case 0x1943: return "ROG DELTA S"
+        case 0x19FC: return "ROG STRIX FLARE II ANIMATE"
+        case 0x1B84: return "ROG PELTA (2.4GHz)"
         default: return device.name
         }
     }
@@ -684,6 +686,7 @@ private struct KeyboardDetailContent: View {
         case .ripple: return "涟漪"
         case .comet: return "彗星"
         case .flash: return "跳跃闪烁"
+        case .quicksand: return "流沙"
         }
     }
 
@@ -703,6 +706,7 @@ private struct KeyboardDetailContent: View {
         case .ripple: return "water.waves"
         case .comet: return "moon.stars.fill"
         case .flash: return "bolt.fill"
+        case .quicksand: return "square.stack.fill"
         }
     }
 

@@ -116,7 +116,7 @@ struct DevicesView: View {
                             .interpolation(.high)
                             .aspectRatio(contentMode: .fit)
                     } else {
-                        Image(systemName: "antenna.radiowaves.left.and.right")
+                        Image(systemName: tileSymbol(device.kind))
                             .font(.system(size: 38, weight: .thin))
                             .foregroundStyle(Pal.textSecondary)
                     }
@@ -151,7 +151,17 @@ struct DevicesView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("点击进入 \(device.name) 的灯效设置")
+        .help("点击进入 \(device.name) 的设备详情")
+    }
+
+    private func tileSymbol(_ kind: ROGDeviceKind) -> String {
+        switch kind {
+        case .keyboard: return "keyboard"
+        case .mouse: return "computermouse"
+        case .headset: return "headphones"
+        case .receiver: return "antenna.radiowaves.left.and.right"
+        case .unknown: return "gamecontroller"
+        }
     }
 
     private func kindLabel(_ kind: ROGDeviceKind) -> String {
