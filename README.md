@@ -38,7 +38,7 @@
 | ROG HARPE ACE AIM LAB（USB 线） | `0x1A92` | ✅ | ❌ 未适配 | ✅ |
 | ROG OMNI RECEIVER | `0x1ACE` | ✅ | —（接收器本身没灯） | — |
 | ROG DELTA S | `0x1943` | ✅ | ❌ **当前未生效（已知问题）** | 无电池 |
-| ROG STRIX FLARE II ANIMATE | `0x19FC` | ✅ | ✅ 标准 Aura `0x51 0x2C`，10 种灯效（AniMe Matrix 未适配） | 无电池 |
+| ROG STRIX FLARE II ANIMATE | `0x19FC` | ✅ | ✅ 标准 Aura `0x51 0x2C`，10 种灯效；AniMe Matrix 312 LED 画板 / ROG / 波浪 / 亮度 | 无电池 |
 | ROG PELTA (2.4GHz) | `0x1B84` | ✅ | ✅ `0xCC` 协议：恒亮 / 呼吸 / 闪烁 / 彩色循环 + 亮度 | —（详情页有音量） |
 | 其他 ROG 外设 | — | 可能识别出设备信息 | 未适配 | 未适配 |
 

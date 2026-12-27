@@ -123,6 +123,13 @@ struct ROGDevice: Identifiable {
         }
     }
 
+    /// FLARE II ANIMATE has a dedicated 1024-byte vendor collection (usage page 0xFF02).
+    var animeMatrixInterface: IOHIDDevice? {
+        interfaces.first(where: {
+            $0.usagePage == 0xFF02 && $0.usage == 1 && $0.maxOutputReportSize >= 1024
+        })?.device
+    }
+
     var usagePages: [String] {
         var seen = Set<String>()
         var result: [String] = []
@@ -421,7 +428,7 @@ final class ROGPeripheralManager: ObservableObject {
     private static let knownPIDs: [Int: (kind: ROGDeviceKind, support: ROGLightingSupport, note: String?)] = [
         0x193C: (.keyboard, .auraKeyboard, "Aura USB 键盘协议 · 静态颜色 + 9 种固件动态光效（参考 G-Helper / OpenRGB）"),
         0x1B7E: (.keyboard, .auraKeyboardChunked, "Aura USB 键盘协议 · 静态色 + 9 种动态光效 · 波浪使用分块报文（参考 G-Helper）"),
-        0x19FC: (.keyboard, .auraKeyboardStandard, "ROG STRIX FLARE II ANIMATE · Standard Aura 0x51 0x2C 键盘协议 · 10 种灯效 · AniMe Matrix 未适配"),
+        0x19FC: (.keyboard, .auraKeyboardStandard, "ROG STRIX FLARE II ANIMATE · Standard Aura 0x51 0x2C 键盘协议 · 10 种灯效 · AniMe Matrix 312 LED（0xFF02）"),
         0x1B84: (.headset, .auraHeadsetPelta, "ROG PELTA 2.4GHz 接收器 · 0xCC 灯光协议（4 种灯效 + 亮度）· 系统音频输出"),
         0x1943: (.headset, .auraHeadsetDeltaS, "ROG DELTA S · 双耳罩 Aura 灯效（G-Helper I2C-bridge 协议）"),
         0x1ACE: (.receiver, .lampArray, "ROG OMNI RECEIVER · 经 0x01 通道查询配对设备；鼠标灯效通过通道 3 控制。"),
@@ -1341,6 +1348,27 @@ final class ROGPeripheralManager: ObservableObject {
         (255, 0, 0), (255, 128, 0), (255, 255, 0), (0, 255, 0),
         (0, 255, 255), (0, 0, 255), (150, 0, 255),
     ]
+
+    /// Safe AniMe Matrix frame write (interface 0xFF02, unnumbered 1024-byte report).
+    /// No report ID prefix; macOS takes reportID 0 and a 1024-byte payload.
+    func writeAniMeMatrixFrame(for device: ROGDevice, levels: [UInt8], brightness: Double) -> String? {
+        guard let handle = device.animeMatrixInterface else { return "没有找到 AniMe Matrix 接口" }
+        guard levels.count == AniMeMatrix.ledCount else { return "AniMe Matrix 帧长度不对" }
+        let frame = AniMeMatrix.frame(levels: levels, brightness: brightness)
+        let opened = IOHIDDeviceOpen(handle, IOOptionBits(kIOHIDOptionsTypeNone))
+        guard opened == kIOReturnSuccess else {
+            return "打开 AniMe Matrix 接口失败：\(Self.describe(ioReturn: opened))"
+        }
+        defer { IOHIDDeviceClose(handle, IOOptionBits(kIOHIDOptionsTypeNone)) }
+        let result = frame.withUnsafeBufferPointer { pointer in
+            IOHIDDeviceSetReport(handle, kIOHIDReportTypeOutput, 0, pointer.baseAddress!, CFIndex(frame.count))
+        }
+        guard result == kIOReturnSuccess else {
+            return "写入 AniMe Matrix 帧失败：\(Self.describe(ioReturn: result))"
+        }
+        usleep(12_000)
+        return nil
+    }
 
     private static func describe(ioReturn: IOReturn) -> String {
         String(format: "0x%08X", ioReturn)

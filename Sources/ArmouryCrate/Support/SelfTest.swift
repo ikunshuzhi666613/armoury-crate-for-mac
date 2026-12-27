@@ -81,6 +81,13 @@ enum SelfTest {
             if CommandLine.arguments.contains("--peltastate") {
                 print("peltastate: " + manager.peltaLightingStateSummary())
             }
+            if CommandLine.arguments.contains("--animatetest"),
+               let flare = manager.devices.first(where: { $0.productID == 0x19FC }) {
+                print("animatetest interface: \(flare.animeMatrixInterface != nil ? "0xFF02 1024-byte" : "MISSING")")
+                print("animatetest write: " + (manager.writeAniMeMatrixFrame(for: flare, levels: AniMeMatrix.rogPattern(), brightness: 0.7) ?? "OK"))
+                usleep(900_000)
+                print("animatetest clear: " + (manager.writeAniMeMatrixFrame(for: flare, levels: AniMeMatrix.blankPixels(), brightness: 1.0) ?? "OK"))
+            }
             if CommandLine.arguments.contains("--peltalighttest"),
                let pelta = manager.devices.first(where: { $0.productID == 0x1B84 }) {
                 let before = manager.peltaLightingStateSummary()
