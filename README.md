@@ -12,7 +12,7 @@
 - **首页**：官方 枪神 7 产品图；系统使用率（CPU / GPU / 风扇 / 内存）、操作模式；单行设备区（侧边栏收起后显示 4 个、图标更大）。  
 - **设备**：只列本机和当前识别到的 ROG 外设；支持 HID 热插拔即时刷新。点击笔记本进入「系统设置」，点击键盘进入该键盘的「灯光 / 电量」详情页。  
 - **Aura Sync**：每台设备的开关 / 灯效 / 颜色 / 亮度 / 速度**改完即生效**；「同步设备」勾选启用神光同步的设备，「Aura灯效」里只列出所有已启用设备共同支持的灯效，切灯效 / 颜色即时写入；彩虹例外：龙鳞 Ace 鼠标与 ROG PELTA 耳机没有彩虹模式，可用彩色循环兼容。其它设备不支持时彩虹会隐藏并提示原因。  
-- **AniMe Vision**：左侧栏的 AniMe Vision 已从占位变为真实页面，复用 FLARE II ANIMATE 的 312 LED 点阵编辑器（实际排布为 37 列 × 12 行，每行从 2×行号 列开始，逐行错开）；键盘详情里的「AniMe 矩阵」标签仍然保留。已内置 8 段 ASUS 官方动画：ROG Logo（Armoury Crate 自带 ROG 之眼）+ AniMe Vision 内容库 7 段 GIF（Halloween II / Love / Meta / Fighting Games 2022 / Play with me / Sagittarius / Electronic music）。默认打开「官方」模式会自动播放 ROG Logo。
+- **AniMe Vision**：左侧栏的 AniMe Vision 已从占位变为真实页面，复用 FLARE II ANIMATE 的 312 LED 点阵编辑器（实际排布为 37 列 × 12 行，每行从 2×行号 列开始，逐行错开）；键盘详情里的「AniMe 矩阵」标签仍然保留。已内置 9 段 ASUS 官方动画：2 段 ROG Logo（Armoury Crate 自带的常规 / Glitch 版 ROG 之眼）+ AniMe Vision 内容库 7 段 GIF（Halloween II / Love / Meta / Fighting Games 2022 / Play with me / Sagittarius / Electronic music）。默认打开「官方」模式会自动播放 ROG Logo。
 - **外围设备电量**：FALCHION 与 HARPE 可读剩余电量 / 充电状态（其余设备或型号无电池 / 未适配）。  
 - **设备显示名称可自定义**：设置 → 一般设置 → 更多设置 → 设备名称；CPU / GPU / 系统型号从系统信息读取。  
 - **浅色 / 深色 / 根据系统设置**：设置 → 一般设置 → 自定义主题，所有主要页面都有对应的浅色配色。  
@@ -39,7 +39,7 @@
 | ROG HARPE ACE AIM LAB（USB 线） | `0x1A92` | ✅ | ❌ 未适配 | ✅ |
 | ROG OMNI RECEIVER | `0x1ACE` | ✅ | —（接收器本身没灯） | — |
 | ROG DELTA S | `0x1943` | ✅ | ❌ **当前未生效（已知问题）** | 无电池 |
-| ROG STRIX FLARE II ANIMATE | `0x19FC` | ✅ | ✅ 标准 Aura `0x51 0x2C`，10 种灯效；AniMe Matrix 312 LED 画板 / 官方 8 段（含 ROG Logo）/ 波浪 / 亮度 | 无电池 |
+| ROG STRIX FLARE II ANIMATE | `0x19FC` | ✅ | ✅ 标准 Aura `0x51 0x2C`，10 种灯效；AniMe Matrix 312 LED 画板 / 官方 9 段（含 2 段 ROG Logo）/ 波浪 / 亮度 | 无电池 |
 | ROG PELTA (2.4GHz) | `0x1B84` | ✅ | ✅ `0xCC` 协议：恒亮 / 呼吸 / 闪烁 / 彩色循环 + 亮度 | —（详情页有音量） |
 | 其他 ROG 外设 | — | 可能识别出设备信息 | 未适配 | 未适配 |
 

@@ -137,7 +137,7 @@ struct AniMeMatrixEditor: View {
                         .foregroundStyle(Pal.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text("8 段 ASUS 官方动画（7 段内容库 GIF + ROG Logo）已逐帧转成 312 LED 数据；未实现本地 GIF 导入和板载存储。")
+                    Text("9 段 ASUS 官方动画（7 段内容库 GIF + 2 段 ROG Logo）已逐帧转成 312 LED 数据；未实现本地 GIF 导入和板载存储。")
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundStyle(Pal.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -294,9 +294,9 @@ struct AniMeMatrixEditor: View {
         _ = sendMatrixFrame(showFeedback: false)
         guard matrixPlaying else { return }
 
-        // Two source frames per timer tick keeps the source playback speed while
-        // staying comfortably inside the HID round-trip budget.
-        let step = 2
+        // Batch a few source frames per timer tick, targeting a comfortable HID
+        // round-trip cadence while preserving source playback speed.
+        let step = max(1, Int((animation.fps / 14.0).rounded()))
         let interval = Double(step) / animation.fps
         matrixTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in
             guard !officialFrames.isEmpty else { return }
@@ -316,7 +316,7 @@ struct AniMeMatrixEditor: View {
                     .font(.system(size: 9.5, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 185), spacing: 10)], spacing: 10) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 10)], spacing: 10) {
                 ForEach(AniMeMatrix.officialAnimations) { animation in
                     Button {
                         startOfficialPlayback(animation)
@@ -327,7 +327,8 @@ struct AniMeMatrixEditor: View {
                                 Text(animation.title)
                                     .font(.system(size: 11, weight: .semibold))
                                     .foregroundStyle(Pal.textPrimary)
-                                    .lineLimit(1)
+                                    .lineLimit(2)
+                                    .minimumScaleFactor(0.82)
                                 Text(animation.id == officialAnimationID && matrixMode == .official && matrixPlaying ? "正在播放" : "点击播放")
                                     .font(.system(size: 9, weight: .medium, design: .monospaced))
                                     .foregroundStyle(accent.primary.opacity(0.95))
