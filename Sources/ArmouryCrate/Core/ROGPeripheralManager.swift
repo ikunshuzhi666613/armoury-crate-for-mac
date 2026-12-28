@@ -379,10 +379,11 @@ struct LightingSetting: Codable, Equatable {
     /// The N-KEY 0x5D keyboard's three levels are 30 / 20 / 10 tick thresholds.
     /// Sending the same 30 / 20 / 10 to 0x51 keyboards made the laptop one tier
     /// slower; the original 255 / 30 / 10 made it faster. 38 / 25 / 13 left the
-    /// laptop slightly faster, 36 / 24 / 12 left it slightly slower; the integer
-    /// midpoint scale is 37 / 25 / 12. We expose 1 = 慢, 2 = 标准, 3 = 快.
+    /// laptop faster at 25 and slightly slower at 24. Since the field is integer,
+    /// there is no 24.5; keep slow/fast at 37/12 and use 24 for 标准 as the
+    /// slower-side compromise. We expose 1 = 慢, 2 = 标准, 3 = 快.
     var effectSpeedByte: UInt8 {
-        let table: [UInt8] = [0, 37, 25, 12]
+        let table: [UInt8] = [0, 37, 24, 12]
         return table[min(3, max(1, speed))]
     }
 }
