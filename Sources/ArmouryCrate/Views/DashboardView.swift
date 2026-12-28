@@ -241,7 +241,7 @@ struct DashboardView: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Pal.textPrimary)
                     Spacer()
-                    Button(L("编辑手动模式")) { app.navigate(to: .fans) }
+                    Button(L("编辑自定义模式")) { app.navigate(to: .fans) }
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Pal.textSecondary)
                         .buttonStyle(.plain)
@@ -282,12 +282,13 @@ struct DashboardView: View {
     }
 
     private var fanRows2: [OfficialStat] {
-        [
-            OfficialStat(label: L("CPU 风扇"), value: snapshot.sensors.fanSpeeds.first.map { "\(Int($0)) RPM" } ?? "—"),
-            OfficialStat(label: L("GPU 风扇"), value: "—"),
-            OfficialStat(label: L("系统风扇"), value: "—"),
+        let speeds = snapshot.sensors.fanSpeeds
+        return [
+            OfficialStat(label: L("CPU 风扇"), value: speeds.first.map { "\(Int($0)) RPM" } ?? "—"),
+            OfficialStat(label: L("GPU 风扇"), value: speeds.count > 1 ? "\(Int(speeds[1])) RPM" : "—"),
+            OfficialStat(label: L("系统风扇"), value: speeds.count > 2 ? "\(Int(speeds[2])) RPM" : "—"),
             OfficialStat(label: L("风扇音量"), value: "—"),
-            OfficialStat(label: "SMC FNum", value: snapshot.sensors.fanCount == 0 ? L("0（未暴露）") : "OK"),
+            OfficialStat(label: "ACPI / SMC", value: snapshot.sensors.fanCount == 3 ? "ACPI ×3" : (snapshot.sensors.fanCount == 0 ? L("0（未暴露）") : "OK")),
         ]
     }
 
@@ -384,13 +385,11 @@ struct DashboardView: View {
         let mode: PerformanceMode?
     }
 
-    private let fanModeOptions: [FanModeOption] = [
-        .init(id: "windows", label: "Windows", symbol: "window.horizontal", mode: nil),
-        .init(id: "silent", label: L("安静"), symbol: "wind", mode: .silent),
-        .init(id: "performance", label: L("性能"), symbol: "speedometer", mode: .balanced),
-        .init(id: "turbo", label: L("增强"), symbol: "wind.circle", mode: .turbo),
-        .init(id: "manual", label: L("手动"), symbol: "wrench.adjustable", mode: nil),
-    ]
+    private var fanModeOptions: [FanModeOption] {
+        PerformanceMode.allCases.map {
+            FanModeOption(id: $0.rawValue, label: $0.title, symbol: $0.symbol, mode: $0)
+        }
+    }
 
     private var fanModeStrip: some View {
         HStack(spacing: 6) {
@@ -416,7 +415,7 @@ struct DashboardView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(option.mode == nil ? L("\(option.label) — 尚未实现（此 Mac 没有可写风扇）") : L("切换 \(option.label) 模式"))
+                .help(L("切换 \(option.label) 模式"))
             }
         }
     }

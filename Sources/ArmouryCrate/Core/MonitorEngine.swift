@@ -53,6 +53,8 @@ final class MonitorEngine: ObservableObject {
     private var pointId = 0
     private let maxHistory = 180
     private var gpuNameLoaded = false
+    private var lastACPIFanSample = Date.distantPast
+    private var cachedACPIFanReading: ACPIFanReading?
 
     var interval: TimeInterval = 1.0
     @Published var isPaused: Bool = false {
@@ -109,7 +111,19 @@ final class MonitorEngine: ObservableObject {
         let memorySample = memorySampler.sample()
         let diskSample = diskSampler.sample()
         let networkSample = networkSampler.sample()
-        let sensorSample = smc.read()
+        var sensorSample = smc.read()
+        if FanHardware.isInstalled {
+            if now.timeIntervalSince(lastACPIFanSample) >= 2 {
+                lastACPIFanSample = now
+                if let reading = FanHardware.readStatus() {
+                    cachedACPIFanReading = reading
+                }
+            }
+            if let reading = cachedACPIFanReading {
+                sensorSample.fanSpeeds = reading.speeds
+                sensorSample.fanCount = 3
+            }
+        }
 
         var load = [Double](repeating: 0, count: 3)
         if getloadavg(&load, 3) < 0 { load = [0, 0, 0] }

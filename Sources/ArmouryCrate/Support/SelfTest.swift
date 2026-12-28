@@ -12,6 +12,11 @@ enum SelfTest {
         print("smc: available=\(smc.isAvailable) keys=\(smc.totalKeyCount) fans=\(smc.fanCount) canControl=\(smc.canControlFans)")
         let sensors = smc.read()
         print("sensors: cpuTemp=\(Fmt.temperature(sensors.cpuTemperature)) hottest=\(Fmt.temperature(sensors.hottest)) cores=\(sensors.coreTemperatures.count) fans=\(sensors.fanSpeeds)")
+        if let fan = FanHardware.readStatus() {
+            print("acpiFans: cpu=\(Int(fan.cpu)) gpu=\(Int(fan.gpu)) mid=\(Int(fan.mid)) helper=\(FanHardware.helperPath)")
+        } else {
+            print("acpiFans: unavailable")
+        }
         print("sensorKeys: \(sensors.temperatureKeys.map { "\($0.0)=\(String(format: "%.0f", $0.1))" }.joined(separator: " "))")
 
         let cpu = CPUSampler()

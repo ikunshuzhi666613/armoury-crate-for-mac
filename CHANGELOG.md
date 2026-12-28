@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- 用 **Mac 模式**替换首页的 Windows 占位卡：使用 macOS 默认电源管理，并把风扇交还固件自动控制；新增「自定义」模式卡片。静音模式把 CPU、GPU、南桥三把风扇固定为 **0%**，增强模式固定为 **40%**，性能模式使用固件自动风扇；自定义模式沿用 Fan Xpert 页的自定义转速。
+- 接入 G614JV ACPI 三风扇：DSDT/WMNB 识别 CFAN（CPU）、GFAN（GPU）、SFAN（南桥），通过 setuid root 的 `armouryfan` 助手读取 0xFE700600 的实时 RPM、写 WMNB 风扇曲线；Fan Xpert 显示三路转速与 0–100% 目标占空比。安装脚本：`scripts/install_fan_helper.sh`。原生 AppleSMC 仍然 `FNum=0`，旧的 SMC 风控仅作其他机型回退。
+
 ## 0.1.3 — 2026-12-28
 
 - 新增五语言界面：设置 → 一般设置 → 界面语言，可即时切换简体中文、English、한국어、日本語、Русский，并记住选择。所有内嵌 UI 文案（含带变量的动态字符串）走运行时本地化，切换无需重启。

@@ -183,6 +183,15 @@ final class AppState: ObservableObject {
         processes = ProcessStore()
         peripherals = ROGPeripheralManager()
         fans = FanController(smc: monitor.smc)
+        performance.fanModeHandler = { [fans] mode in
+            switch mode {
+            case .mac: fans.restoreAuto()
+            case .silent: fans.applyPreset(0)
+            case .balanced: fans.restoreAuto()
+            case .turbo: fans.applyPreset(40)
+            case .manual: fans.applyManual()
+            }
+        }
 
         monitor.setInterval(refreshInterval)
 

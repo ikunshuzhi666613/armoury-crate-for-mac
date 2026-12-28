@@ -187,7 +187,7 @@ struct SystemSettingsView: View {
                 MessageBanner(message: StatusMessage(text: error, isError: true))
             }
 
-            Text(L("CPU 核心数为只读硬件信息。macOS 不允许运行时关闭核心；风扇曲线、GPU 功耗墙、独显直连和电池充电上限需要 ASUS 固件/驱动，因此这里不提供这些设置。"))
+            Text(L("CPU 核心数为只读硬件信息。macOS 不允许运行时关闭核心；GPU 功耗墙、独显直连和电池充电上限需要 ASUS 固件/驱动，因此这里不提供这些设置。风扇曲线请到「风扇控制」页。"))
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(Pal.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)

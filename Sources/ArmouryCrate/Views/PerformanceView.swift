@@ -57,17 +57,21 @@ struct PerformanceView: View {
 
     private func tint(for mode: PerformanceMode, accent: AccentTheme) -> Color {
         switch mode {
+        case .mac: return accent.primary
         case .silent: return Pal.info
-        case .balanced: return accent.primary
+        case .balanced: return accent.secondary
         case .turbo: return Pal.warning
+        case .manual: return Pal.success
         }
     }
 
     private func index(for mode: PerformanceMode) -> String {
         switch mode {
+        case .mac: return "00"
         case .silent: return "01"
         case .balanced: return "02"
         case .turbo: return "03"
+        case .manual: return "04"
         }
     }
 
@@ -96,6 +100,8 @@ struct PerformanceView: View {
                     Text(mode.title)
                         .font(.system(size: 21, weight: .heavy))
                         .foregroundStyle(Pal.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.62)
                     Text(mode.englishName)
                         .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                         .tracking(1.8)
@@ -181,7 +187,7 @@ struct PerformanceView: View {
 
             Toggle(isOn: $performance.keepAwakeInTurbo) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L("极速模式下阻止空闲睡眠"))
+                    Text(L("增强模式下阻止空闲睡眠"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Pal.textPrimary)
                     Text(L("caffeinate -i -w <本应用 PID>"))
@@ -208,12 +214,16 @@ struct PerformanceView: View {
         VStack(alignment: .leading, spacing: 10) {
             CardTitle(text: L("在 Mac 上如何实现"), trailing: "MAPPING")
 
-            mappingRow(number: "01", title: L("静音"), command: "pmset -a lowpowermode 1",
-                       detail: L("系统低电量模式，降低 CPU 频率上限与后台活动"), tint: Pal.info)
-            mappingRow(number: "02", title: L("平衡"), command: "pmset -a lowpowermode 0",
-                       detail: L("交由 macOS 调度器动态管理"), tint: accent.primary)
-            mappingRow(number: "03", title: L("极速"), command: "lowpowermode 0 + caffeinate -i",
-                       detail: L("解除低电量限制，并按需阻止空闲系统睡眠"), tint: Pal.warning)
+            mappingRow(number: "00", title: PerformanceMode.mac.title, command: "lowpowermode 0 · fan auto",
+                       detail: PerformanceMode.mac.detail, tint: accent.primary)
+            mappingRow(number: "01", title: PerformanceMode.silent.title, command: "lowpowermode 1 · fan 0%",
+                       detail: PerformanceMode.silent.detail, tint: Pal.info)
+            mappingRow(number: "02", title: PerformanceMode.balanced.title, command: "lowpowermode 0 · fan auto",
+                       detail: PerformanceMode.balanced.detail, tint: accent.secondary)
+            mappingRow(number: "03", title: PerformanceMode.turbo.title, command: "lowpowermode 0 · fan 40% · caffeinate",
+                       detail: PerformanceMode.turbo.detail, tint: Pal.warning)
+            mappingRow(number: "04", title: PerformanceMode.manual.title, command: "Fan Xpert · custom",
+                       detail: PerformanceMode.manual.detail, tint: Pal.success)
 
             HStack(spacing: 6) {
                 Image(systemName: "lock.fill")
@@ -267,7 +277,7 @@ struct PerformanceView: View {
                 Text(L("关于性能调校的边界"))
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(Pal.textPrimary)
-                Text(L("macOS 不允许用户态锁定 CPU 频率或修改 GPU 功耗墙。这里的模式是系统层可安全实现的等效方案：低电量策略 + 防睡眠。ASUS 专属的风扇曲线、Aura 灯效同步等需要对应驱动，可分别到「风扇控制」与「ROG 外设」页查看本机实际能力。"))
+                Text(L("macOS 不允许用户态锁定 CPU 频率或修改 GPU 功耗墙。这里的模式组合使用低电量策略、防睡眠与 ACPI WMNB 三风扇控制；Aura 灯效同步等能力可到「ROG 外设」页查看本机实际能力。"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Pal.textSecondary)
                     .lineSpacing(3)

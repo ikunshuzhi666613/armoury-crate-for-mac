@@ -2,60 +2,75 @@ import Foundation
 import Combine
 
 enum PerformanceMode: String, CaseIterable, Identifiable {
+    case mac
     case silent
     case balanced
     case turbo
+    case manual
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .mac: return "Mac"
         case .silent: return L("静音")
-        case .balanced: return L("平衡")
-        case .turbo: return L("极速")
+        case .balanced: return L("性能")
+        case .turbo: return L("增强")
+        case .manual: return L("自定义")
         }
     }
 
     var englishName: String {
         switch self {
+        case .mac: return "MAC"
         case .silent: return "SILENT"
-        case .balanced: return "BALANCED"
-        case .turbo: return "TURBO"
+        case .balanced: return "PERFORMANCE"
+        case .turbo: return "ENHANCED"
+        case .manual: return "CUSTOM"
         }
     }
 
     var symbol: String {
         switch self {
+        case .mac: return "apple.logo"
         case .silent: return "leaf.fill"
         case .balanced: return "dial.medium.fill"
         case .turbo: return "bolt.fill"
+        case .manual: return "wrench.adjustable"
         }
     }
 
     var tagline: String {
         switch self {
+        case .mac: return L("macOS 默认调度")
         case .silent: return L("低功耗 · 更安静")
         case .balanced: return L("日常使用 · 自动调度")
         case .turbo: return L("释放性能 · 保持唤醒")
+        case .manual: return L("用户设定 · 自定义控制")
         }
     }
 
     var detail: String {
         switch self {
+        case .mac:
+            return L("使用 macOS 默认电源管理，风扇由固件自动控制。")
         case .silent:
-            return L("开启 macOS 低电量模式，降低 CPU 频率上限与后台活动，适合离电办公。")
+            return L("风扇固定 0% · 开启 macOS 低电量模式，降低 CPU 频率上限与后台活动。")
         case .balanced:
-            return L("关闭低电量模式，由 macOS 的调度器在性能与续航之间自动平衡。")
+            return L("风扇自动控制 · 关闭低电量模式，由 macOS 的调度器在性能与续航之间自动平衡。")
         case .turbo:
-            return L("关闭低电量模式，并可阻止空闲睡眠，让持续负载任务保持高性能状态。")
+            return L("风扇固定 40% · 关闭低电量模式，并可阻止空闲睡眠，让持续负载任务保持高性能状态。")
+        case .manual:
+            return L("风扇使用 Fan Xpert 中的自定义转速，不修改电源策略。")
         }
     }
 
     /// The exact command we run when this mode needs an administrator.
     var pmsetCommand: String? {
         switch self {
+        case .mac, .balanced, .turbo: return "pmset -a lowpowermode 0"
         case .silent: return "pmset -a lowpowermode 1"
-        case .balanced, .turbo: return "pmset -a lowpowermode 0"
+        case .manual: return nil
         }
     }
 }
@@ -117,7 +132,7 @@ final class PerformanceController: ObservableObject {
     private func loadInitialState() {
         let settings = Self.readPowerSettings()
         apply(settings: settings)
-        appliedMode = lowPowerAny ? .silent : .balanced
+        appliedMode = lowPowerAny ? .silent : .mac
     }
 
     private func apply(settings: PowerSettings) {
@@ -151,8 +166,10 @@ final class PerformanceController: ObservableObject {
         switch mode {
         case .silent:
             return !lowPowerAll
-        case .balanced, .turbo:
+        case .mac, .balanced, .turbo:
             return lowPowerAny
+        case .manual:
+            return false
         }
     }
 
@@ -203,7 +220,8 @@ final class PerformanceController: ObservableObject {
                 let ok: Bool
                 switch mode {
                 case .silent: ok = self.lowPowerAll
-                case .balanced, .turbo: ok = !self.lowPowerAny
+                case .mac, .balanced, .turbo: ok = !self.lowPowerAny
+                case .manual: ok = true
                 }
                 if !ok {
                     self.message = StatusMessage(text: L("pmset 已返回成功，但系统低电量状态没有变化，请检查电源设置。"), isError: true)
@@ -213,6 +231,9 @@ final class PerformanceController: ObservableObject {
     }
 
     private var requestedMode: PerformanceMode?
+
+    /// AppState wires this to the fan controller after successful mode apply.
+    var fanModeHandler: ((PerformanceMode) -> Void)?
 
     /// Apply the parts of the mode that do not need administrator rights.
     private func applyLocally(_ mode: PerformanceMode) {
@@ -224,6 +245,7 @@ final class PerformanceController: ObservableObject {
         }
         appliedMode = mode
         defaults.set(mode.rawValue, forKey: "lastPerformanceMode")
+        fanModeHandler?(mode)
     }
 
     // MARK: - Caffeinate

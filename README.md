@@ -3,7 +3,7 @@
 一个非官方、ROG 风格的原生 macOS 系统控制中心，用 Swift + SwiftUI 写成。  
 在 **ROG 枪神 7（G614 / i9-13980HX / RTX 4060 Laptop / 16 GB / macOS 26.7.4 黑苹果）** 上开发和实测。
 
-> 非 ASUS 官方软件。不安装 kext，不修改系统文件，不联网。这是 **0.1.3 实验版本**，不是通用的 Armoury Crate 替代品。
+> 非 ASUS 官方软件。不安装 kext，不联网；风扇控制需要一个本地 setuid root 的 ACPI 助手（`armouryfan`，不联网、无后台服务）。这是 **0.1.3 实验版本**，不是通用的 Armoury Crate 替代品。
 
 ![首页](docs/screenshots/dashboard.png)
 
@@ -20,7 +20,8 @@
 - **自定义背景**：自定义主题里的第六个主题选项（和内置主题并排）；选中后可选择背景图片，并用颜色选择器任意自定义主题色（不限于内置主题）。背景图片支持 PNG / JPEG / HEIC / TIFF，会复制到 Application Support，并在所有页面主内容区作为背景显示；可随时移除背景，恢复默认设置也会一并清除。  
 - **反馈**：设置 → 反馈，填写问题描述和可选联系方式后点击「发送反馈」，会打开已填好收件人 `lanyuan.qaq@gmail.com` 的邮件草稿，正文附带 ASUS HID 设备接口信息（VID:PID、usage page、灯效能力、输入监控权限、macOS / CPU / GPU 环境）和下方设备信息。发送前可预览/修改，不会自动发送；报告不包含序列号。  
 - **系统监控、游戏库、进程管理、设置**：沿用之前的页面与功能。  
-- **性能模式**：静音 / 平衡 / 极速（`pmset lowpowermode` + `caffeinate`）。  
+- **性能模式**：Mac / 静音 / 性能 / 增强 / 自定义。Mac 使用 macOS 默认电源配置并恢复固件自动风扇；静音固定 0%，性能使用固件自动风扇，增强固定 40%；自定义使用 Fan Xpert 页的自定义转速，不修改电源策略。
+- **ACPI 三风扇**：识别 G614JV 的 CPU（CFAN）、GPU（GFAN）、南桥（SFAN）三把风扇，Fan Xpert 显示三路实时 RPM 与 0–100% 目标占空比。底层经 setuid root 的 `armouryfan` 助手读取 ACPI EC 转速并经 WMNB 写风扇曲线。首次使用需执行 `scripts/install_fan_helper.sh`。
 - **耳机详情（设备 → 点 ROG DELTA S）**：灯光页用实际支持的 5 种灯效和颜色开关；音量页可直接调 macOS 默认输出设备音量与静音。7.1 环绕、麦克风降噪等 macOS 无法设置，已移除。  
 - **鼠标详情（设备 → 点 ROG 龙鳞 Ace AimLab 合作版）**：灯光支持 4 种实际灯效、亮度、颜色、开关和重置；可通过 OMNI / USB 读取电量与充电状态。DPI、轮询率、直线修正、定位角度等 macOS 无法设置，已移除。  
 - **键盘详情（设备 → 点 FALCHION / FALCHION NX）**：灯光可以调 8 种实际支持的灯效、颜色、亮度、速度、开关和重置；FALCHION / FALCHION NX 还有电量页，显示剩余电量、充电状态和电池信息（Windows 的低电量警示/休眠/省电模式无法写入，已省略）。按键、触控条、固件更新等 macOS 不可用项已移除。  
@@ -49,11 +50,11 @@
 - **ROG DELTA S 尚未搞定**：app 里能发 G-Helper 的 I2C-bridge 报文并收到 ACK，`--effecttest` 返回 OK，但读回的灯光配置仍是 0，实际灯效不变。需要该固件版本的官方 AC USBPcap 抓包继续定位，详见 [`CHANGELOG.md`](CHANGELOG.md)。未适配前请别把它当作可用功能。
 - **内建 N-KEY 键盘**需要 macOS「输入监控」权限：系统设置 → 隐私与安全性 → 输入监控 → 打开 Armoury Crate，然后重开应用。应用启动时会自动请求；ROG 外设页也有「申请权限」按钮。**其他设备写灯光同样需要这项权限**（IOHIDDeviceOpen 受保护）。
 - 只做了内建键盘背光；A 面 logo、AniMe 矩阵、灯条等额外灯区没有适配；枪神 8 没有 AniMe，不用管这一项。
-- 不是通用版：SMC 温度键 / 风扇写键、灯控协议按枪神 7 测试；换机型需重新适配。
+- 不是通用版：SMC 温度键、ACPI 风扇寄存器与灯控协议按枪神 7（G614JV）测试；换机型需重新适配。
 
 ## 本机限制
 
-- **风扇控制不可用**：这台机器的 VirtualSMC 没有暴露 `F0Ac` / `F0Tg` / `F0Md`（`FNum = 0`）。代码保留并显示诊断，不盲写 EC。
+- **原生 SMC 仍报 FNum=0**：风扇通过 `armouryfan` 助手直接访问 G614JV 的 ACPI EC / WMNB 信箱（CPU 0x00110013、GPU 0x00110014、南桥 0x00110031），不依赖 F0Ac / F0Tg。固定 0% 会让三把风扇停转，高负载下温度会快速上升，请谨慎使用。
 - GPU 频率 / 电压 / 显存频率等字段本机取不到，界面显示 `—`（CPU 频率来自 `hw.cpufrequency`）。
 - 还有不少真数据取自 SMC：CPU 封装 / 核心温度、电池健康度、循环次数等。
 - 更多细节和验证状态见 [CHANGELOG.md](CHANGELOG.md)。
@@ -80,6 +81,14 @@ UNIVERSAL=1 ./scripts/build_app.sh     # Universal（x86_64 + arm64）
 
 构建产物：`dist/Armoury Crate.app`、`dist/ArmouryCrate-macOS-0.1.3-universal.zip` 和 `dist/ArmouryCrate-macOS-0.1.3-universal.dmg`。  
 `scripts/build_app.sh` 会读取 `Resources/Info.plist` 的版本号并打好 zip；`dist/` 和 `.build/` 已加入 `.gitignore`。
+
+### 风扇 ACPI 助手（G614JV）
+
+```bash
+./scripts/install_fan_helper.sh   # 需要一次管理员密码；不装 kext，不需要重启
+```
+
+安装 `setuid root` 的小助手 `/usr/local/libexec/armouryfan`，并首次运行时在 `/usr/local/libexec/armouryfan-baseline` 记录这台机器的原厂三风扇曲线与模式字节。App 只通过该助手执行 `status` / `set 0-100` / `auto` 三个动作，不开放任意内存写。没有安装时 Fan Xpert 会退回原 SMC 只读/诊断页。重新编译助手后重新执行安装脚本即可。
 
 ### 自测
 

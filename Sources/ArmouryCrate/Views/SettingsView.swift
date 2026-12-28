@@ -942,7 +942,7 @@ struct SettingsView: View {
             CardTitle(text: L("本机能力"), trailing: "CAPABILITIES")
 
             HStack(alignment: .center, spacing: 12) {
-                settingLabel(L("极速模式下保持唤醒"), L("使用 caffeinate -i 阻止空闲系统睡眠，显示与硬盘仍按系统计划作息。"))
+                settingLabel(L("增强模式下保持唤醒"), L("使用 caffeinate -i 阻止空闲系统睡眠，显示与硬盘仍按系统计划作息。"))
                 Spacer()
                 Toggle("", isOn: $performance.keepAwakeInTurbo)
                     .labelsHidden()
@@ -958,7 +958,7 @@ struct SettingsView: View {
                                monitor.snapshot.gpu?.name ?? monitor.gpuName,
                                ok: monitor.snapshot.gpu?.utilization != nil)
                 capabilityTile(L("风扇转速"), fans.canControlFans ? L("可控制") : L("不可用"),
-                               fans.canControlFans ? L("SMC 键已就绪") : L("FNum = 0 · F0Tg 缺失"), ok: fans.canControlFans)
+                               fans.canControlFans ? (fans.usesACPIFans ? L("ACPI 三风扇 · WMNB") : L("SMC 键已就绪")) : L("FNum = 0 · F0Tg 缺失"), ok: fans.canControlFans)
                 capabilityTile(L("ROG 灯光"), L("\(controllableROG) 台可控"),
                                L("识别 \(peripherals.devices.filter { !$0.isBuiltIn }.count) 台外设"), ok: controllableROG > 0)
                 capabilityTile(L("性能模式"), "pmset + caffeinate", L("如需修改将请求管理员授权"), ok: true)
@@ -1022,7 +1022,7 @@ struct SettingsView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(Pal.warning)
                     .padding(.top, 1)
-                Text(L("功能边界：Aura Sync 同步、AniMe Matrix、风扇曲线、CPU 超频与 GPU 功耗墙依赖 ASUS Windows 驱动或专用内核扩展，macOS 用户态无法直接控制。本应用只提供本机可验证的真实功能，并对未适配的设备如实标注。Aura USB 协议参考 OpenRGB（GPL-2.0-or-later）。"))
+                Text(L("功能边界：Aura Sync 同步、AniMe Matrix、CPU 超频与 GPU 功耗墙依赖 ASUS Windows 驱动或专用内核扩展，macOS 用户态无法直接控制；G614JV 的三风扇曲线通过 ACPI WMNB 助手控制。Aura USB 协议参考 OpenRGB（GPL-2.0-or-later）。"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
                     .lineSpacing(2.5)

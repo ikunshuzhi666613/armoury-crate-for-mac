@@ -25,8 +25,13 @@ struct FansView: View {
                 }
 
                 HStack(alignment: .top, spacing: 10) {
-                    note("fanblades.fill", L("控制器路径"), L("SMC 风扇键 F0Md（模式）/ F0Tg（目标 RPM）/ F0Ac（实际 RPM）"), tint: Pal.textTertiary)
-                    note("lock.shield.fill", L("安全原则"), L("只写入已确认存在的标准 AppleSMC 风扇键；没有可写键时保持只读，不改动 EC。"), tint: Pal.success)
+                    if fans.usesACPIFans {
+                        note("fanblades.fill", L("控制器路径"), L("ASUS WMNB → ACPI EC：CFAN（CPU）/ GFAN（GPU）/ SFAN（南桥）"), tint: Pal.textTertiary)
+                        note("lock.shield.fill", L("安全原则"), L("经 root 助手写入 WMNB 风扇曲线与出厂模式字节；不改动其他 EC 寄存器。"), tint: Pal.success)
+                    } else {
+                        note("fanblades.fill", L("控制器路径"), L("SMC 风扇键 F0Md（模式）/ F0Tg（目标 RPM）/ F0Ac（实际 RPM）"), tint: Pal.textTertiary)
+                        note("lock.shield.fill", L("安全原则"), L("只写入已确认存在的标准 AppleSMC 风扇键；没有可写键时保持只读，不改动 EC。"), tint: Pal.success)
+                    }
                 }
             }
             .padding(.horizontal, 26)
@@ -41,7 +46,7 @@ struct FansView: View {
                 Text("Fan Xpert")
                     .font(.system(size: 26, weight: .heavy))
                     .foregroundStyle(Pal.textPrimary)
-                Text("THERMAL  //  APPLE SMC FAN CONTROL")
+                Text(fans.usesACPIFans ? "THERMAL  //  ASUS ACPI WMNB FAN CONTROL" : "THERMAL  //  APPLE SMC FAN CONTROL")
                     .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                     .tracking(1.3)
                     .foregroundStyle(Pal.textTertiary)
@@ -99,7 +104,7 @@ struct FansView: View {
 
     private func fanControlCard(accent: AccentTheme, snapshot: SystemSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            CardTitle(text: L("手动转速"), trailing: fans.mode == .manual ? "MANUAL" : "AUTO")
+            CardTitle(text: L("自定义转速"), trailing: fans.mode == .manual ? "CUSTOM" : "AUTO")
 
             HStack(spacing: 14) {
                 ForEach(Array(snapshot.sensors.fanSpeeds.enumerated()), id: \.offset) { index, rpm in
@@ -116,7 +121,7 @@ struct FansView: View {
                         }
                         .frame(width: 52, height: 52)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(L("风扇 \(index + 1)"))
+                            Text(fanName(index))
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(Pal.textSecondary)
                             Text("\(Int(rpm)) RPM")
@@ -130,17 +135,31 @@ struct FansView: View {
                 }
             }
 
-            HStack {
-                Text(L("目标转速"))
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Pal.textSecondary)
-                Spacer()
-                Text("\(Int(fans.targetRPM)) RPM")
-                    .font(.system(size: 14, weight: .heavy, design: .monospaced))
-                    .foregroundStyle(accent.primary)
+            if fans.usesACPIFans {
+                HStack {
+                    Text(L("目标占空比"))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Pal.textSecondary)
+                    Spacer()
+                    Text("\(Int(fans.targetPercent))%")
+                        .font(.system(size: 14, weight: .heavy, design: .monospaced))
+                        .foregroundStyle(accent.primary)
+                }
+                Slider(value: $fans.targetPercent, in: 0...100, step: 1)
+                    .tint(accent.primary)
+            } else {
+                HStack {
+                    Text(L("目标转速"))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Pal.textSecondary)
+                    Spacer()
+                    Text("\(Int(fans.targetRPM)) RPM")
+                        .font(.system(size: 14, weight: .heavy, design: .monospaced))
+                        .foregroundStyle(accent.primary)
+                }
+                Slider(value: $fans.targetRPM, in: 1200...6000, step: 100)
+                    .tint(accent.primary)
             }
-            Slider(value: $fans.targetRPM, in: 1200...6000, step: 100)
-                .tint(accent.primary)
 
             HStack(spacing: 10) {
                 Button(L("锁定转速")) { fans.applyManual() }
@@ -148,13 +167,21 @@ struct FansView: View {
                 Button(L("恢复自动控制")) { fans.restoreAuto() }
                     .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
                 Spacer()
-                Text(fans.mode == .manual ? L("散热器当前由本应用手动控制") : L("散热器当前由固件自动控制"))
+                Text(fans.mode == .manual ? L("散热器当前由自定义转速控制") : L("散热器当前由固件自动控制"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
             }
         }
         .padding(17)
         .panel(radius: 15)
+    }
+
+    private func fanName(_ index: Int) -> String {
+        switch index {
+        case 0: return L("CPU 风扇")
+        case 1: return L("GPU 风扇")
+        default: return L("南桥风扇")
+        }
     }
 
     // MARK: - Unavailable
