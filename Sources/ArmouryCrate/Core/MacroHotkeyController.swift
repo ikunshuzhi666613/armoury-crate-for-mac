@@ -92,6 +92,7 @@ final class MacroHotkeyController: ObservableObject {
     var onCyclePerformance: (() -> Void)?
     var onOpenPage: ((AppPage) -> Void)?
 
+    private let agentMode: Bool
     private var manager: IOHIDManager?
     private var eventTap: CFMachPort?
     private var eventTapSource: CFRunLoopSource?
@@ -99,7 +100,8 @@ final class MacroHotkeyController: ObservableObject {
     private var suppressedUsage: Int32?
     private var suppressUntil: TimeInterval = 0
 
-    init() {
+    init(agentMode: Bool = false) {
+        self.agentMode = agentMode
         let raw = UserDefaults.standard.stringArray(forKey: Self.defaultsKey) ?? []
         var parsed = MacroHotkey.allCases.map { _ in MacroHotkeyAction.system }
         for i in 0..<min(parsed.count, raw.count) {
@@ -214,6 +216,14 @@ final class MacroHotkeyController: ObservableObject {
         default: key = nil
         }
         guard let key else { return }
+        if agentMode {
+            // The login agent exists only to launch Armoury Crate when it is not
+            // open. It must not compete with the main app for the other bindings.
+            guard key == .m5 else { return }
+            let action = bindings[key.rawValue]
+            if action == .system || action == .openDashboard { onOpenPage?(.dashboard) }
+            return
+        }
         lastPressed = key
         let chosen = bindings[key.rawValue]
         if chosen == .system {

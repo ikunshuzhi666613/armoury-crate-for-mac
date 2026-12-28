@@ -22,7 +22,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldRestoreSecureApplicationState(_ app: NSApplication) -> Bool { false }
 }
 
-@main
 struct ArmouryCrateApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var app = AppState()
@@ -34,6 +33,9 @@ struct ArmouryCrateApp: App {
         if CommandLine.arguments.contains("--selftest") {
             SelfTest.run()
             exit(0)
+        }
+        if !CommandLine.arguments.contains("--hotkey-agent") {
+            HotkeyAgentManager.ensureInstalled()
         }
     }
 
