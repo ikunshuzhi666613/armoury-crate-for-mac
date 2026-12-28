@@ -12,6 +12,13 @@ enum FanHelperInstaller {
         bundledURL != nil
     }
 
+    /// True only when the helper on disk is byte-for-byte the bundled helper.
+    /// A newer app version can therefore prompt to refresh an older helper.
+    static var installedMatchesBundled: Bool {
+        guard let bundled = bundledURL?.path else { return false }
+        return FileManager.default.contentsEqual(atPath: bundled, andPath: FanHardware.helperPath)
+    }
+
     /// Returns nil on success, otherwise a localized error message.
     static func installBundledHelper() -> String? {
         guard let source = bundledURL?.path, FileManager.default.isExecutableFile(atPath: source) else {

@@ -89,7 +89,7 @@ UNIVERSAL=1 ./scripts/build_app.sh     # Universal（x86_64 + arm64）
 
 ![随包风扇助手安装](docs/screenshots/fanhelper-install.png)
 
-ACPI 风扇控制需要 setuid root 的助手；它已随 app 内置在 `Contents/Resources/armouryfan`。首次在 Fan Xpert 点击「安装随包风扇助手」并输入一次管理员密码即可，不需要从源码仓库安装。命令行方式仍保留：
+ACPI 风扇控制需要 setuid root 的助手；它已随 app 内置在 `Contents/Resources/armouryfan`。首次在 Fan Xpert 点击「安装随包风扇助手」并输入一次管理员密码即可，不需要从源码仓库安装；如果已安装的助手与随包版本不一致，页面会显示「更新随包风扇助手」。命令行方式仍保留：
 
 ```bash
 ./scripts/install_fan_helper.sh   # 需要一次管理员密码；不装 kext，不需要重启

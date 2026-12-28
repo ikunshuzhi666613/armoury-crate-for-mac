@@ -14,7 +14,7 @@ struct FansView: View {
                 header(accent: accent)
                 temperatureStrip(accent: accent, snapshot: snapshot)
 
-                if !fans.usesACPIFans && FanHelperInstaller.isAvailable {
+                if FanHelperInstaller.isAvailable && !FanHelperInstaller.installedMatchesBundled {
                     bundledHelperCard(accent: accent)
                 }
 
@@ -221,7 +221,7 @@ struct FansView: View {
             Button {
                 installBundledHelper()
             } label: {
-                Label(helperInstallInProgress ? L("正在安装…") : L("安装随包风扇助手"), systemImage: "lock.open.fill")
+                Label(helperInstallInProgress ? L("正在安装…") : (fans.usesACPIFans ? L("更新随包风扇助手") : L("安装随包风扇助手")), systemImage: "lock.open.fill")
             }
             .buttonStyle(PrimaryButtonStyle(tint: accent.primary))
             .disabled(helperInstallInProgress)
