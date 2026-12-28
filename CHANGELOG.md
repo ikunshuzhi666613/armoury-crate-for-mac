@@ -4,6 +4,7 @@
 
 - 用 **Mac 模式**替换首页的 Windows 占位卡：使用 macOS 默认电源管理，并把风扇交还固件自动控制；新增「自定义」模式卡片。静音模式把 CPU、GPU、南桥三把风扇固定为 **0%**，增强模式固定为 **40%**，性能模式使用固件自动风扇；自定义模式沿用 Fan Xpert 页的自定义转速。
 - 接入 G614JV ACPI 三风扇：DSDT/WMNB 识别 CFAN（CPU）、GFAN（GPU）、SFAN（南桥），通过 setuid root 的 `armouryfan` 助手读取 0xFE700600 的实时 RPM、写 WMNB 风扇曲线；Fan Xpert 显示三路转速与 0–100% 目标占空比。安装脚本：`scripts/install_fan_helper.sh`。原生 AppleSMC 仍然 `FNum=0`，旧的 SMC 风控仅作其他机型回退。
+- 笔记本「系统设置」新增「快捷键」页：M1～M5 可单独绑定动作（系统默认 / 无操作 / 音量减 / 音量加 / 切换系统静音 / 循环性能模式 / 打开各页面）。通过 N-KEY HID 识别 M1/M2 的 Consumer 音量码以及 M3～M5 的 ASUS 厂商 usage 0x7C / 0xAE / 0x38；M1/M2 改绑时用 CGEventTap 拦截原音量事件，需要授予「辅助功能」权限。
 
 ## 0.1.3 — 2026-12-28
 

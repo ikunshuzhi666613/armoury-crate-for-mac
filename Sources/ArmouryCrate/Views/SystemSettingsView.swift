@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Combine
 
 /// The laptop's "系统设置" page, opened by clicking the laptop in 设备.
 /// It follows the Windows Armoury Crate system-settings format, but only exposes
@@ -9,9 +10,10 @@ struct SystemSettingsView: View {
     @EnvironmentObject var monitor: MonitorEngine
     @EnvironmentObject var performance: PerformanceController
     @EnvironmentObject var peripherals: ROGPeripheralManager
+    @EnvironmentObject var hotkeys: MacroHotkeyController
     @AppStorage("deviceDisplayName") private var deviceDisplayName: String = AppState.defaultDeviceDisplayName
 
-    @State private var selectedTab: SystemTab = .system
+    @State private var selectedTab: SystemTab = CommandLine.arguments.contains("--shortcuts-tab") ? .shortcuts : .system
     @State private var showRenameAlert = false
     @State private var renameDraft = ""
     @State private var audioVolume: Double = 56
@@ -19,7 +21,7 @@ struct SystemSettingsView: View {
     @State private var audioLoaded = false
 
     private enum SystemTab: Int, CaseIterable {
-        case system, memory, gpu, lighting, audio
+        case system, memory, gpu, lighting, audio, shortcuts
 
         var title: String {
             switch self {
@@ -28,6 +30,7 @@ struct SystemSettingsView: View {
             case .gpu: return L("GPU 性能")
             case .lighting: return L("灯光")
             case .audio: return L("音频")
+            case .shortcuts: return L("快捷键")
             }
         }
     }
@@ -59,7 +62,13 @@ struct SystemSettingsView: View {
         } message: {
             Text(L("首页和设备页显示的笔记本名称。留空会恢复默认名称。"))
         }
-        .onAppear { loadAudioIfNeeded() }
+        .onAppear {
+            loadAudioIfNeeded()
+            hotkeys.refreshAccessibility()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            hotkeys.refreshAccessibility()
+        }
     }
 
     // MARK: Header + tabs
@@ -97,6 +106,7 @@ struct SystemSettingsView: View {
                             .font(.system(size: 13.5, weight: selectedTab == tab ? .semibold : .regular))
                             .foregroundStyle(selectedTab == tab ? Pal.textPrimary : Pal.textSecondary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.72)
                         ZStack(alignment: .bottom) {
                             Rectangle().fill(Pal.border).frame(height: 1)
                             if selectedTab == tab {
@@ -125,6 +135,7 @@ struct SystemSettingsView: View {
         case .gpu: gpuTab
         case .lighting: lightingTab
         case .audio: audioTab
+        case .shortcuts: shortcutsTab
         }
     }
 
@@ -441,6 +452,112 @@ struct SystemSettingsView: View {
 
             Button(L("刷新系统音量")) { loadAudio(force: true) }
                 .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
+        }
+    }
+
+    // MARK: 快捷键
+
+    private var shortcutsTab: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    CardTitle(text: L("M1–M5 快捷键"), trailing: "N-KEY HID")
+                    Spacer()
+                    Tag(text: hotkeys.isListening ? L("已连接") : L("未连接"),
+                        color: hotkeys.isListening ? Pal.success : Pal.warning)
+                }
+                Text(L("每个 M 键可以单独指定动作。M1/M2 默认是标准音量键；M3～M5 是 ASUS 私有 HID 键。修改后立即生效。"))
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Pal.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            VStack(spacing: 0) {
+                ForEach(MacroHotkey.allCases) { key in
+                    HStack(spacing: 12) {
+                        Text(key.label)
+                            .font(.system(size: 18, weight: .heavy, design: .monospaced))
+                            .foregroundStyle(accent.primary)
+                            .frame(width: 45, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(key.reportsSystemVolume ? L("默认：系统音量键") : L("默认无动作"))
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Pal.textPrimary)
+                            Text(key.label == "M1" || key.label == "M2" ? "Consumer Page · 0x0C" : "ASUS Vendor Page · 0xFF31")
+                                .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                                .foregroundStyle(Pal.textTertiary)
+                        }
+                        Spacer(minLength: 12)
+                        Picker("", selection: Binding(get: { hotkeys.binding(for: key) },
+                                                      set: { hotkeys.setBinding($0, for: key) })) {
+                            ForEach(MacroHotkeyAction.allCases) { action in
+                                Text(action.title).tag(action)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .frame(width: 230)
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(height: 58)
+                    if key != .m5 { metricDivider }
+                }
+            }
+            .padding(.vertical, 2)
+            .background(Pal.panel)
+            .overlay(Rectangle().strokeBorder(Pal.border, lineWidth: 1))
+
+            if !hotkeys.isListening {
+                Text(L("未检测到 N-KEY Device，当前无法识别 M1～M5。"))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Pal.warning)
+            }
+
+            if !hotkeys.canSuppressSystemVolume {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "hand.raised.fill")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(Pal.warning)
+                            .padding(.top, 1)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(L("M1/M2 改绑需要「辅助功能」权限"))
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(Pal.textPrimary)
+                            Text(L("没有该权限时，M1～M5 仍能被识别并执行动作，但 M1/M2 原来的音量调节也会同时触发。"))
+                                .font(.system(size: 10.5, weight: .medium))
+                                .foregroundStyle(Pal.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    HStack(spacing: 10) {
+                        Button(L("请求辅助功能权限")) { hotkeys.requestAccessibility() }
+                            .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
+                        Button(L("打开辅助功能设置")) {
+                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                        }
+                        .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Pal.warning.opacity(0.07))
+                .overlay(Rectangle().strokeBorder(Pal.warning.opacity(0.25), lineWidth: 1))
+            }
+
+            HStack(spacing: 12) {
+                Text(L("最近按下：\(hotkeys.lastPressed?.label ?? "—")"))
+                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                    .foregroundStyle(Pal.textTertiary)
+                Spacer()
+                Button(L("恢复默认快捷键")) { hotkeys.resetBindings() }
+                    .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
+            }
+
+            Text(L("“系统默认”不拦截原功能。把 M1/M2 改绑为其他动作时，会拦截对应的原音量事件；没有辅助功能权限时无法拦截。"))
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(Pal.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

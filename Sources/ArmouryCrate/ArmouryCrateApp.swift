@@ -58,6 +58,7 @@ struct ArmouryCrateApp: App {
                 .environmentObject(app.processes)
                 .environmentObject(app.peripherals)
                 .environmentObject(app.fans)
+                .environmentObject(app.hotkeys)
                 .environment(\.accent, app.accentTheme)
                 .preferredColorScheme(app.appearanceMode.colorScheme)
                 .environment(\.locale, app.language.locale)
@@ -72,6 +73,7 @@ struct ArmouryCrateApp: App {
                 .environmentObject(app)
                 .environmentObject(app.monitor)
                 .environmentObject(app.performance)
+                .environmentObject(app.hotkeys)
         } label: {
             MenuBarLabel()
                 .environmentObject(app.monitor)

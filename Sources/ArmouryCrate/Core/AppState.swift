@@ -139,6 +139,7 @@ final class AppState: ObservableObject {
     let processes: ProcessStore
     let peripherals: ROGPeripheralManager
     let fans: FanController
+    let hotkeys: MacroHotkeyController
 
     private let defaults = UserDefaults.standard
     private static let customBackgroundPathKey = "customBackgroundImagePath"
@@ -183,6 +184,7 @@ final class AppState: ObservableObject {
         processes = ProcessStore()
         peripherals = ROGPeripheralManager()
         fans = FanController(smc: monitor.smc)
+        hotkeys = MacroHotkeyController()
         performance.fanModeHandler = { [fans] mode in
             switch mode {
             case .mac: fans.restoreAuto()
@@ -192,6 +194,22 @@ final class AppState: ObservableObject {
             case .manual: fans.applyManual()
             }
         }
+        hotkeys.onOpenPage = { [weak self] page in
+            guard let self else { return }
+            self.navigate(to: page)
+            NSApp.activate(ignoringOtherApps: true)
+            NSApp.windows.first(where: { $0.canBecomeMain })?.makeKeyAndOrderFront(nil)
+        }
+        hotkeys.onCyclePerformance = { [weak self] in
+            guard let self else { return }
+            let modes = PerformanceMode.allCases
+            guard let index = modes.firstIndex(of: self.performance.appliedMode) else {
+                self.performance.request(.mac)
+                return
+            }
+            self.performance.request(modes[(index + 1) % modes.count])
+        }
+        if !CommandLine.arguments.contains("--no-hotkeys") { hotkeys.start() }
 
         monitor.setInterval(refreshInterval)
 
