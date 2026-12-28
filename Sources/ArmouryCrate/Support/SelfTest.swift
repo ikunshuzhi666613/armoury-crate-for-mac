@@ -152,6 +152,23 @@ enum SelfTest {
                 let error = manager.applyLighting(to: falchion, setting: setting)
                 print("lighttest: \(error ?? "OK — Aura 写包已发送")")
             }
+            if CommandLine.arguments.contains("--synctest") {
+                let targets = manager.devices.filter { $0.lightingSupport.isControllable }
+                let requests = targets.map { (device: $0, setting: manager.setting(for: $0.id)) }
+                let sequentialStarted = Date()
+                var sequentialFailures = 0
+                for request in requests {
+                    if manager.applyLighting(to: request.device, setting: request.setting) != nil { sequentialFailures += 1 }
+                }
+                let sequentialMS = Int(Date().timeIntervalSince(sequentialStarted) * 1000)
+                let parallelStarted = Date()
+                let failures = manager.applyLightingSimultaneously(requests)
+                let parallelMS = Int(Date().timeIntervalSince(parallelStarted) * 1000)
+                print("synctest: \(targets.count) devices, sequential=\(sequentialMS)ms (failures=\(sequentialFailures)), parallel=\(parallelMS)ms (failures=\(failures.count))")
+                for (id, error) in failures.sorted(by: { $0.key < $1.key }) {
+                    print("synctest failure \(id): \(error)")
+                }
+            }
             if CommandLine.arguments.contains("--effecttest") {
                 for device in manager.devices where device.lightingSupport.isControllable {
                     let base = manager.setting(for: device.id)

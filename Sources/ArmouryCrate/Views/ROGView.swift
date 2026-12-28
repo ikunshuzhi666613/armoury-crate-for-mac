@@ -706,8 +706,7 @@ struct ROGView: View {
             return
         }
 
-        var success = 0
-        var failures: [String] = []
+        var requests: [(device: ROGDevice, setting: LightingSetting)] = []
         var fallbackCount = 0
         for device in targets {
             var current = peripherals.setting(for: device.id)
@@ -721,8 +720,17 @@ struct ROGView: View {
                 current.blue = syncSetting.blue
             }
             if canSyncBrightness { current.brightness = syncSetting.brightness }
-            if let error = peripherals.applyLighting(to: device, setting: current) {
-                failures.append("\(ROGDisplayName.name(for: device, builtInName: displayName))：\(error)")
+            requests.append((device, current))
+        }
+        // Fan out the whole batch instead of looping device-by-device on the main
+        // actor. Sequential ACK waits (notably DELTA S) made the laptop's lights
+        // visibly trail the rest; now every device starts its write together.
+        let failuresByID = peripherals.applyLightingSimultaneously(requests)
+        var success = 0
+        var failures: [String] = []
+        for request in requests {
+            if let error = failuresByID[request.device.id] {
+                failures.append("\(ROGDisplayName.name(for: request.device, builtInName: displayName))：\(error)")
             } else {
                 success += 1
             }

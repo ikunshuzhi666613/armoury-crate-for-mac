@@ -412,7 +412,7 @@ final class ROGPeripheralManager: ObservableObject {
     private var omniMousePID: Int?
     private var omniQueryAttempted = false
     private var omniCollector: HIDReplyCollector?
-    private var deltaSCollector: HIDReplyCollector?
+    nonisolated(unsafe) private var deltaSCollector: HIDReplyCollector?
     private var peltaCollector: HIDReplyCollector?
     private var batteryCollector: HIDReplyCollector?
     private var officialTimer: Timer?
@@ -427,7 +427,7 @@ final class ROGPeripheralManager: ObservableObject {
     /// 0x08…0x0C, 0x10…, up to 0x74 — NOT consecutive indices 0…68. Sending 0…68 only reaches
     /// about 40 of the 68 LEDs (the "only half the keyboard changes" bug). The two layouts differ
     /// only in a few keys (0x0B, 0x62, 0x69), so we send the 70-code union, which covers both.
-    private static let falchionAuraLEDCodes: [UInt8] = [
+    nonisolated private static let falchionAuraLEDCodes: [UInt8] = [
         0x00, 0x01, 0x02, 0x03, 0x04, 0x08, 0x09, 0x0A, 0x0B, 0x0C,
         0x10, 0x11, 0x12, 0x13, 0x14, 0x18, 0x19, 0x1A, 0x1B, 0x20,
         0x21, 0x22, 0x23, 0x28, 0x29, 0x2A, 0x2B, 0x30, 0x31, 0x32,
@@ -827,6 +827,45 @@ final class ROGPeripheralManager: ObservableObject {
 
     /// Apply a lighting setting to a supported ROG device. Returns nil on success.
     func applyLighting(to device: ROGDevice, setting: LightingSetting) -> String? {
+        let error = applyLightingHardware(to: device, setting: setting)
+        if error == nil { updateSetting(setting, for: device.id) }
+        return error
+    }
+
+    /// Send an Aura Sync batch. All devices are opened and written in parallel,
+    /// so an ACK-heavy device (for example DELTA S) no longer holds up the laptop
+    /// or external keyboards. `group.wait()` intentionally keeps batches serial:
+    /// a newer debounced selection cannot overlap an older write to the same device.
+    func applyLightingSimultaneously(_ requests: [(device: ROGDevice, setting: LightingSetting)]) -> [String: String] {
+        guard !requests.isEmpty else { return [:] }
+        let started = Date()
+        let lock = NSLock()
+        var failures: [String: String] = [:]
+        let group = DispatchGroup()
+        let queue = DispatchQueue.global(qos: .userInitiated)
+        for request in requests {
+            group.enter()
+            queue.async {
+                let error = self.applyLightingHardware(to: request.device, setting: request.setting)
+                if let error {
+                    lock.lock()
+                    failures[request.device.id] = error
+                    lock.unlock()
+                }
+                group.leave()
+            }
+        }
+        group.wait()
+        for request in requests where failures[request.device.id] == nil {
+            updateSetting(request.setting, for: request.device.id)
+        }
+        let elapsed = Int(Date().timeIntervalSince(started) * 1000)
+        NSLog("ArmouryCrate Aura Sync parallel apply: %d devices in %d ms", requests.count, elapsed)
+        return failures
+    }
+
+    /// Hardware-only portion of lighting application; safe to call off MainActor.
+    nonisolated private func applyLightingHardware(to device: ROGDevice, setting: LightingSetting) -> String? {
         guard device.lightingSupport.isControllable else {
             return "该设备暂不支持灯光控制。"
         }
@@ -853,14 +892,13 @@ final class ROGPeripheralManager: ObservableObject {
         case .auraHeadsetPelta: error = applyPeltaHeadset(handle: handle, setting: setting)
         default: error = "该设备暂不支持灯光控制。"
         }
-        if error == nil { updateSetting(setting, for: device.id) }
         NSLog("ArmouryCrate HID apply: %@ [%@] -> %@", device.name, setting.effect.rawValue, error ?? "OK")
         return error
     }
 
     // MARK: ROG STRIX FLARE II ANIMATE (standard Aura 0x51 0x2C effects)
 
-    private func applyStandardKeyboard(handle: IOHIDDevice, setting: LightingSetting) -> String? {
+    nonisolated private func applyStandardKeyboard(handle: IOHIDDevice, setting: LightingSetting) -> String? {
         let report = Self.effectReport(setting: setting)
         let writeResult = Self.sendReport(handle: handle, report: report)
         if writeResult != kIOReturnSuccess {
@@ -872,7 +910,7 @@ final class ROGPeripheralManager: ObservableObject {
 
     // MARK: FALCHION (direct per-LED static + single-packet firmware effects)
 
-    private func applyFalchion(handle: IOHIDDevice, setting: LightingSetting) -> String? {
+    nonisolated private func applyFalchion(handle: IOHIDDevice, setting: LightingSetting) -> String? {
         if setting.enabled && setting.effect != .staticColor {
             let writeResult = Self.sendReport(handle: handle, report: Self.effectReport(setting: setting))
             if writeResult != kIOReturnSuccess {
@@ -909,7 +947,7 @@ final class ROGPeripheralManager: ObservableObject {
 
     // MARK: FALCHION ACE HFX (firmware effects, chunked wave)
 
-    private func applyHFX(handle: IOHIDDevice, setting: LightingSetting) -> String? {
+    nonisolated private func applyHFX(handle: IOHIDDevice, setting: LightingSetting) -> String? {
         if setting.effect == .staticColor || !setting.enabled {
             let writeResult = Self.sendReport(handle: handle, report: Self.staticEffectReport(setting: setting))
             if writeResult != kIOReturnSuccess {
@@ -949,7 +987,7 @@ final class ROGPeripheralManager: ObservableObject {
 
     // MARK: Built-in N-KEY keyboard (asusd 5D Aura protocol)
 
-    private func applyLaptop(handle: IOHIDDevice, setting: LightingSetting) -> String? {
+    nonisolated private func applyLaptop(handle: IOHIDDevice, setting: LightingSetting) -> String? {
         let mode: UInt8 = setting.enabled ? setting.effect.laptopModeByte : 0
         let speeds: [UInt8] = [0, 0xE1, 0xEB, 0xF5]     // low / med / high (asusd)
         let speed = speeds[min(3, max(1, setting.speed))]
@@ -981,7 +1019,7 @@ final class ROGPeripheralManager: ObservableObject {
 
     // MARK: OMNI mouse (ROG HARPE ACE AIM LAB EDITION, scroll-wheel lighting)
 
-    private func applyMouse(handle: IOHIDDevice, setting: LightingSetting) -> String? {
+    nonisolated private func applyMouse(handle: IOHIDDevice, setting: LightingSetting) -> String? {
         var mode: UInt8 = 0
         if !setting.enabled {
             mode = 0xF0                    // LightingMode.Off
@@ -1115,7 +1153,7 @@ final class ROGPeripheralManager: ObservableObject {
         return summary
     }
 
-    private func applyPeltaHeadset(handle: IOHIDDevice, setting: LightingSetting) -> String? {
+    nonisolated private func applyPeltaHeadset(handle: IOHIDDevice, setting: LightingSetting) -> String? {
         var report = [UInt8](repeating: 0, count: 64)
         report[0] = 0xCC
         report[1] = 0x51
@@ -1146,7 +1184,7 @@ final class ROGPeripheralManager: ObservableObject {
         return nil
     }
 
-    private func applyDeltaS(handle: IOHIDDevice, setting: LightingSetting) -> String? {
+    nonisolated private func applyDeltaS(handle: IOHIDDevice, setting: LightingSetting) -> String? {
         // Every Delta S command must be ACKed (echoed) before the next one is sent.
         // G-Helper's WriteForResponse is synchronous; firing ~40 commands with a fixed
         // sleep alone left the headset's I2C bridge lighting unchanged.
@@ -1260,7 +1298,7 @@ final class ROGPeripheralManager: ObservableObject {
         return ok ? nil : "ROG DELTA S 灯效写入失败"
     }
 
-    private static func sendNumberedReport(handle: IOHIDDevice, reportID: UInt8, bytes: [UInt8]) -> IOReturn {
+    nonisolated private static func sendNumberedReport(handle: IOHIDDevice, reportID: UInt8, bytes: [UInt8]) -> IOReturn {
         var data = bytes
         if data.isEmpty || data[0] != reportID { data.insert(reportID, at: 0) }
         if data.count < 64 { data += [UInt8](repeating: 0, count: 64 - data.count) }
@@ -1272,7 +1310,7 @@ final class ROGPeripheralManager: ObservableObject {
 
     /// HFX has its own key layout, so solid colour uses the firmware Static mode (0x00).
     /// Black + brightness 0 = lights off.
-    static func staticEffectReport(setting: LightingSetting) -> [UInt8] {
+    nonisolated static func staticEffectReport(setting: LightingSetting) -> [UInt8] {
         var report = [UInt8](repeating: 0, count: 65)
         report[1] = 0x51
         report[2] = 0x2C
@@ -1290,7 +1328,7 @@ final class ROGPeripheralManager: ObservableObject {
         return report
     }
 
-    private static func sendReport(handle: IOHIDDevice, report: [UInt8]) -> IOReturn {
+    nonisolated private static func sendReport(handle: IOHIDDevice, report: [UInt8]) -> IOReturn {
         // Per hidapi semantics: when the first byte is 0x00, the report ID is 0 and the
         // 64 bytes after it are the actual report payload.
         let reportID = report[0]
@@ -1314,7 +1352,7 @@ final class ROGPeripheralManager: ObservableObject {
     ///   [8] direction: 0 for wave (G-Helper does not set an OpenRGB direction value here).
     ///   [10..12] primary colour. (colour2 / background stay black; we expose one colour.)
     ///   brightness is a 0…100 percentage, speed is 255 (slow) / 30 (normal) / 10 (fast).
-    static func effectReport(setting: LightingSetting) -> [UInt8] {
+    nonisolated static func effectReport(setting: LightingSetting) -> [UInt8] {
         let effect = setting.effect
         var report = [UInt8](repeating: 0, count: 65)
         report[0] = 0x00
@@ -1357,7 +1395,7 @@ final class ROGPeripheralManager: ObservableObject {
     }
 
     /// Seven-position Aura colour stop used by Wave / Ripple / Quicksand.
-    private static let auraColorStops: [(UInt8, UInt8, UInt8)] = [
+    nonisolated private static let auraColorStops: [(UInt8, UInt8, UInt8)] = [
         (255, 0, 0), (255, 128, 0), (255, 255, 0), (0, 255, 0),
         (0, 255, 255), (0, 0, 255), (150, 0, 255),
     ]
@@ -1448,7 +1486,7 @@ final class ROGPeripheralManager: ObservableObject {
         officialPlaybackFrame = frame
     }
 
-    private static func describe(ioReturn: IOReturn) -> String {
+    nonisolated private static func describe(ioReturn: IOReturn) -> String {
         String(format: "0x%08X", ioReturn)
     }
 

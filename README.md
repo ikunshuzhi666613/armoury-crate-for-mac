@@ -83,10 +83,12 @@ UNIVERSAL=1 ./scripts/build_app.sh     # Universal（x86_64 + arm64）
 ```bash
 "dist/Armoury Crate.app/Contents/MacOS/ArmouryCrate" --selftest --rog --effecttest
 "dist/Armoury Crate.app/Contents/MacOS/ArmouryCrate" --selftest --rog --battest
+"dist/Armoury Crate.app/Contents/MacOS/ArmouryCrate" --selftest --rog --synctest
 ```
 
 - `--effecttest`：遍历当前设备支持的光效并恢复静态（灯光写入的 ACK 自测）。
 - `--battest`：打印 FALCHION / HARPE 的电量。
+- `--synctest`：同一批光照设置分别用旧顺序循环和新并行写入跑一次，打印耗时（会重写当前灯光，但保持当前设置）。
 - `--deltastate`：读写 Delta S 的灯光配置，用于调试当前已知问题。
 - 截图：`--page dashboard|monitor|performance|fans|rog|library|processes|settings --screenshot /tmp/x.png --screenshot-delay 5 --quit-after-shot`。
 
