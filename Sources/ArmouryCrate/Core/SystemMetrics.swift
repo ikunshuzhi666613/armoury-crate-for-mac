@@ -485,15 +485,15 @@ enum Fmt {
         let days = total / 86400
         let hours = (total % 86400) / 3600
         let minutes = (total % 3600) / 60
-        if days > 0 { return "\(days)天 \(hours)小时" }
-        if hours > 0 { return "\(hours)小时 \(minutes)分钟" }
-        return "\(minutes)分钟"
+        if days > 0 { return L("\(days)天 \(hours)小时") }
+        if hours > 0 { return L("\(hours)小时 \(minutes)分钟") }
+        return L("\(minutes)分钟")
     }
 
     static func duration(minutes: Int) -> String {
         let h = minutes / 60
         let m = minutes % 60
-        return h > 0 ? "\(h)小时\(m)分" : "\(m)分钟"
+        return h > 0 ? L("\(h)小时\(m)分") : L("\(m)分钟")
     }
 
     static func temperature(_ value: Double?) -> String {

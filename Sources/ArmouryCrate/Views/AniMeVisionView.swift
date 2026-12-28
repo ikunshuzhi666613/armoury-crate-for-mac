@@ -33,12 +33,12 @@ struct AniMeVisionView: View {
                             Text(device.name)
                                 .font(.system(size: 12.5, weight: .semibold))
                                 .foregroundStyle(Pal.textPrimary)
-                            Text("已连接 · 1024 字节帧 · HID 0xFF02")
+                            Text(L("已连接 · 1024 字节帧 · HID 0xFF02"))
                                 .font(.system(size: 9.5, weight: .medium, design: .monospaced))
                                 .foregroundStyle(Pal.textTertiary)
                         }
                         Spacer(minLength: 10)
-                        Button("设备详情") {
+                        Button(L("设备详情")) {
                             app.openPeripheralDetail(device)
                         }
                         .buttonStyle(GhostButtonStyle(accent: app.accentTheme.primary))
@@ -48,7 +48,7 @@ struct AniMeVisionView: View {
                     .overlay(Rectangle().strokeBorder(Pal.overlay(0.09), lineWidth: 1))
                     .padding(.top, 16)
 
-                    Text("AniMe Matrix 是这块键盘的 312 颗 LED 点阵，与 Aura 轴灯分开控制。")
+                    Text(L("AniMe Matrix 是这块键盘的 312 颗 LED 点阵，与 Aura 轴灯分开控制。"))
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Pal.textTertiary)
                         .padding(.top, 10)
@@ -60,13 +60,13 @@ struct AniMeVisionView: View {
                         Image(systemName: "rectangle.inset.filled.and.person.filled")
                             .font(.system(size: 36, weight: .light))
                             .foregroundStyle(Pal.textTertiary)
-                        Text("还没有连接支持 AniMe Matrix 的键盘")
+                        Text(L("还没有连接支持 AniMe Matrix 的键盘"))
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Pal.textPrimary)
-                        Text("连接 ROG STRIX FLARE II ANIMATE 后，这里会出现 312 颗 LED 的点阵控制。")
+                        Text(L("连接 ROG STRIX FLARE II ANIMATE 后，这里会出现 312 颗 LED 的点阵控制。"))
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(Pal.textTertiary)
-                        Button("前往设备") { app.navigate(to: .monitor) }
+                        Button(L("前往设备")) { app.navigate(to: .monitor) }
                             .buttonStyle(GhostButtonStyle(accent: app.accentTheme.primary))
                     }
                     .frame(maxWidth: .infinity)

@@ -15,20 +15,20 @@ struct SidebarView: View {
     }
 
     private let primary: [NavEntry] = [
-        NavEntry(page: .dashboard, label: "首页", icon: "house.fill"),
-        NavEntry(page: .monitor, label: "设备", icon: "cpu"),
+        NavEntry(page: .dashboard, label: L("首页"), icon: "house.fill"),
+        NavEntry(page: .monitor, label: L("设备"), icon: "cpu"),
     ]
 
     private let playground: [NavEntry] = [
-        NavEntry(page: .rog, label: "灯效 & Aura Sync", icon: "lightbulb.fill"),
+        NavEntry(page: .rog, label: L("灯效 & Aura Sync"), icon: "lightbulb.fill"),
         NavEntry(page: .animeVision, label: "AniMe Vision", icon: "rectangle.inset.filled.and.person.filled"),
     ]
 
     private let assistant: [NavEntry] = [
-        NavEntry(page: .performance, label: "情境设置档", icon: "slider.horizontal.3"),
-        NavEntry(page: .library, label: "游戏库", icon: "gamecontroller.fill"),
-        NavEntry(page: .fans, label: "风扇控制", icon: "fanblades.fill"),
-        NavEntry(page: .processes, label: "进程", icon: "wrench.and.screwdriver.fill"),
+        NavEntry(page: .performance, label: L("情境设置档"), icon: "slider.horizontal.3"),
+        NavEntry(page: .library, label: L("游戏库"), icon: "gamecontroller.fill"),
+        NavEntry(page: .fans, label: L("风扇控制"), icon: "fanblades.fill"),
+        NavEntry(page: .processes, label: L("进程"), icon: "wrench.and.screwdriver.fill"),
     ]
 
     var body: some View {
@@ -72,10 +72,10 @@ struct SidebarView: View {
                     VStack(alignment: .leading, spacing: 1) {
                         ForEach(primary) { entry in navItem(entry, accent: accent) }
 
-                        sectionLabel("游乐场")
+                        sectionLabel(L("游乐场"))
                         ForEach(playground) { entry in navItem(entry, accent: accent) }
 
-                        sectionLabel("助理")
+                        sectionLabel(L("助理"))
                         ForEach(assistant) { entry in navItem(entry, accent: accent) }
 
                     }
@@ -86,7 +86,7 @@ struct SidebarView: View {
                 Spacer(minLength: 6)
 
                 VStack(alignment: .leading, spacing: 0) {
-                    navItem(NavEntry(page: .settings, label: "设置", icon: "gearshape.fill"), accent: accent)
+                    navItem(NavEntry(page: .settings, label: L("设置"), icon: "gearshape.fill"), accent: accent)
                         .padding(.horizontal, 8)
 
                     HStack(spacing: 6) {
@@ -118,8 +118,8 @@ struct SidebarView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("展开侧边栏")
-            .accessibilityLabel("展开侧边栏")
+            .help(L("展开侧边栏"))
+            .accessibilityLabel(L("展开侧边栏"))
             .padding(.top, 42)
 
             ScrollView(showsIndicators: false) {
@@ -137,7 +137,7 @@ struct SidebarView: View {
 
             Spacer(minLength: 4)
 
-            railItem(NavEntry(page: .settings, label: "设置", icon: "gearshape.fill"), accent: accent)
+            railItem(NavEntry(page: .settings, label: L("设置"), icon: "gearshape.fill"), accent: accent)
                 .padding(.bottom, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -183,8 +183,8 @@ struct SidebarView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("收起侧边栏")
-            .accessibilityLabel("收起侧边栏")
+            .help(L("收起侧边栏"))
+            .accessibilityLabel(L("收起侧边栏"))
         }
     }
 
@@ -253,7 +253,7 @@ struct SidebarView: View {
         .foregroundStyle(Pal.textTertiary.opacity(0.55))
         .padding(.horizontal, 12)
         .frame(height: 32)
-        .help("\(label) — 暂无对应功能")
+        .help(L("\(label) — 暂无对应功能"))
     }
 
     @EnvironmentObject private var peripherals: ROGPeripheralManager

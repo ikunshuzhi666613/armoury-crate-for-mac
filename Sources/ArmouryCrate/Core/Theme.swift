@@ -54,8 +54,8 @@ enum AccentTheme: String, CaseIterable, Identifiable, Codable {
         case .cyan: return "ASUS PRIME"
         case .volt: return "TUF GAMING"
         case .ultraviolet: return "ProArt"
-        case .anniversary: return "20 周年"
-        case .custom: return "自定义背景"
+        case .anniversary: return L("20 周年")
+        case .custom: return L("自定义背景")
         }
     }
 
@@ -166,9 +166,9 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .dark: return "深色模式"
-        case .light: return "浅色模式"
-        case .system: return "根据系统设置"
+        case .dark: return L("深色模式")
+        case .light: return L("浅色模式")
+        case .system: return L("根据系统设置")
         }
     }
 

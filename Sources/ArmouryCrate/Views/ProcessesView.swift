@@ -37,15 +37,15 @@ struct ProcessesView: View {
                 try? await Task.sleep(nanoseconds: 2_500_000_000)
             }
         }
-        .alert("结束进程？", isPresented: killAlertBinding) {
-            Button("结束进程", role: .destructive) {
+        .alert(L("结束进程？"), isPresented: killAlertBinding) {
+            Button(L("结束进程"), role: .destructive) {
                 if let item = pendingKill { processes.terminate(item) }
                 pendingKill = nil
             }
-            Button("取消", role: .cancel) { pendingKill = nil }
+            Button(L("取消"), role: .cancel) { pendingKill = nil }
         } message: {
             if let item = pendingKill {
-                Text("将向「\(item.displayName)」（PID \(item.pid)）发送 SIGTERM。未保存的工作可能会丢失。")
+                Text(L("将向「\(item.displayName)」（PID \(item.pid)）发送 SIGTERM。未保存的工作可能会丢失。"))
             }
         }
     }
@@ -69,7 +69,7 @@ struct ProcessesView: View {
             Button {
                 processes.refresh()
             } label: {
-                Label("刷新", systemImage: "arrow.clockwise")
+                Label(L("刷新"), systemImage: "arrow.clockwise")
             }
             .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
         }
@@ -81,7 +81,7 @@ struct ProcessesView: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Pal.textTertiary)
-                TextField("筛选进程名或路径…", text: $query)
+                TextField(L("筛选进程名或路径…"), text: $query)
                     .textFieldStyle(.plain)
                     .font(.system(size: 12))
                     .foregroundStyle(Pal.textPrimary)
@@ -101,10 +101,10 @@ struct ProcessesView: View {
             .background(RoundedRectangle(cornerRadius: 9).fill(Pal.panel))
             .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Pal.border, lineWidth: 1))
 
-            infoChip("全部进程", "\(processes.totalCount)", accent.primary)
-            infoChip("显示前 24 个", "按 CPU 排序", Pal.textTertiary)
+            infoChip(L("全部进程"), "\(processes.totalCount)", accent.primary)
+            infoChip(L("显示前 24 个"), L("按 CPU 排序"), Pal.textTertiary)
             if let last = processes.lastRefresh {
-                infoChip("最近刷新", last.shortClock, Pal.textTertiary)
+                infoChip(L("最近刷新"), last.shortClock, Pal.textTertiary)
             }
             Spacer()
             if processes.isRefreshing {
@@ -131,15 +131,15 @@ struct ProcessesView: View {
     private func tableCard(accent: AccentTheme) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Text("进程")
+                Text(L("进程"))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text("PID")
                     .frame(width: 62, alignment: .trailing)
                 Text("CPU")
                     .frame(width: 92, alignment: .trailing)
-                Text("内存")
+                Text(L("内存"))
                     .frame(width: 128, alignment: .trailing)
-                Text("操作")
+                Text(L("操作"))
                     .frame(width: 30, alignment: .center)
             }
             .font(.system(size: 9.5, weight: .bold, design: .monospaced))
@@ -155,7 +155,7 @@ struct ProcessesView: View {
                     Image(systemName: "list.bullet.rectangle")
                         .font(.system(size: 24, weight: .light))
                         .foregroundStyle(Pal.textTertiary)
-                    Text(query.isEmpty ? "正在读取进程列表…" : "没有匹配的进程")
+                    Text(query.isEmpty ? L("正在读取进程列表…") : L("没有匹配的进程"))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Pal.textSecondary)
                 }
@@ -182,7 +182,7 @@ struct ProcessesView: View {
                                 .buttonStyle(.plain)
                                 .disabled(item.pid <= 1 || item.pid == processes.currentPID)
                                 .opacity(item.pid <= 1 || item.pid == processes.currentPID ? 0.25 : 1)
-                                .help("结束进程")
+                                .help(L("结束进程"))
                                 .padding(.trailing, 12)
                             }
 
@@ -201,7 +201,7 @@ struct ProcessesView: View {
             Image(systemName: "terminal")
                 .font(.system(size: 10))
                 .foregroundStyle(Pal.textTertiary)
-            Text("数据来自 ps -axo pid,pcpu,pmem,rss,comm。每 2.5 秒自动刷新（仅本页）。结束进程发送 SIGTERM，系统关键进程与本应用自身已受保护。")
+            Text(L("数据来自 ps -axo pid,pcpu,pmem,rss,comm。每 2.5 秒自动刷新（仅本页）。结束进程发送 SIGTERM，系统关键进程与本应用自身已受保护。"))
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(Pal.textTertiary)
                 .lineLimit(2)

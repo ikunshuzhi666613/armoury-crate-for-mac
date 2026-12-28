@@ -12,10 +12,10 @@ enum LibraryFilter: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .all: return "全部"
-        case .games: return "游戏"
-        case .utilities: return "工具"
-        case .other: return "其他"
+        case .all: return L("全部")
+        case .games: return L("游戏")
+        case .utilities: return L("工具")
+        case .other: return L("其他")
         }
     }
 }
@@ -34,11 +34,11 @@ struct AppItem: Identifiable, Hashable {
 
     var categoryLabel: String {
         switch category {
-        case .game: return "游戏"
-        case .utility: return "实用工具"
-        case .developer: return "开发工具"
-        case .creative: return "创意 / 生产力"
-        case .other: return "应用"
+        case .game: return L("游戏")
+        case .utility: return L("实用工具")
+        case .developer: return L("开发工具")
+        case .creative: return L("创意 / 生产力")
+        case .other: return L("应用")
         }
     }
 
@@ -83,7 +83,7 @@ final class AppLibrary: ObservableObject {
 
     func addApplication(at url: URL) {
         guard url.pathExtension.lowercased() == "app" else {
-            message = "请选择一个 .app 应用程序。"
+            message = L("请选择一个 .app 应用程序。")
             return
         }
         var paths = defaults.stringArray(forKey: customPathsKey) ?? []
@@ -100,7 +100,7 @@ final class AppLibrary: ObservableObject {
         NSWorkspace.shared.openApplication(at: item.url, configuration: configuration) { [weak self] _, error in
             guard let error else { return }
             Task { @MainActor in
-                self?.message = "无法启动「\(item.name)」：\(error.localizedDescription)"
+                self?.message = L("无法启动「\(item.name)」：\(error.localizedDescription)")
             }
         }
     }

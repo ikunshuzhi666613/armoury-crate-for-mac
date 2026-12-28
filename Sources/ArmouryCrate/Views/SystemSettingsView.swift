@@ -23,11 +23,11 @@ struct SystemSettingsView: View {
 
         var title: String {
             switch self {
-            case .system: return "系统配置"
-            case .memory: return "内存"
-            case .gpu: return "GPU 性能"
-            case .lighting: return "灯光"
-            case .audio: return "音频"
+            case .system: return L("系统配置")
+            case .memory: return L("内存")
+            case .gpu: return L("GPU 性能")
+            case .lighting: return L("灯光")
+            case .audio: return L("音频")
             }
         }
     }
@@ -50,14 +50,14 @@ struct SystemSettingsView: View {
             .padding(.top, 16)
             .padding(.bottom, 26)
         }
-        .alert("设备名称", isPresented: $showRenameAlert) {
-            TextField("设备名称", text: $renameDraft)
-            Button("保存") {
+        .alert(L("设备名称"), isPresented: $showRenameAlert) {
+            TextField(L("设备名称"), text: $renameDraft)
+            Button(L("保存")) {
                 deviceDisplayName = renameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
             }
-            Button("取消", role: .cancel) {}
+            Button(L("取消"), role: .cancel) {}
         } message: {
-            Text("首页和设备页显示的笔记本名称。留空会恢复默认名称。")
+            Text(L("首页和设备页显示的笔记本名称。留空会恢复默认名称。"))
         }
         .onAppear { loadAudioIfNeeded() }
     }
@@ -76,9 +76,9 @@ struct SystemSettingsView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("返回设备")
+            .help(L("返回设备"))
 
-            Text("系统设置")
+            Text(L("系统设置"))
                 .font(.system(size: 26, weight: .heavy))
                 .foregroundStyle(Pal.textPrimary)
 
@@ -136,48 +136,48 @@ struct SystemSettingsView: View {
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 4),
                       alignment: .leading, spacing: 12) {
-                SystemOptionTile(icon: "leaf.fill", title: "低电量模式",
-                                 detail: "通过 pmset 开启 macOS 低电量模式，限制 CPU 频率与后台活动。",
+                SystemOptionTile(icon: "leaf.fill", title: L("低电量模式"),
+                                 detail: L("通过 pmset 开启 macOS 低电量模式，限制 CPU 频率与后台活动。"),
                                  status: performance.lowPowerAny ? "ON" : "OFF",
                                  active: performance.lowPowerAny, accent: accent) {
                     toggleLowPower()
                 }
-                SystemOptionTile(icon: "bolt.circle.fill", title: "增强模式保持唤醒",
-                                 detail: "在增强模式下用 caffeinate 阻止空闲睡眠，持续负载不掉性能。",
+                SystemOptionTile(icon: "bolt.circle.fill", title: L("增强模式保持唤醒"),
+                                 detail: L("在增强模式下用 caffeinate 阻止空闲睡眠，持续负载不掉性能。"),
                                  status: performance.keepAwakeInTurbo ? "ON" : "OFF",
                                  active: performance.keepAwakeInTurbo, accent: accent) {
                     performance.keepAwakeInTurbo.toggle()
                 }
-                SystemOptionTile(icon: "keyboard.fill", title: "内建键盘灯光",
-                                 detail: "N-KEY 内建键盘的 5 种 Aura 光效，需要「输入监控」权限。",
-                                 status: "打开", active: false, accent: accent) {
+                SystemOptionTile(icon: "keyboard.fill", title: L("内建键盘灯光"),
+                                 detail: L("N-KEY 内建键盘的 5 种 Aura 光效，需要「输入监控」权限。"),
+                                 status: L("打开"), active: false, accent: accent) {
                     app.navigate(to: .rog)
                 }
-                SystemOptionTile(icon: "power", title: "登录时自动启动",
-                                 detail: "登录 macOS 时自动启动 Armoury Crate（用户级 LaunchAgent）。",
+                SystemOptionTile(icon: "power", title: L("登录时自动启动"),
+                                 detail: L("登录 macOS 时自动启动 Armoury Crate（用户级 LaunchAgent）。"),
                                  status: app.launchAtLogin ? "ON" : "OFF",
                                  active: app.launchAtLogin, accent: accent) {
                     app.setLaunchAtLogin(!app.launchAtLogin)
                 }
-                SystemOptionTile(icon: "cpu", title: "菜单栏 CPU",
-                                 detail: "在菜单栏显示实时 CPU 使用率，点开可切换性能模式。",
+                SystemOptionTile(icon: "cpu", title: L("菜单栏 CPU"),
+                                 detail: L("在菜单栏显示实时 CPU 使用率，点开可切换性能模式。"),
                                  status: app.showMenuBar ? "ON" : "OFF",
                                  active: app.showMenuBar, accent: accent) {
                     app.showMenuBar.toggle()
                 }
-                SystemOptionTile(icon: "timer", title: "刷新间隔",
-                                 detail: "监控数据的采样周期，点击切换 0.5 / 1 / 2 / 5 秒。",
+                SystemOptionTile(icon: "timer", title: L("刷新间隔"),
+                                 detail: L("监控数据的采样周期，点击切换 0.5 / 1 / 2 / 5 秒。"),
                                  status: refreshIntervalLabel, active: false, accent: accent) {
                     cycleRefreshInterval()
                 }
-                SystemOptionTile(icon: "house", title: "启动页面",
-                                 detail: "下次打开应用时进入的页面，点击切换。",
+                SystemOptionTile(icon: "house", title: L("启动页面"),
+                                 detail: L("下次打开应用时进入的页面，点击切换。"),
                                  status: app.launchPage.chineseTitle, active: false, accent: accent) {
                     cycleLaunchPage()
                 }
-                SystemOptionTile(icon: "pencil", title: "设备名称",
-                                 detail: "首页和设备页显示的笔记本名称。",
-                                 status: "修改", active: false, accent: accent) {
+                SystemOptionTile(icon: "pencil", title: L("设备名称"),
+                                 detail: L("首页和设备页显示的笔记本名称。"),
+                                 status: L("修改"), active: false, accent: accent) {
                     renameDraft = displayName
                     showRenameAlert = true
                 }
@@ -187,7 +187,7 @@ struct SystemSettingsView: View {
                 MessageBanner(message: StatusMessage(text: error, isError: true))
             }
 
-            Text("CPU 核心数为只读硬件信息。macOS 不允许运行时关闭核心；风扇曲线、GPU 功耗墙、独显直连和电池充电上限需要 ASUS 固件/驱动，因此这里不提供这些设置。")
+            Text(L("CPU 核心数为只读硬件信息。macOS 不允许运行时关闭核心；风扇曲线、GPU 功耗墙、独显直连和电池充电上限需要 ASUS 固件/驱动，因此这里不提供这些设置。"))
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(Pal.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -225,13 +225,13 @@ struct SystemSettingsView: View {
     private var cpuCoreBar: some View {
         HStack(alignment: .center, spacing: 9) {
             HStack(spacing: 6) {
-                Text("CPU 核心设置")
+                Text(L("CPU 核心设置"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Pal.textPrimary)
                 Image(systemName: "info.circle")
                     .font(.system(size: 11))
                     .foregroundStyle(Pal.textTertiary)
-                    .help("这是 CPU 的只读拓扑。macOS 不允许关闭 P-Core / E-Core。")
+                    .help(L("这是 CPU 的只读拓扑。macOS 不允许关闭 P-Core / E-Core。"))
             }
             Spacer(minLength: 12)
             HStack(spacing: 8) {
@@ -241,7 +241,7 @@ struct SystemSettingsView: View {
                 coreValueBox(eCoreCount.map(String.init) ?? "—")
             }
             .opacity(0.7)
-            Text("只读")
+            Text(L("只读"))
                 .font(.system(size: 9, weight: .bold, design: .monospaced))
                 .foregroundStyle(Pal.textTertiary)
                 .padding(.horizontal, 7)
@@ -286,7 +286,7 @@ struct SystemSettingsView: View {
         return VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("内存使用")
+                    Text(L("内存使用"))
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Pal.textPrimary)
                     Spacer()
@@ -298,7 +298,7 @@ struct SystemSettingsView: View {
                     .tint(accent.primary)
                     .scaleEffect(x: 1, y: 1.5, anchor: .center)
                 HStack {
-                    Text("总内存").font(.system(size: 10.5)).foregroundStyle(Pal.textTertiary)
+                    Text(L("总内存")).font(.system(size: 10.5)).foregroundStyle(Pal.textTertiary)
                     Spacer()
                     Text(Fmt.bytes(m.total))
                         .font(.system(size: 10.5, weight: .medium, design: .monospaced))
@@ -309,21 +309,21 @@ struct SystemSettingsView: View {
             .background(Pal.panel)
 
             VStack(alignment: .leading, spacing: 0) {
-                metricRow("App 内存", Fmt.bytes(m.app))
+                metricRow(L("App 内存"), Fmt.bytes(m.app))
                 metricDivider
-                metricRow("联动内存", Fmt.bytes(m.wired))
+                metricRow(L("联动内存"), Fmt.bytes(m.wired))
                 metricDivider
-                metricRow("已压缩", Fmt.bytes(m.compressed))
+                metricRow(L("已压缩"), Fmt.bytes(m.compressed))
                 metricDivider
-                metricRow("已缓存", Fmt.bytes(m.cached))
+                metricRow(L("已缓存"), Fmt.bytes(m.cached))
                 metricDivider
-                metricRow("交换空间", "\(Fmt.bytes(m.swapUsed)) / \(Fmt.bytes(m.swapTotal))")
+                metricRow(L("交换空间"), "\(Fmt.bytes(m.swapUsed)) / \(Fmt.bytes(m.swapTotal))")
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
             .background(Pal.panel)
 
-            Text("macOS 的内存由系统统一调度，这里显示实时状态；Windows 版 Armoury Crate 的内存设置项无法直接应用到 macOS。")
+            Text(L("macOS 的内存由系统统一调度，这里显示实时状态；Windows 版 Armoury Crate 的内存设置项无法直接应用到 macOS。"))
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(Pal.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -343,7 +343,7 @@ struct SystemSettingsView: View {
                     Text(monitor.gpuName)
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Pal.textPrimary)
-                    Text("当前显卡 · 只读状态")
+                    Text(L("当前显卡 · 只读状态"))
                         .font(.system(size: 10))
                         .foregroundStyle(Pal.textTertiary)
                 }
@@ -353,13 +353,13 @@ struct SystemSettingsView: View {
             .background(Pal.panel)
 
             VStack(alignment: .leading, spacing: 0) {
-                metricRow("GPU 使用率", gpu?.utilization.map { Fmt.percent($0) } ?? "—")
+                metricRow(L("GPU 使用率"), gpu?.utilization.map { Fmt.percent($0) } ?? "—")
                 metricDivider
-                metricRow("显存占用", gpu?.memoryUtilization.map { Fmt.percent($0) } ?? "—")
+                metricRow(L("显存占用"), gpu?.memoryUtilization.map { Fmt.percent($0) } ?? "—")
                 metricDivider
-                metricRow("温度", gpu?.temperatureC.map { String(format: "%.0f °C", $0) } ?? "—")
+                metricRow(L("温度"), gpu?.temperatureC.map { String(format: "%.0f °C", $0) } ?? "—")
                 metricDivider
-                metricRow("频率 / 电压", "—")
+                metricRow(L("频率 / 电压"), "—")
                 metricDivider
                 metricRow("Max TGP", "—")
             }
@@ -367,7 +367,7 @@ struct SystemSettingsView: View {
             .padding(.vertical, 6)
             .background(Pal.panel)
 
-            Text("GPU 功耗墙、独显直连 / MUX、超频等 Windows 版设置依赖 ASUS 驱动，macOS 无法控制；此页只显示本机能读到的 GPU 运行状态。")
+            Text(L("GPU 功耗墙、独显直连 / MUX、超频等 Windows 版设置依赖 ASUS 驱动，macOS 无法控制；此页只显示本机能读到的 GPU 运行状态。"))
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(Pal.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -385,10 +385,10 @@ struct SystemSettingsView: View {
                     Image(systemName: "keyboard")
                         .font(.system(size: 30, weight: .light))
                         .foregroundStyle(Pal.textTertiary)
-                    Text("未识别到内建 N-KEY 键盘")
+                    Text(L("未识别到内建 N-KEY 键盘"))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Pal.textSecondary)
-                    Text("确认应用已在「系统设置 → 隐私与安全性 → 输入监控」中授权后重新打开。")
+                    Text(L("确认应用已在「系统设置 → 隐私与安全性 → 输入监控」中授权后重新打开。"))
                         .font(.system(size: 10.5))
                         .foregroundStyle(Pal.textTertiary)
                 }
@@ -409,7 +409,7 @@ struct SystemSettingsView: View {
                         .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(accent.primary)
                         .frame(width: 24)
-                    Text("系统输出音量")
+                    Text(L("系统输出音量"))
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Pal.textPrimary)
                     Spacer()
@@ -424,14 +424,14 @@ struct SystemSettingsView: View {
                 })
                 .tint(accent.primary)
 
-                Toggle("静音", isOn: $audioMuted)
+                Toggle(L("静音"), isOn: $audioMuted)
                     .toggleStyle(.switch)
                     .tint(accent.primary)
                     .onChange(of: audioMuted) { _, newValue in
                         if audioLoaded { applyAudioMuted(newValue) }
                     }
 
-                Text("这里调的是 macOS 当前默认输出设备的音量；与 Windows 版 Armoury Crate 的麦克风降噪等音频功能无关。")
+                Text(L("这里调的是 macOS 当前默认输出设备的音量；与 Windows 版 Armoury Crate 的麦克风降噪等音频功能无关。"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -439,7 +439,7 @@ struct SystemSettingsView: View {
             .padding(16)
             .background(Pal.panel)
 
-            Button("刷新系统音量") { loadAudio(force: true) }
+            Button(L("刷新系统音量")) { loadAudio(force: true) }
                 .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
         }
     }

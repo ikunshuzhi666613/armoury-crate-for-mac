@@ -10,9 +10,9 @@ enum PerformanceMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .silent: return "静音"
-        case .balanced: return "平衡"
-        case .turbo: return "极速"
+        case .silent: return L("静音")
+        case .balanced: return L("平衡")
+        case .turbo: return L("极速")
         }
     }
 
@@ -34,20 +34,20 @@ enum PerformanceMode: String, CaseIterable, Identifiable {
 
     var tagline: String {
         switch self {
-        case .silent: return "低功耗 · 更安静"
-        case .balanced: return "日常使用 · 自动调度"
-        case .turbo: return "释放性能 · 保持唤醒"
+        case .silent: return L("低功耗 · 更安静")
+        case .balanced: return L("日常使用 · 自动调度")
+        case .turbo: return L("释放性能 · 保持唤醒")
         }
     }
 
     var detail: String {
         switch self {
         case .silent:
-            return "开启 macOS 低电量模式，降低 CPU 频率上限与后台活动，适合离电办公。"
+            return L("开启 macOS 低电量模式，降低 CPU 频率上限与后台活动，适合离电办公。")
         case .balanced:
-            return "关闭低电量模式，由 macOS 的调度器在性能与续航之间自动平衡。"
+            return L("关闭低电量模式，由 macOS 的调度器在性能与续航之间自动平衡。")
         case .turbo:
-            return "关闭低电量模式，并可阻止空闲睡眠，让持续负载任务保持高性能状态。"
+            return L("关闭低电量模式，并可阻止空闲睡眠，让持续负载任务保持高性能状态。")
         }
     }
 
@@ -104,12 +104,12 @@ final class PerformanceController: ObservableObject {
 
     var lowPowerAny: Bool { (lowPowerAC ?? false) || (lowPowerBattery ?? false) }
     var lowPowerAll: Bool { (lowPowerAC ?? false) && (lowPowerBattery ?? false) }
-    var powerSourceLabel: String { onACPower ? "交流电源" : "电池供电" }
+    var powerSourceLabel: String { onACPower ? L("交流电源") : L("电池供电") }
 
     var powerModeSummary: String {
-        if lowPowerAll { return "低电量模式：已开启（AC + 电池）" }
-        if lowPowerAny { return "低电量模式：仅部分电源开启" }
-        return "低电量模式：已关闭"
+        if lowPowerAll { return L("低电量模式：已开启（AC + 电池）") }
+        if lowPowerAny { return L("低电量模式：仅部分电源开启") }
+        return L("低电量模式：已关闭")
     }
 
     // MARK: - Initial state
@@ -181,13 +181,13 @@ final class PerformanceController: ObservableObject {
             if result.status == 0 {
                 self.refreshAfterDelay()
                 self.applyLocally(mode)
-                self.message = StatusMessage(text: "已应用「\(mode.title)」模式", isError: false)
+                self.message = StatusMessage(text: L("已应用「\(mode.title)」模式"), isError: false)
             } else {
                 let raw = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
                 if raw.contains("User canceled") || raw.contains("-128") || raw.localizedCaseInsensitiveContains("cancel") {
-                    self.message = StatusMessage(text: "已取消管理员授权，设置未更改。", isError: true)
+                    self.message = StatusMessage(text: L("已取消管理员授权，设置未更改。"), isError: true)
                 } else {
-                    self.message = StatusMessage(text: "授权或 pmset 执行失败：\(raw.isEmpty ? "退出码 \(result.status)" : raw)", isError: true)
+                    self.message = StatusMessage(text: L("授权或 pmset 执行失败：\(raw.isEmpty ? L("退出码 \(result.status)") : raw)"), isError: true)
                 }
             }
         }
@@ -206,7 +206,7 @@ final class PerformanceController: ObservableObject {
                 case .balanced, .turbo: ok = !self.lowPowerAny
                 }
                 if !ok {
-                    self.message = StatusMessage(text: "pmset 已返回成功，但系统低电量状态没有变化，请检查电源设置。", isError: true)
+                    self.message = StatusMessage(text: L("pmset 已返回成功，但系统低电量状态没有变化，请检查电源设置。"), isError: true)
                 }
             }
         }
@@ -242,7 +242,7 @@ final class PerformanceController: ObservableObject {
             caffeinateActive = true
         } catch {
             caffeinateActive = false
-            message = StatusMessage(text: "无法启动 caffeinate：\(error.localizedDescription)", isError: true)
+            message = StatusMessage(text: L("无法启动 caffeinate：\(error.localizedDescription)"), isError: true)
         }
     }
 

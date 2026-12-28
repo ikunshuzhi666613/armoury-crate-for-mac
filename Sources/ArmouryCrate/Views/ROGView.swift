@@ -23,8 +23,8 @@ struct ROGView: View {
 
         var title: String {
             switch self {
-            case .sync: return "同步设备"
-            case .aura: return "Aura灯效"
+            case .sync: return L("同步设备")
+            case .aura: return L("Aura灯效")
             }
         }
     }
@@ -67,7 +67,7 @@ struct ROGView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("灯效 & Aura Sync")
+                Text(L("灯效 & Aura Sync"))
                     .font(.system(size: 26, weight: .heavy))
                     .foregroundStyle(Pal.textPrimary)
 
@@ -83,10 +83,10 @@ struct ROGView: View {
                 .environmentObject(app)
                 .environmentObject(peripherals)
         }
-        .alert("连接 Hue", isPresented: $showHueAlert) {
-            Button("好", role: .cancel) {}
+        .alert(L("连接 Hue"), isPresented: $showHueAlert) {
+            Button(L("好"), role: .cancel) {}
         } message: {
-            Text("当前 macOS 版还没有接入 Hue 桥接协议。")
+            Text(L("当前 macOS 版还没有接入 Hue 桥接协议。"))
         }
     }
 
@@ -135,9 +135,9 @@ struct ROGView: View {
     private var syncTab: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("勾选要启用 Aura Sync 神光同步的设备；每个设备的统一灯效在「Aura灯效」里调整，点“设置设备灯光”可单独设置该设备。")
-                Text("*是否支持设备灯效因型号而异")
-                Text("有关 Windows 动态照明的详细信息，请参阅 FAQ。")
+                Text(L("勾选要启用 Aura Sync 神光同步的设备；每个设备的统一灯效在「Aura灯效」里调整，点“设置设备灯光”可单独设置该设备。"))
+                Text(L("*是否支持设备灯效因型号而异"))
+                Text(L("有关 Windows 动态照明的详细信息，请参阅 FAQ。"))
             }
             .font(.system(size: 10.5, weight: .regular))
             .foregroundStyle(Pal.textSecondary)
@@ -148,7 +148,7 @@ struct ROGView: View {
                 } label: {
                     HStack(spacing: 7) {
                         checkbox(allSelected, size: 14)
-                        Text("全选")
+                        Text(L("全选"))
                             .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(Pal.textPrimary)
                     }
@@ -206,7 +206,7 @@ struct ROGView: View {
                 }
                 .buttonStyle(.plain)
                 .padding(5)
-                .help(selected ? "不参与同步" : "参与同步")
+                .help(selected ? L("不参与同步") : L("参与同步"))
             }
 
             LinearGradient(colors: [Color(hex: 0x1BCB83), Color(hex: 0x18B6D9),
@@ -225,7 +225,7 @@ struct ROGView: View {
                     editorDevice = device
                 }
             } label: {
-                Text(controllable ? "设置设备灯光" : "设备详情")
+                Text(controllable ? L("设置设备灯光") : L("设备详情"))
                     .font(.system(size: 9.5, weight: .semibold))
                     .foregroundStyle(controllable ? Pal.textPrimary : Pal.textSecondary)
                     .frame(maxWidth: .infinity)
@@ -244,10 +244,10 @@ struct ROGView: View {
             Image(systemName: "lightbulb")
                 .font(.system(size: 28, weight: .light))
                 .foregroundStyle(Pal.textTertiary)
-            Text("没有发现可显示的 ROG 设备")
+            Text(L("没有发现可显示的 ROG 设备"))
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Pal.textSecondary)
-            Text("插上外设后会自动刷新。")
+            Text(L("插上外设后会自动刷新。"))
                 .font(.system(size: 10))
                 .foregroundStyle(Pal.textTertiary)
         }
@@ -260,10 +260,10 @@ struct ROGView: View {
         VStack(spacing: 12) {
             HStack(alignment: .center, spacing: 9) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Aura 性能模式")
+                    Text(L("Aura 性能模式"))
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(Pal.textPrimary)
-                    Text("若 Aura Sync 同步设备的灯效出现卡顿，开启 Aura 性能模式并选择流畅度以提升灯效流畅度。")
+                    Text(L("若 Aura Sync 同步设备的灯效出现卡顿，开启 Aura 性能模式并选择流畅度以提升灯效流畅度。"))
                         .font(.system(size: 9.5, weight: .regular))
                         .foregroundStyle(Pal.textTertiary)
                         .lineLimit(2)
@@ -291,16 +291,16 @@ struct ROGView: View {
 
             HStack(alignment: .center, spacing: 9) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("连接 Hue")
+                    Text(L("连接 Hue"))
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(Pal.textPrimary)
-                    Text("请确认 Hue 桥接器与您的系统已连接至同一网络环境，并确保已通过 Hue 的附属应用程序检查及更新 Hue 桥接器固件至最新版本。")
+                    Text(L("请确认 Hue 桥接器与您的系统已连接至同一网络环境，并确保已通过 Hue 的附属应用程序检查及更新 Hue 桥接器固件至最新版本。"))
                         .font(.system(size: 9.5, weight: .regular))
                         .foregroundStyle(Pal.textTertiary)
                         .lineLimit(2)
                 }
                 Spacer(minLength: 8)
-                Button("搜索设备") { showHueAlert = true }
+                Button(L("搜索设备")) { showHueAlert = true }
                     .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
                     .controlSize(.small)
             }
@@ -314,24 +314,24 @@ struct ROGView: View {
 
     private var auraTab: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("这里调整的是「同步设备」中已启用 Aura Sync 的设备共用的灯效和颜色。单独设置某台设备，请从「设备」页进入该设备的详情。")
+            Text(L("这里调整的是「同步设备」中已启用 Aura Sync 的设备共用的灯效和颜色。单独设置某台设备，请从「设备」页进入该设备的详情。"))
                 .font(.system(size: 10.5))
                 .foregroundStyle(Pal.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             if selectedDevices.isEmpty {
-                Text("当前没有启用神光同步的设备。请到「同步设备」里勾选要启用的设备。")
+                Text(L("当前没有启用神光同步的设备。请到「同步设备」里勾选要启用的设备。"))
                     .font(.system(size: 11))
                     .foregroundStyle(Pal.textTertiary)
                     .padding(.top, 20)
             } else if syncableDevices.isEmpty {
-                Text("已勾选的设备没有可写的灯光接口。请换一个支持灯光控制的设备。")
+                Text(L("已勾选的设备没有可写的灯光接口。请换一个支持灯光控制的设备。"))
                     .font(.system(size: 11))
                     .foregroundStyle(Pal.textTertiary)
                     .padding(.top, 20)
             } else {
                 syncAllCard
-                Text("已启用 Aura Sync：" + syncableDevices.map { ROGDisplayName.name(for: $0, builtInName: displayName) }.joined(separator: "  ·  "))
+                Text(L("已启用 Aura Sync：") + syncableDevices.map { ROGDisplayName.name(for: $0, builtInName: displayName) }.joined(separator: "  ·  "))
                     .font(.system(size: 9.5, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -406,14 +406,14 @@ struct ROGView: View {
 
     private func syncDisplayTitle(_ effect: AuraEffect) -> String {
         switch effect {
-        case .staticColor: return "恒亮"
-        case .spectrumCycle: return "彩色循环"
-        case .rainbowWave: return "彩虹"
-        case .pulse: return "闪烁"
-        case .starryNight: return "繁星"
-        case .reactive: return "触发"
-        case .current: return "流光"
-        case .strobing: return "频闪"
+        case .staticColor: return L("恒亮")
+        case .spectrumCycle: return L("彩色循环")
+        case .rainbowWave: return L("彩虹")
+        case .pulse: return L("闪烁")
+        case .starryNight: return L("繁星")
+        case .reactive: return L("触发")
+        case .current: return L("流光")
+        case .strobing: return L("频闪")
         default: return effect.title
         }
     }
@@ -445,34 +445,34 @@ struct ROGView: View {
         return VStack(alignment: .leading, spacing: 13) {
             HStack(alignment: .center, spacing: 8) {
                 SlashRule(tint: accent.primary)
-                Text("基本灯效")
+                Text(L("基本灯效"))
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Pal.textPrimary)
                 Spacer(minLength: 8)
-                Text("已启用神光同步 \(targets.count) 台" + (skipped > 0 ? " · 跳过 \(skipped) 台" : ""))
+                Text(L("已启用神光同步 \(targets.count) 台") + (skipped > 0 ? L(" · 跳过 \(skipped) 台") : ""))
                     .font(.system(size: 9.5, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
-                Button("设置") { withAnimation(.easeInOut(duration: 0.16)) { showSyncOptions.toggle() } }
+                Button(L("设置")) { withAnimation(.easeInOut(duration: 0.16)) { showSyncOptions.toggle() } }
                     .buttonStyle(SyncOutlineButtonStyle())
-                Button("恢复默认值") { resetSyncSetting() }
+                Button(L("恢复默认值")) { resetSyncSetting() }
                     .buttonStyle(SyncOutlineButtonStyle())
             }
 
-            Text("点击灯效或颜色后立即写入所有已启用 Aura Sync 的设备，不需要再点应用；这里只显示所有已启用设备共同支持的灯效。彩虹仅在其他设备都支持时出现；龙鳞 Ace 与 ROG PELTA 可用彩色循环兼容。")
+            Text(L("点击灯效或颜色后立即写入所有已启用 Aura Sync 的设备，不需要再点应用；这里只显示所有已启用设备共同支持的灯效。彩虹仅在其他设备都支持时出现；龙鳞 Ace 与 ROG PELTA 可用彩色循环兼容。"))
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(Pal.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
 
             let rainbowBlockers = syncableDevices.filter { !allowsRainbowColorCycleFallback($0) && !$0.lightingSupport.effects.contains(.rainbowWave) }
             if !common.contains(.rainbowWave) && !rainbowBlockers.isEmpty {
-                Text("彩虹未显示：已启用的 \(rainbowBlockers.map(\.name).joined(separator: "、")) 不支持彩虹。取消勾选后可恢复。")
+                Text(L("彩虹未显示：已启用的 \(rainbowBlockers.map(\.name).joined(separator: "、")) 不支持彩虹。取消勾选后可恢复。"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Pal.warning)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if common.isEmpty || targets.isEmpty {
-                Text("当前所选设备没有共同可写的灯效接口。")
+                Text(L("当前所选设备没有共同可写的灯效接口。"))
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(Pal.warning)
             } else {
@@ -496,12 +496,12 @@ struct ROGView: View {
                             let fallbackNames = targets
                                 .filter { syncTargetEffect(for: effectiveSyncEffect, device: $0) != effectiveSyncEffect }
                                 .map(\.name).joined(separator: "、")
-                            Text("已启用设备里有 \(fallbackCount) 台（\(fallbackNames)）没有彩虹模式，会自动用「彩色循环」兼容。")
+                            Text(L("已启用设备里有 \(fallbackCount) 台（\(fallbackNames)）没有彩虹模式，会自动用「彩色循环」兼容。"))
                                 .font(.system(size: 9.5, weight: .medium))
                                 .foregroundStyle(Pal.textTertiary)
                         }
                         if skipped > 0 {
-                            Text("已勾选的设备里有 \(skipped) 台没有可写灯光接口，会跳过同步。")
+                            Text(L("已勾选的设备里有 \(skipped) 台没有可写灯光接口，会跳过同步。"))
                                 .font(.system(size: 9.5, weight: .medium))
                                 .foregroundStyle(Pal.textTertiary)
                         }
@@ -586,10 +586,10 @@ struct ROGView: View {
                 Image(systemName: syncGlyph(effectiveSyncEffect))
                     .font(.system(size: 52, weight: .light))
                     .foregroundStyle(accent.primary)
-                Text("设备与 Aura Sync 同步中")
+                Text(L("设备与 Aura Sync 同步中"))
                     .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(Pal.textPrimary)
-                Text("已启用 \(syncableDevices.count) 台设备")
+                Text(L("已启用 \(syncableDevices.count) 台设备"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
             }
@@ -600,7 +600,7 @@ struct ROGView: View {
 
             if canSyncBrightness {
                 HStack {
-                    Text("亮度")
+                    Text(L("亮度"))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Pal.textSecondary)
                     Spacer()
@@ -611,18 +611,18 @@ struct ROGView: View {
                 Slider(value: $syncSetting.brightness, in: 0.05...1.0)
                     .tint(accent.primary)
             } else {
-                Text("亮度按各设备分别设置")
+                Text(L("亮度按各设备分别设置"))
                     .font(.system(size: 9.5, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
             }
 
             if canSyncSpeed {
                 HStack {
-                    Text("统一速度")
+                    Text(L("统一速度"))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Pal.textSecondary)
                     Spacer()
-                    Text(["", "慢", "标准", "快"][min(3, max(1, syncSetting.speed))])
+                    Text(["", L("慢"), L("标准"), L("快")][min(3, max(1, syncSetting.speed))])
                         .font(.system(size: 10.5, weight: .bold, design: .monospaced))
                         .foregroundStyle(Pal.textPrimary)
                 }
@@ -634,7 +634,7 @@ struct ROGView: View {
                 .tint(accent.primary)
 
                 if !syncSpeedUnsupportedNames.isEmpty {
-                    Text("鼠标 / 耳机没有速度字段，保持各自速度：\(syncSpeedUnsupportedNames.joined(separator: "、"))")
+                    Text(L("鼠标 / 耳机没有速度字段，保持各自速度：\(syncSpeedUnsupportedNames.joined(separator: "、"))"))
                         .font(.system(size: 9))
                         .foregroundStyle(Pal.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -642,7 +642,7 @@ struct ROGView: View {
                 }
             }
 
-            Text("切换灯效 / 调整速度后立即生效 · 无需再点应用")
+            Text(L("切换灯效 / 调整速度后立即生效 · 无需再点应用"))
                 .font(.system(size: 9))
                 .foregroundStyle(Pal.textTertiary)
                 .padding(.top, 7)
@@ -655,7 +655,7 @@ struct ROGView: View {
 
     private var syncColorOptions: some View {
         HStack(spacing: 8) {
-            Text("统一颜色")
+            Text(L("统一颜色"))
                 .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(Pal.textSecondary)
             if effectiveSyncEffect.usesColor {
@@ -676,9 +676,9 @@ struct ROGView: View {
                 }
                 ColorPicker("", selection: syncColorBinding, supportsOpacity: false)
                     .labelsHidden()
-                    .help("统一自定义颜色")
+                    .help(L("统一自定义颜色"))
             } else {
-                Text("这个灯效由设备固件生成颜色")
+                Text(L("这个灯效由设备固件生成颜色"))
                     .font(.system(size: 10))
                     .foregroundStyle(Pal.textTertiary)
             }
@@ -699,12 +699,12 @@ struct ROGView: View {
 
     private var syncColorPresets: [SyncColorPreset] {
         [
-            .init(name: "ROG 红", red: 1.0, green: 0.176, blue: 0.333),
-            .init(name: "熔岩橙", red: 1.0, green: 0.541, blue: 0.239),
-            .init(name: "赛博青", red: 0.133, green: 0.898, blue: 1.0),
-            .init(name: "钴蓝", red: 0.302, green: 0.549, blue: 1.0),
-            .init(name: "暗夜紫", red: 0.659, green: 0.522, blue: 1.0),
-            .init(name: "纯白", red: 0.949, green: 0.961, blue: 0.98),
+            .init(name: L("ROG 红"), red: 1.0, green: 0.176, blue: 0.333),
+            .init(name: L("熔岩橙"), red: 1.0, green: 0.541, blue: 0.239),
+            .init(name: L("赛博青"), red: 0.133, green: 0.898, blue: 1.0),
+            .init(name: L("钴蓝"), red: 0.302, green: 0.549, blue: 1.0),
+            .init(name: L("暗夜紫"), red: 0.659, green: 0.522, blue: 1.0),
+            .init(name: L("纯白"), red: 0.949, green: 0.961, blue: 0.98),
         ]
     }
 
@@ -743,7 +743,7 @@ struct ROGView: View {
         let targets = syncableDevices
         let effect = effectiveSyncEffect
         guard !targets.isEmpty, !availableSyncEffects.isEmpty else {
-            syncMessage = "当前所选设备没有共同可写的灯效。"
+            syncMessage = L("当前所选设备没有共同可写的灯效。")
             syncMessageIsError = true
             return
         }
@@ -782,10 +782,10 @@ struct ROGView: View {
             UserDefaults.standard.set(data, forKey: "auraSyncSetting")
         }
         if failures.isEmpty {
-            syncMessage = "已同步到 \(success) 台设备 · \(syncDisplayTitle(effect))" + (fallbackCount > 0 ? "（\(fallbackCount) 台使用彩色循环兼容）" : "")
+            syncMessage = L("已同步到 \(success) 台设备 · \(syncDisplayTitle(effect))") + (fallbackCount > 0 ? L("（\(fallbackCount) 台使用彩色循环兼容）") : "")
             syncMessageIsError = false
         } else {
-            syncMessage = "成功 \(success) 台，失败 \(failures.count) 台：\(failures.first ?? "")"
+            syncMessage = L("成功 \(success) 台，失败 \(failures.count) 台：\(failures.first ?? "")")
             syncMessageIsError = true
         }
     }
@@ -832,8 +832,8 @@ private enum ROGDisplayName {
         if device.isBuiltIn { return builtInName }
         switch device.productID {
         case 0x193C: return "ROG FALCHION / FALCHION NX"
-        case 0x1B7E: return "ROG 魔导士 ACE HFX"
-        case 0x1A94, 0x1A92: return "ROG 龙鳞 Ace AimLab 合作版"
+        case 0x1B7E: return L("ROG 魔导士 ACE HFX")
+        case 0x1A94, 0x1A92: return L("ROG 龙鳞 Ace AimLab 合作版")
         case 0x1943: return "ROG DELTA S"
         case 0x19FC: return "ROG STRIX FLARE II ANIMATE"
         case 0x1B84: return "ROG PELTA (2.4GHz)"
@@ -857,7 +857,7 @@ private struct DeviceLightingSheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("设置设备灯光")
+                        Text(L("设置设备灯光"))
                             .font(.system(size: 22, weight: .heavy))
                             .foregroundStyle(Pal.textPrimary)
                         Text(ROGDisplayName.name(for: device, builtInName: builtInName))
@@ -865,7 +865,7 @@ private struct DeviceLightingSheet: View {
                             .foregroundStyle(Pal.textSecondary)
                     }
                     Spacer()
-                    Button("完成") { dismiss() }
+                    Button(L("完成")) { dismiss() }
                         .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
                 }
 
@@ -894,7 +894,7 @@ private struct DeviceLightingSheet: View {
                 if device.lightingSupport.isControllable {
                     LightingPanel(device: device, accent: accent)
                 } else {
-                    Text("这只设备当前没有可写的灯光接口。")
+                    Text(L("这只设备当前没有可写的灯光接口。"))
                         .font(.system(size: 12))
                         .foregroundStyle(Pal.textTertiary)
                         .padding(.top, 16)
@@ -929,14 +929,14 @@ struct LightingPanel: View {
     }
 
     private let presets: [Preset] = [
-        Preset(id: "ROG 红", red: 1.0, green: 0.176, blue: 0.333),
-        Preset(id: "熔岩橙", red: 1.0, green: 0.541, blue: 0.239),
-        Preset(id: "电光绿", red: 0.714, green: 1.0, blue: 0.231),
-        Preset(id: "赛博青", red: 0.133, green: 0.898, blue: 1.0),
-        Preset(id: "钴蓝", red: 0.302, green: 0.549, blue: 1.0),
-        Preset(id: "暗夜紫", red: 0.659, green: 0.522, blue: 1.0),
-        Preset(id: "霓虹粉", red: 1.0, green: 0.357, blue: 0.784),
-        Preset(id: "纯白", red: 0.949, green: 0.961, blue: 0.98),
+        Preset(id: L("ROG 红"), red: 1.0, green: 0.176, blue: 0.333),
+        Preset(id: L("熔岩橙"), red: 1.0, green: 0.541, blue: 0.239),
+        Preset(id: L("电光绿"), red: 0.714, green: 1.0, blue: 0.231),
+        Preset(id: L("赛博青"), red: 0.133, green: 0.898, blue: 1.0),
+        Preset(id: L("钴蓝"), red: 0.302, green: 0.549, blue: 1.0),
+        Preset(id: L("暗夜紫"), red: 0.659, green: 0.522, blue: 1.0),
+        Preset(id: L("霓虹粉"), red: 1.0, green: 0.357, blue: 0.784),
+        Preset(id: L("纯白"), red: 0.949, green: 0.961, blue: 0.98),
     ]
 
     private var colorBinding: Binding<Color> {
@@ -957,7 +957,7 @@ struct LightingPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("AURA 灯光")
+                Text(L("AURA 灯光"))
                     .font(.system(size: 11, weight: .bold, design: .monospaced))
                     .tracking(1.2)
                     .foregroundStyle(accent.primary)
@@ -970,7 +970,7 @@ struct LightingPanel: View {
                     .toggleStyle(.switch)
                     .tint(accent.primary)
                     .controlSize(.small)
-                Text(setting.enabled ? "灯光开启" : "灯光关闭")
+                Text(setting.enabled ? L("灯光开启") : L("灯光关闭"))
                     .font(.system(size: 10.5, weight: .semibold))
                     .foregroundStyle(setting.enabled ? Pal.textSecondary : Pal.textTertiary)
             }
@@ -1009,15 +1009,15 @@ struct LightingPanel: View {
                         .buttonStyle(.plain)
                     }
                     Spacer(minLength: 4)
-                    ColorPicker("自定义颜色", selection: colorBinding, supportsOpacity: false)
+                    ColorPicker(L("自定义颜色"), selection: colorBinding, supportsOpacity: false)
                         .labelsHidden()
-                        .help("自定义灯光颜色")
+                        .help(L("自定义灯光颜色"))
                 }
             } else {
                 HStack(spacing: 6) {
                     Image(systemName: "wand.and.stars")
                         .font(.system(size: 10, weight: .semibold))
-                    Text("「\(setting.effect.title)」使用键盘固件生成的色彩，不需要选择颜色；仍可调整亮度与速度。")
+                    Text(L("「\(setting.effect.title)」使用键盘固件生成的色彩，不需要选择颜色；仍可调整亮度与速度。"))
                         .font(.system(size: 10.5, weight: .medium))
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
@@ -1031,7 +1031,7 @@ struct LightingPanel: View {
 
             if device.lightingSupport.supportsBrightnessControl {
                 HStack(spacing: 10) {
-                    Text("亮度")
+                    Text(L("亮度"))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Pal.textSecondary)
                     Slider(value: $setting.brightness, in: 0.05...1.0)
@@ -1044,15 +1044,15 @@ struct LightingPanel: View {
                 }
             } else {
                 Text(device.lightingSupport == .auraLaptopKeyboard
-                     ? "内建键盘的亮度请用 Fn+F2 / F3 背光键调节；此页只写入 Aura 光效。"
-                     : "ROG DELTA S 的亮度由耳机自身控制；此页写入灯效模式与颜色。")
+                     ? L("内建键盘的亮度请用 Fn+F2 / F3 背光键调节；此页只写入 Aura 光效。")
+                     : L("ROG DELTA S 的亮度由耳机自身控制；此页写入灯效模式与颜色。"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
             }
 
             if device.lightingSupport.supportsAnimationSpeed && setting.effect.hasSpeed {
                 HStack(spacing: 10) {
-                    Text("动画速度")
+                    Text(L("动画速度"))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Pal.textSecondary)
                     Slider(value: Binding(
@@ -1060,7 +1060,7 @@ struct LightingPanel: View {
                         set: { setting.speed = Int($0.rounded()) }
                     ), in: 1...3, step: 1)
                     .tint(accent.primary)
-                    Text(["", "慢", "标准", "快"][min(3, max(1, setting.speed))])
+                    Text(["", L("慢"), L("标准"), L("快")][min(3, max(1, setting.speed))])
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Pal.textPrimary)
                         .frame(width: 38, alignment: .trailing)
@@ -1078,16 +1078,16 @@ struct LightingPanel: View {
                     Image(systemName: "lock.shield")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(Pal.warning)
-                    Text("macOS 把内建键盘的 HID 接口列入「输入监控」保护；首次使用需要授权。")
+                    Text(L("macOS 把内建键盘的 HID 接口列入「输入监控」保护；首次使用需要授权。"))
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Pal.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 4)
-                    Button("申请权限") {
+                    Button(L("申请权限")) {
                         _ = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
                     }
                     .buttonStyle(GhostButtonStyle(accent: accent.primary))
-                    Button("系统设置") {
+                    Button(L("系统设置")) {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
                             NSWorkspace.shared.open(url)
                         }
@@ -1105,7 +1105,7 @@ struct LightingPanel: View {
                 Image(systemName: "bolt.fill")
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(accent.primary)
-                Text("点击选项立即生效 · 无需再点应用")
+                Text(L("点击选项立即生效 · 无需再点应用"))
                     .font(.system(size: 9.5, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
 
@@ -1166,15 +1166,15 @@ struct LightingPanel: View {
     private var capabilityHint: String {
         switch device.lightingSupport {
         case .auraLaptopKeyboard:
-            return "由内建键盘 Aura 固件执行（asusd 0x5D 协议）；速度三档，方向固定。"
+            return L("由内建键盘 Aura 固件执行（asusd 0x5D 协议）；速度三档，方向固定。")
         case .auraHeadsetDeltaS:
-            return "双耳罩同步的耳机固件灯效（G-Helper I2C-bridge 协议）。"
+            return L("双耳罩同步的耳机固件灯效（G-Helper I2C-bridge 协议）。")
         case .auraMouseOmni:
-            return "通过 OMNI 通道 3 写入滚轮灯效；亮度 0–100%，无独立速度控制。"
+            return L("通过 OMNI 通道 3 写入滚轮灯效；亮度 0–100%，无独立速度控制。")
         default:
             return setting.effect.usesColor
-                ? "光效由键盘固件执行，亮度按 0–100% 生效；颜色为单色，速度分慢 / 标准 / 快三档。"
-                : "光效由键盘固件执行，亮度按 0–100% 生效；颜色由固件自动生成，速度分慢 / 标准 / 快三档。"
+                ? L("光效由键盘固件执行，亮度按 0–100% 生效；颜色为单色，速度分慢 / 标准 / 快三档。")
+                : L("光效由键盘固件执行，亮度按 0–100% 生效；颜色由固件自动生成，速度分慢 / 标准 / 快三档。")
         }
     }
 
@@ -1221,27 +1221,27 @@ struct LightingPanel: View {
             feedback = error
             feedbackIsError = true
         } else if !setting.enabled {
-            feedback = "已发送关闭灯光的指令"
+            feedback = L("已发送关闭灯光的指令")
             feedbackIsError = false
         } else if setting.effect == .staticColor {
             let r = Int((setting.red * 255).rounded())
             let g = Int((setting.green * 255).rounded())
             let b = Int((setting.blue * 255).rounded())
             if device.lightingSupport.supportsBrightnessControl {
-                feedback = String(format: "已发送 · #%02X%02X%02X · 亮度 %d%%", r, g, b, Int(setting.brightness * 100))
+                feedback = String(format: L("已发送 · #%02X%02X%02X · 亮度 %d%%"), r, g, b, Int(setting.brightness * 100))
             } else {
-                feedback = String(format: "已发送 · #%02X%02X%02X", r, g, b)
+                feedback = String(format: L("已发送 · #%02X%02X%02X"), r, g, b)
             }
             feedbackIsError = false
         } else {
-            var parts: [String] = ["已发送", setting.effect.title]
+            var parts: [String] = [L("已发送"), setting.effect.title]
             if device.lightingSupport.supportsBrightnessControl {
-                parts.append("亮度 \(Int(setting.effectBrightnessByte))%")
+                parts.append(L("亮度 \(Int(setting.effectBrightnessByte))%"))
             }
             if device.lightingSupport.supportsAnimationSpeed && setting.effect.hasSpeed {
-                parts.append("速度档 \(setting.speed)/3")
+                parts.append(L("速度档 \(setting.speed)/3"))
             }
-            if device.lightingSupport == .auraMouseOmni { parts.append("滚轮") }
+            if device.lightingSupport == .auraMouseOmni { parts.append(L("滚轮")) }
             feedback = parts.joined(separator: " · ")
             feedbackIsError = false
         }

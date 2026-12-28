@@ -63,7 +63,7 @@ struct LibraryView: View {
             Button {
                 scan()
             } label: {
-                Label(library.isScanning ? "扫描中…" : "扫描", systemImage: "arrow.clockwise")
+                Label(library.isScanning ? L("扫描中…") : L("扫描"), systemImage: "arrow.clockwise")
             }
             .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
             .disabled(library.isScanning)
@@ -71,7 +71,7 @@ struct LibraryView: View {
             Button {
                 addApplication()
             } label: {
-                Label("添加应用…", systemImage: "plus")
+                Label(L("添加应用…"), systemImage: "plus")
             }
             .buttonStyle(GhostButtonStyle(accent: accent.primary))
         }
@@ -83,7 +83,7 @@ struct LibraryView: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Pal.textTertiary)
-                TextField("搜索应用名称或 Bundle ID…", text: $query)
+                TextField(L("搜索应用名称或 Bundle ID…"), text: $query)
                     .textFieldStyle(.plain)
                     .font(.system(size: 12))
                     .foregroundStyle(Pal.textPrimary)
@@ -117,7 +117,7 @@ struct LibraryView: View {
             if library.isScanning {
                 ProgressView().controlSize(.small)
             }
-            Text("\(filtered.count) 个结果")
+            Text(L("\(filtered.count) 个结果"))
                 .font(.system(size: 10, weight: .medium, design: .monospaced))
                 .foregroundStyle(Pal.textTertiary)
         }
@@ -135,7 +135,7 @@ struct LibraryView: View {
     private func scanningState() -> some View {
         VStack(spacing: 12) {
             ProgressView()
-            Text("正在扫描应用程序…")
+            Text(L("正在扫描应用程序…"))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Pal.textSecondary)
         }
@@ -149,16 +149,16 @@ struct LibraryView: View {
             Image(systemName: query.isEmpty ? "gamecontroller" : "magnifyingglass")
                 .font(.system(size: 30, weight: .light))
                 .foregroundStyle(Pal.textTertiary)
-            Text(query.isEmpty ? (filter == .games ? "还没有发现游戏" : "这一分类暂时没有应用") : "没有匹配的应用")
+            Text(query.isEmpty ? (filter == .games ? L("还没有发现游戏") : L("这一分类暂时没有应用")) : L("没有匹配的应用"))
                 .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(Pal.textPrimary)
             Text(query.isEmpty
-                 ? "Steam 游戏会自动出现在这里，也可以用「添加应用…」手动加入任意 .app。"
-                 : "试试其他关键词，或清空搜索。")
+                 ? L("Steam 游戏会自动出现在这里，也可以用「添加应用…」手动加入任意 .app。")
+                 : L("试试其他关键词，或清空搜索。"))
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(Pal.textSecondary)
             if !query.isEmpty {
-                Button("清空搜索") { query = "" }
+                Button(L("清空搜索")) { query = "" }
                     .buttonStyle(GhostButtonStyle(accent: accent.primary))
                     .padding(.top, 2)
             }
@@ -173,12 +173,12 @@ struct LibraryView: View {
             Image(systemName: "folder")
                 .font(.system(size: 10))
                 .foregroundStyle(Pal.textTertiary)
-            Text("扫描路径：/Applications · ~/Applications · Steam common · 手动添加的应用。双击卡片或点击 ▶ 启动。")
+            Text(L("扫描路径：/Applications · ~/Applications · Steam common · 手动添加的应用。双击卡片或点击 ▶ 启动。"))
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(Pal.textTertiary)
             Spacer()
             if let last = library.lastScan {
-                Text("上次扫描 \(last.shortClock)")
+                Text(L("上次扫描 \(last.shortClock)"))
                     .font(.system(size: 9.5, design: .monospaced))
                     .foregroundStyle(Pal.textTertiary)
             }
@@ -192,9 +192,9 @@ struct LibraryView: View {
 
     private func addApplication() {
         let panel = NSOpenPanel()
-        panel.title = "添加应用程序"
-        panel.message = "选择一个 .app 应用（可多选）"
-        panel.prompt = "添加"
+        panel.title = L("添加应用程序")
+        panel.message = L("选择一个 .app 应用（可多选）")
+        panel.prompt = L("添加")
         panel.allowsMultipleSelection = true
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
@@ -241,7 +241,7 @@ struct AppCard: View {
                             .foregroundStyle(Pal.textTertiary)
                             .lineLimit(1)
                     }
-                    Text(item.isFromSteam ? "Steam · 游戏" : item.categoryLabel)
+                    Text(item.isFromSteam ? L("Steam · 游戏") : item.categoryLabel)
                         .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(Pal.textTertiary)
                         .lineLimit(1)
@@ -265,7 +265,7 @@ struct AppCard: View {
                     .overlay(Circle().strokeBorder(accent.primary.opacity(0.28), lineWidth: 1))
             }
             .buttonStyle(.plain)
-            .help("启动 \(item.name)")
+            .help(L("启动 \(item.name)"))
         }
         .padding(11)
         .background(
@@ -280,10 +280,10 @@ struct AppCard: View {
         .onHover { hovering = $0 }
         .onTapGesture(count: 2) { library.launch(item) }
         .contextMenu {
-            Button("启动") { library.launch(item) }
-            Button("在访达中显示") { library.reveal(item) }
+            Button(L("启动")) { library.launch(item) }
+            Button(L("在访达中显示")) { library.reveal(item) }
             Divider()
-            Button("复制路径") {
+            Button(L("复制路径")) {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(item.path, forType: .string)
             }

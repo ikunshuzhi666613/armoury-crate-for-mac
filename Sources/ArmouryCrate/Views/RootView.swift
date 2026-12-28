@@ -58,9 +58,9 @@ struct RootView: View {
                     }
             }
         }
-        .alert("需要管理员授权", isPresented: pendingAlertBinding) {
-            Button("继续") { performance.confirmPending() }
-            Button("取消", role: .cancel) { performance.cancelPending() }
+        .alert(L("需要管理员授权"), isPresented: pendingAlertBinding) {
+            Button(L("继续")) { performance.confirmPending() }
+            Button(L("取消"), role: .cancel) { performance.cancelPending() }
         } message: {
             Text(pendingAlertMessage)
         }
@@ -83,7 +83,7 @@ struct RootView: View {
         guard let mode = performance.pendingMode, let command = mode.pmsetCommand else {
             return ""
         }
-        return "切换到「\(mode.title)」模式需要修改系统电源设置（\(command)）。\n\nmacOS 随后会弹出管理员授权窗口，输入密码即可生效。不会安装任何驱动或后台服务。"
+        return L("切换到「\(mode.title)」模式需要修改系统电源设置（\(command)）。\n\nmacOS 随后会弹出管理员授权窗口，输入密码即可生效。不会安装任何驱动或后台服务。")
     }
 
     @ViewBuilder

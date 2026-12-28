@@ -37,7 +37,7 @@ struct MonitorView: View {
                 Text("System Monitor")
                     .font(.system(size: 26, weight: .heavy))
                     .foregroundStyle(Pal.textPrimary)
-                Text("SYSTEM TELEMETRY  //  \(Int(monitor.interval * 1000)) ms 采样 · \(monitor.history.count) 个采样点")
+                Text(L("SYSTEM TELEMETRY  //  \(Int(monitor.interval * 1000)) ms 采样 · \(monitor.history.count) 个采样点"))
                     .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                     .tracking(1.2)
                     .foregroundStyle(Pal.textTertiary)
@@ -46,7 +46,7 @@ struct MonitorView: View {
             Button {
                 monitor.isPaused.toggle()
             } label: {
-                Label(monitor.isPaused ? "继续采样" : "暂停采样",
+                Label(monitor.isPaused ? L("继续采样") : L("暂停采样"),
                       systemImage: monitor.isPaused ? "play.fill" : "pause.fill")
             }
             .buttonStyle(GhostButtonStyle(accent: monitor.isPaused ? accent.primary : Pal.textSecondary))
@@ -57,22 +57,22 @@ struct MonitorView: View {
 
     private func cpuCard(accent: AccentTheme, snapshot: SystemSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            CardTitle(text: "CPU 实时负载", trailing: "PROCESSOR")
+            CardTitle(text: L("CPU 实时负载"), trailing: "PROCESSOR")
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(Fmt.percent1(snapshot.cpu.total))
                     .font(.system(size: 34, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(Pal.textPrimary)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("用户  \(Fmt.percent1(snapshot.cpu.user))")
-                    Text("系统  \(Fmt.percent1(snapshot.cpu.system))")
+                    Text(L("用户  \(Fmt.percent1(snapshot.cpu.user))"))
+                    Text(L("系统  \(Fmt.percent1(snapshot.cpu.system))"))
                 }
                 .font(.system(size: 10.5, weight: .medium, design: .monospaced))
                 .foregroundStyle(Pal.textTertiary)
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("\(monitor.info.physicalCores) 核 / \(monitor.info.logicalCores) 线程")
-                    Text("平均负载  \(String(format: "%.2f", snapshot.loadAverage[0]))")
+                    Text(L("\(monitor.info.physicalCores) 核 / \(monitor.info.logicalCores) 线程"))
+                    Text(L("平均负载  \(String(format: "%.2f", snapshot.loadAverage[0]))"))
                 }
                 .font(.system(size: 10.5, weight: .medium, design: .monospaced))
                 .foregroundStyle(Pal.textTertiary)
@@ -106,7 +106,7 @@ struct MonitorView: View {
                         .font(.system(size: 30, weight: .heavy, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(Pal.textPrimary)
-                    Text("使用率")
+                    Text(L("使用率"))
                         .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(Pal.textTertiary)
                     Spacer()
@@ -116,7 +116,7 @@ struct MonitorView: View {
                 }
                 MeterBar(value: gpu.utilization ?? 0, tint: accent.secondary, height: 4)
                 HStack {
-                    Text("显存占用")
+                    Text(L("显存占用"))
                         .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(Pal.textTertiary)
                     Spacer()
@@ -126,10 +126,10 @@ struct MonitorView: View {
                 }
                 MeterBar(value: gpu.memoryUtilization ?? 0, tint: Pal.info.opacity(0.8), height: 3)
             } else {
-                Text("未检测到 GPU 利用率数据")
+                Text(L("未检测到 GPU 利用率数据"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
-                Text("IOAccelerator 未暴露 PerformanceStatistics。")
+                Text(L("IOAccelerator 未暴露 PerformanceStatistics。"))
                     .font(.system(size: 9.5, design: .monospaced))
                     .foregroundStyle(Pal.textTertiary)
             }
@@ -142,7 +142,7 @@ struct MonitorView: View {
 
     private func batteryCard(snapshot: SystemSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            CardTitle(text: "电池", trailing: "POWER")
+            CardTitle(text: L("电池"), trailing: "POWER")
             if let battery = snapshot.battery {
                 HStack(spacing: 12) {
                     ZStack {
@@ -155,31 +155,31 @@ struct MonitorView: View {
                     .frame(width: 56, height: 56)
 
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(battery.isCharging ? "正在充电" : (battery.isPluggedIn ? "已接通电源" : "电池供电"))
+                        Text(battery.isCharging ? L("正在充电") : (battery.isPluggedIn ? L("已接通电源") : L("电池供电")))
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Pal.textPrimary)
                         if let minutes = battery.minutesRemaining {
-                            Text(battery.isCharging ? "预计 \(Fmt.duration(minutes: minutes)) 充满" : "预计剩余 \(Fmt.duration(minutes: minutes))")
+                            Text(battery.isCharging ? L("预计 \(Fmt.duration(minutes: minutes)) 充满") : L("预计剩余 \(Fmt.duration(minutes: minutes))"))
                                 .font(.system(size: 10, weight: .medium))
                                 .foregroundStyle(Pal.textTertiary)
                         } else if battery.fullyCharged {
-                            Text("电量已充满").font(.system(size: 10, weight: .medium)).foregroundStyle(Pal.textTertiary)
+                            Text(L("电量已充满")).font(.system(size: 10, weight: .medium)).foregroundStyle(Pal.textTertiary)
                         }
-                        Text("健康度 \(battery.health.map { String(format: "%.0f%%", $0 * 100) } ?? "—") · \(battery.cycleCount.map { "\($0) 次循环" } ?? "—")")
+                        Text(L("健康度 \(battery.health.map { String(format: "%.0f%%", $0 * 100) } ?? "—") · \(battery.cycleCount.map { L("\($0) 次循环") } ?? "—")"))
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(Pal.textTertiary)
                     }
                 }
                 HStack(spacing: 6) {
-                    miniValue("满充容量", battery.fullCapacityMah.map { "\($0) mAh" } ?? "—")
-                    miniValue("设计容量", battery.designCapacityMah.map { "\($0) mAh" } ?? "—")
-                    miniValue("温度", battery.temperatureC.map { String(format: "%.0f°C", $0) } ?? "—")
+                    miniValue(L("满充容量"), battery.fullCapacityMah.map { "\($0) mAh" } ?? "—")
+                    miniValue(L("设计容量"), battery.designCapacityMah.map { "\($0) mAh" } ?? "—")
+                    miniValue(L("温度"), battery.temperatureC.map { String(format: "%.0f°C", $0) } ?? "—")
                 }
             } else {
-                Text("未检测到电池")
+                Text(L("未检测到电池"))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Pal.textSecondary)
-                Text("该设备可能使用交流电源供电。")
+                Text(L("该设备可能使用交流电源供电。"))
                     .font(.system(size: 10))
                     .foregroundStyle(Pal.textTertiary)
             }
@@ -208,9 +208,9 @@ struct MonitorView: View {
     private func coresCard(accent: AccentTheme, snapshot: SystemSnapshot) -> some View {
         let cores = snapshot.cpu.perCore
         return VStack(alignment: .leading, spacing: 10) {
-            CardTitle(text: "每核心负载", trailing: "\(cores.count) THREADS")
+            CardTitle(text: L("每核心负载"), trailing: "\(cores.count) THREADS")
             if cores.isEmpty {
-                Text("等待 CPU 采样…")
+                Text(L("等待 CPU 采样…"))
                     .font(.system(size: 11)).foregroundStyle(Pal.textTertiary)
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 136), spacing: 8, alignment: .leading)],
@@ -246,7 +246,7 @@ struct MonitorView: View {
     private func sensorsCard(accent: AccentTheme, snapshot: SystemSnapshot) -> some View {
         let sensors = snapshot.sensors
         return VStack(alignment: .leading, spacing: 10) {
-            CardTitle(text: "温度与散热", trailing: "SMC")
+            CardTitle(text: L("温度与散热"), trailing: "SMC")
             if sensors.available {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(Fmt.temperature(sensors.cpuTemperature))
@@ -254,33 +254,33 @@ struct MonitorView: View {
                         .monospacedDigit()
                         .foregroundStyle(Pal.textPrimary)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("CPU 封装").font(.system(size: 11, weight: .semibold)).foregroundStyle(Pal.textSecondary)
-                        Text("最高 \(Fmt.temperature(sensors.hottest))")
+                        Text(L("CPU 封装")).font(.system(size: 11, weight: .semibold)).foregroundStyle(Pal.textSecondary)
+                        Text(L("最高 \(Fmt.temperature(sensors.hottest))"))
                             .font(.system(size: 9.5, design: .monospaced))
                             .foregroundStyle(Pal.textTertiary)
                     }
                 }
                 if !sensors.coreTemperatures.isEmpty {
                     let avg = sensors.coreTemperatures.reduce(0, +) / Double(sensors.coreTemperatures.count)
-                    SpecRow(label: "核心平均", value: String(format: "%.0f°C", avg))
-                    SpecRow(label: "核心最高", value: Fmt.temperature(sensors.coreTemperatures.max()))
+                    SpecRow(label: L("核心平均"), value: String(format: "%.0f°C", avg))
+                    SpecRow(label: L("核心最高"), value: Fmt.temperature(sensors.coreTemperatures.max()))
                 }
                 SpecRow(label: "GPU", value: snapshot.gpu?.temperatureC.map { String(format: "%.0f°C", $0) } ?? "—")
-                SpecRow(label: "电池", value: snapshot.battery?.temperatureC.map { String(format: "%.0f°C", $0) } ?? "—")
-                SpecRow(label: "风扇", value: sensors.fanCount > 0 ? "\(Int(sensors.fanSpeeds.first ?? 0)) RPM" : "未检测到 (FNum=0)")
+                SpecRow(label: L("电池"), value: snapshot.battery?.temperatureC.map { String(format: "%.0f°C", $0) } ?? "—")
+                SpecRow(label: L("风扇"), value: sensors.fanCount > 0 ? "\(Int(sensors.fanSpeeds.first ?? 0)) RPM" : L("未检测到 (FNum=0)"))
 
                 HStack(spacing: 6) {
                     StatusDot(color: Pal.success)
-                    Text("AppleSMC 已连接 · \(monitor.smc.totalKeyCount) 键")
+                    Text(L("AppleSMC 已连接 · \(monitor.smc.totalKeyCount) 键"))
                         .font(.system(size: 9, weight: .medium, design: .monospaced))
                         .foregroundStyle(Pal.textTertiary)
                 }
                 .padding(.top, 2)
             } else {
-                Text("AppleSMC 不可用")
+                Text(L("AppleSMC 不可用"))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Pal.textSecondary)
-                Text("无法读取温度传感器。")
+                Text(L("无法读取温度传感器。"))
                     .font(.system(size: 10)).foregroundStyle(Pal.textTertiary)
             }
         }
@@ -292,12 +292,12 @@ struct MonitorView: View {
 
     private func networkCard(snapshot: SystemSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 9) {
-            CardTitle(text: "网络吞吐", trailing: "NETWORK")
+            CardTitle(text: L("网络吞吐"), trailing: "NETWORK")
             HStack(spacing: 14) {
-                LegendDot(label: "下载", tint: Pal.success, value: Fmt.rate(snapshot.network.rxRate))
-                LegendDot(label: "上传", tint: Pal.warning, value: Fmt.rate(snapshot.network.txRate))
+                LegendDot(label: L("下载"), tint: Pal.success, value: Fmt.rate(snapshot.network.rxRate))
+                LegendDot(label: L("上传"), tint: Pal.warning, value: Fmt.rate(snapshot.network.txRate))
                 Spacer()
-                Text("累计 ↓ \(Fmt.bytes(snapshot.network.rxTotal)) · ↑ \(Fmt.bytes(snapshot.network.txTotal))")
+                Text(L("累计 ↓ \(Fmt.bytes(snapshot.network.rxTotal)) · ↑ \(Fmt.bytes(snapshot.network.txTotal))"))
                     .font(.system(size: 9.5, design: .monospaced))
                     .foregroundStyle(Pal.textTertiary)
             }

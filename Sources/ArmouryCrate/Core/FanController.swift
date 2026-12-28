@@ -31,7 +31,7 @@ final class FanController: ObservableObject {
     /// Try to lock every SMC fan to the requested RPM.
     func applyManual() {
         guard canControlFans else {
-            message = StatusMessage(text: "本机没有可写的 SMC 风扇控制键，无法设置转速。", isError: true)
+            message = StatusMessage(text: L("本机没有可写的 SMC 风扇控制键，无法设置转速。"), isError: true)
             return
         }
         let rpm = Int(targetRPM.rounded())
@@ -42,7 +42,7 @@ final class FanController: ObservableObject {
             }
         }
         mode = .manual
-        message = StatusMessage(text: "已向 \(smc.fanCount) 个风扇写入 \(rpm) RPM 目标转速。", isError: false)
+        message = StatusMessage(text: L("已向 \(smc.fanCount) 个风扇写入 \(rpm) RPM 目标转速。"), isError: false)
     }
 
     /// Return every fan to firmware automatic control.
@@ -55,6 +55,6 @@ final class FanController: ObservableObject {
             }
         }
         mode = .auto
-        message = StatusMessage(text: "已恢复风扇自动控制。", isError: false)
+        message = StatusMessage(text: L("已恢复风扇自动控制。"), isError: false)
     }
 }

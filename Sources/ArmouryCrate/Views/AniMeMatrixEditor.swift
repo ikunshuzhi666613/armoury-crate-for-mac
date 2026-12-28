@@ -32,16 +32,16 @@ struct AniMeMatrixEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 8) {
-                Text("AniMe 矩阵")
+                Text(L("AniMe 矩阵"))
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Pal.textPrimary)
-                Text("312 LED · HID 0xFF02 · 1024 字节帧")
+                Text(L("312 LED · HID 0xFF02 · 1024 字节帧"))
                     .font(.system(size: 9.5, weight: .medium, design: .monospaced))
                     .foregroundStyle(Pal.textTertiary)
                 Spacer(minLength: 8)
                 Picker("", selection: $matrixMode) {
                     ForEach(MatrixMode.allCases, id: \.self) { mode in
-                        Text(mode.rawValue).tag(mode)
+                        Text(L(mode.rawValue)).tag(mode)
                     }
                 }
                 .labelsHidden()
@@ -56,27 +56,27 @@ struct AniMeMatrixEditor: View {
 
                     HStack(spacing: 8) {
                         if matrixMode == .draw {
-                            Button("清空") { applyMatrixPreset(AniMeMatrix.blankPixels()) }
+                            Button(L("清空")) { applyMatrixPreset(AniMeMatrix.blankPixels()) }
                                 .buttonStyle(GhostButtonStyle(accent: accent.primary))
-                            Button("全亮") { applyMatrixPreset(AniMeMatrix.filledPixels()) }
+                            Button(L("全亮")) { applyMatrixPreset(AniMeMatrix.filledPixels()) }
                                 .buttonStyle(GhostButtonStyle(accent: accent.primary))
                             Button("ROG") { applyMatrixPreset(AniMeMatrix.rogPattern()) }
                                 .buttonStyle(GhostButtonStyle(accent: accent.primary))
-                            Toggle("橡皮", isOn: $matrixErase)
+                            Toggle(L("橡皮"), isOn: $matrixErase)
                                 .toggleStyle(.checkbox)
                                 .font(.system(size: 10.5, weight: .medium))
                                 .foregroundStyle(Pal.textSecondary)
                         } else if matrixMode == .wave {
-                            Button(matrixPlaying ? "停止波浪" : "播放波浪") { toggleAniMeWave() }
+                            Button(matrixPlaying ? L("停止波浪") : L("播放波浪")) { toggleAniMeWave() }
                                 .buttonStyle(GhostButtonStyle(accent: accent.primary))
                         } else {
-                            Button(peripherals.officialPlaybackIsPlaying ? "停止官方灯效" : "播放官方灯效") { toggleOfficialPlayback() }
+                            Button(peripherals.officialPlaybackIsPlaying ? L("停止官方灯效") : L("播放官方灯效")) { toggleOfficialPlayback() }
                                 .buttonStyle(GhostButtonStyle(accent: accent.primary))
                         }
                         Spacer(minLength: 0)
                     }
 
-                    Text("12 行 × 37 列交错点阵，每下一行比上一行向右错开 2 格（312 颗 LED）。画板点击或拖动；“全亮 / ROG”会发送，手绘后用右侧「发送到键盘」。")
+                    Text(L("12 行 × 37 列交错点阵，每下一行比上一行向右错开 2 格（312 颗 LED）。画板点击或拖动；“全亮 / ROG”会发送，手绘后用右侧「发送到键盘」。"))
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Pal.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -100,7 +100,7 @@ struct AniMeMatrixEditor: View {
 
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
-                        Text("亮度")
+                        Text(L("亮度"))
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Pal.textPrimary)
                         Spacer()
@@ -112,32 +112,32 @@ struct AniMeMatrixEditor: View {
                         .tint(accent.primary)
 
                     if matrixMode == .draw {
-                        Button("发送到键盘") { sendMatrixFrame() }
+                        Button(L("发送到键盘")) { sendMatrixFrame() }
                             .buttonStyle(GhostButtonStyle(accent: accent.primary))
-                        Text("发送的是当前画板画面，不改变 Aura 键盘灯光。")
+                        Text(L("发送的是当前画板画面，不改变 Aura 键盘灯光。"))
                             .font(.system(size: 9.5, weight: .medium))
                             .foregroundStyle(Pal.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
                     } else if matrixMode == .wave {
-                        Text(matrixPlaying ? "波浪正在写入，每 0.12 秒一帧。" : "点「播放波浪」开始，每 0.12 秒发送一帧。")
+                        Text(matrixPlaying ? L("波浪正在写入，每 0.12 秒一帧。") : L("点「播放波浪」开始，每 0.12 秒发送一帧。"))
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(Pal.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
                         Text(peripherals.officialPlaybackIsPlaying
-                             ? "正在播放官方灯效：\(playingOfficialTitle)（切页不中断）"
-                             : "点「播放官方灯效」或下方官方动画卡片开始播放。")
+                             ? L("正在播放官方灯效：\(playingOfficialTitle)（切页不中断）")
+                             : L("点「播放官方灯效」或下方官方动画卡片开始播放。"))
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(Pal.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    Text("此接口没有单独的亮度命令，亮度通过每颗 LED 的灰度值控制。")
+                    Text(L("此接口没有单独的亮度命令，亮度通过每颗 LED 的灰度值控制。"))
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundStyle(Pal.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text("9 段 ASUS 官方动画（7 段内容库 GIF + 2 段 ROG Logo）已逐帧转成 312 LED 数据；未实现本地 GIF 导入和板载存储。")
+                    Text(L("9 段 ASUS 官方动画（7 段内容库 GIF + 2 段 ROG Logo）已逐帧转成 312 LED 数据；未实现本地 GIF 导入和板载存储。"))
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundStyle(Pal.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -245,7 +245,7 @@ struct AniMeMatrixEditor: View {
             return false
         }
         if showFeedback {
-            matrixFeedback = "已写入 AniMe Matrix"
+            matrixFeedback = L("已写入 AniMe Matrix")
             matrixFeedbackIsError = false
         }
         return true
@@ -254,7 +254,7 @@ struct AniMeMatrixEditor: View {
     private func toggleAniMeWave() {
         if matrixPlaying {
             stopAniMeWave()
-            matrixFeedback = "波浪已停止"
+            matrixFeedback = L("波浪已停止")
             matrixFeedbackIsError = false
             return
         }
@@ -292,7 +292,7 @@ struct AniMeMatrixEditor: View {
     private func toggleOfficialPlayback() {
         if peripherals.officialPlaybackIsPlaying {
             peripherals.stopOfficialPlayback()
-            matrixFeedback = "官方灯效已停止"
+            matrixFeedback = L("官方灯效已停止")
             matrixFeedbackIsError = false
             return
         }
@@ -307,17 +307,17 @@ struct AniMeMatrixEditor: View {
             return
         }
         officialAnimationID = animation.id
-        matrixFeedback = "ASUS 官方灯效 · \(animation.title)"
+        matrixFeedback = L("ASUS 官方灯效 · \(animation.title)")
         matrixFeedbackIsError = false
     }
 
     private var officialGallery: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("ASUS 官方 AniMe 动画内容")
+                Text(L("ASUS 官方 AniMe 动画内容"))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Pal.textPrimary)
-                Text("\(AniMeMatrix.officialAnimations.count) 个动画 · GIF 逐帧转为 312 LED")
+                Text(L("\(AniMeMatrix.officialAnimations.count) 个动画 · GIF 逐帧转为 312 LED"))
                     .font(.system(size: 9.5, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
             }
@@ -334,7 +334,7 @@ struct AniMeMatrixEditor: View {
                                     .foregroundStyle(Pal.textPrimary)
                                     .lineLimit(2)
                                     .minimumScaleFactor(0.82)
-                                Text(animation.id == officialAnimationID && matrixMode == .official && peripherals.officialPlaybackIsPlaying ? "正在播放" : "点击播放")
+                                Text(animation.id == officialAnimationID && matrixMode == .official && peripherals.officialPlaybackIsPlaying ? L("正在播放") : L("点击播放"))
                                     .font(.system(size: 9, weight: .medium, design: .monospaced))
                                     .foregroundStyle(accent.primary.opacity(0.95))
                             }

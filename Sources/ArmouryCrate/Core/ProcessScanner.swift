@@ -50,16 +50,16 @@ final class ProcessStore: ObservableObject {
     @discardableResult
     func terminate(_ item: ProcessItem) -> String? {
         guard item.pid > 1, item.pid != currentPID else {
-            return "无法结束系统关键进程或本应用自身。"
+            return L("无法结束系统关键进程或本应用自身。")
         }
         let result = kill(item.pid, SIGTERM)
         if result == 0 {
-            message = StatusMessage(text: "已向 \(item.displayName)（PID \(item.pid)）发送结束信号。", isError: false)
+            message = StatusMessage(text: L("已向 \(item.displayName)（PID \(item.pid)）发送结束信号。"), isError: false)
             refresh()
             return nil
         }
         let text = String(cString: strerror(errno))
-        let errorText = "无法结束 \(item.displayName)：\(text)"
+        let errorText = L("无法结束 \(item.displayName)：\(text)")
         message = StatusMessage(text: errorText, isError: true)
         return errorText
     }

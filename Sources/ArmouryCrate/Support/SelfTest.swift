@@ -76,7 +76,7 @@ enum SelfTest {
                 print("      note: \(device.notes ?? "-")")
             }
             if CommandLine.arguments.contains("--feedbackreport") {
-                let report = DeviceFeedbackReport.make(peripherals: manager, info: info, gpuName: "未在命令行采样")
+                let report = DeviceFeedbackReport.make(peripherals: manager, info: info, gpuName: L("未在命令行采样"))
                 print("feedback-report-begin")
                 print(report)
                 print("feedback-report-end length=\(report.count)")
@@ -156,7 +156,7 @@ enum SelfTest {
             if CommandLine.arguments.contains("--lighttest"), let falchion = manager.devices.first(where: { $0.productID == 0x193C }) {
                 let setting = LightingSetting(red: 1.0, green: 0.16, blue: 0.3, brightness: 0.6, enabled: true)
                 let error = manager.applyLighting(to: falchion, setting: setting)
-                print("lighttest: \(error ?? "OK — Aura 写包已发送")")
+                print("lighttest: \(error ?? L("OK — Aura 写包已发送"))")
             }
             if CommandLine.arguments.contains("--synctest") {
                 let targets = manager.devices.filter { $0.lightingSupport.isControllable }

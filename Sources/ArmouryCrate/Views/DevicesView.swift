@@ -26,11 +26,11 @@ struct DevicesView: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("设备")
+                    Text(L("设备"))
                         .font(.system(size: 26, weight: .heavy))
                         .foregroundStyle(Pal.textPrimary)
                     Spacer()
-                    Text("已连接 \(shownDevices.count + 1) 个设备")
+                    Text(L("已连接 \(shownDevices.count + 1) 个设备"))
                         .font(.system(size: 10, weight: .medium, design: .monospaced))
                         .foregroundStyle(Pal.textTertiary)
                 }
@@ -45,7 +45,7 @@ struct DevicesView: View {
                 }
 
                 if shownDevices.isEmpty {
-                    Text("未识别到其他 ROG 外设。确认设备已通过 USB 或 OMNI 接收器连接。")
+                    Text(L("未识别到其他 ROG 外设。确认设备已通过 USB 或 OMNI 接收器连接。"))
                         .font(.system(size: 11))
                         .foregroundStyle(Pal.textTertiary)
                         .padding(.top, 4)
@@ -97,7 +97,7 @@ struct DevicesView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("\(monitor.info.cpuName)\n\(monitor.gpuName)\n点击打开系统设置")
+        .help(L("\(monitor.info.cpuName)\n\(monitor.gpuName)\n点击打开系统设置"))
     }
 
     private func peripheralTile(_ device: ROGDevice) -> some View {
@@ -151,7 +151,7 @@ struct DevicesView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("点击进入 \(device.name) 的设备详情")
+        .help(L("点击进入 \(device.name) 的设备详情"))
     }
 
     private func tileSymbol(_ kind: ROGDeviceKind) -> String {
@@ -166,11 +166,11 @@ struct DevicesView: View {
 
     private func kindLabel(_ kind: ROGDeviceKind) -> String {
         switch kind {
-        case .keyboard: return "键盘"
-        case .mouse: return "鼠标"
-        case .headset: return "耳机"
-        case .receiver: return "无线接收器"
-        case .unknown: return "设备"
+        case .keyboard: return L("键盘")
+        case .mouse: return L("鼠标")
+        case .headset: return L("耳机")
+        case .receiver: return L("无线接收器")
+        case .unknown: return L("设备")
         }
     }
 }

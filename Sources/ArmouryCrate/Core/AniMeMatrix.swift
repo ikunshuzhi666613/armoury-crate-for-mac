@@ -99,23 +99,23 @@ enum AniMeMatrix {
     /// Source: https://rog.asus.com.cn/content/anime-vision-pixel-editor/
     static let officialAnimations: [OfficialAniMeAnimation] = [
         OfficialAniMeAnimation(id: "ROGLogo", title: "ROG Logo",
-                               blurb: "Armoury Crate 自带的 ROG 之眼 Logo 动画，适配到 312 LED。", fps: 33, posterFrame: 21),
+                               blurb: L("Armoury Crate 自带的 ROG 之眼 Logo 动画，适配到 312 LED。"), fps: 33, posterFrame: 21),
         OfficialAniMeAnimation(id: "ROGLogoGlitch", title: "ROG Logo · Glitch",
-                               blurb: "另一段 Armoury Crate 自带的 ROG 之眼 Logo 动画：故障闪烁版。", fps: 3.3, posterFrame: 28),
+                               blurb: L("另一段 Armoury Crate 自带的 ROG 之眼 Logo 动画：故障闪烁版。"), fps: 3.3, posterFrame: 28),
         OfficialAniMeAnimation(id: "HalloweenII", title: "Halloween II",
-                               blurb: "不给糖就捣蛋！南瓜篮里装的可不是糖果……", fps: 25, posterFrame: 24),
+                               blurb: L("不给糖就捣蛋！南瓜篮里装的可不是糖果……"), fps: 25, posterFrame: 24),
         OfficialAniMeAnimation(id: "Love", title: "Love",
-                               blurb: "爱心让你一整天都有好心情。", fps: 25, posterFrame: 37),
+                               blurb: L("爱心让你一整天都有好心情。"), fps: 25, posterFrame: 37),
         OfficialAniMeAnimation(id: "Meta", title: "Meta",
-                               blurb: "随着不断变化的节奏一起向前！", fps: 25, posterFrame: 300),
+                               blurb: L("随着不断变化的节奏一起向前！"), fps: 25, posterFrame: 300),
         OfficialAniMeAnimation(id: "FightingGames2022", title: "Fighting Games 2022",
-                               blurb: "让战斗开始吧，玩家们！", fps: 25, posterFrame: 216),
+                               blurb: L("让战斗开始吧，玩家们！"), fps: 25, posterFrame: 216),
         OfficialAniMeAnimation(id: "PlayWithMe", title: "Play with me",
-                               blurb: "等你来玩，加入这场惊悚的游戏旅程。", fps: 33, posterFrame: 199),
+                               blurb: L("等你来玩，加入这场惊悚的游戏旅程。"), fps: 33, posterFrame: 199),
         OfficialAniMeAnimation(id: "Sagittarius", title: "Sagittarius",
-                               blurb: "弓箭穿过重重阻碍，射向夜空。", fps: 25, posterFrame: 491),
+                               blurb: L("弓箭穿过重重阻碍，射向夜空。"), fps: 25, posterFrame: 491),
         OfficialAniMeAnimation(id: "ElectronicMusic", title: "Electronic music",
-                               blurb: "跟着霓虹节拍舞动的文字。", fps: 25, posterFrame: 151),
+                               blurb: L("跟着霓虹节拍舞动的文字。"), fps: 25, posterFrame: 151),
     ]
 
     private static func officialURL(_ id: String) -> URL? {

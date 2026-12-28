@@ -60,6 +60,7 @@ struct ArmouryCrateApp: App {
                 .environmentObject(app.fans)
                 .environment(\.accent, app.accentTheme)
                 .preferredColorScheme(app.appearanceMode.colorScheme)
+                .environment(\.locale, app.language.locale)
                 .frame(minWidth: 1120, minHeight: 730)
                 .background(WindowConfigurator(appearance: app.appearanceMode))
         }
@@ -125,7 +126,7 @@ struct MenuBarContent: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Text("CPU \(Fmt.percent(monitor.snapshot.cpu.total)) · 内存 \(Fmt.percent(monitor.snapshot.memoryFraction))")
+        Text(L("CPU \(Fmt.percent(monitor.snapshot.cpu.total)) · 内存 \(Fmt.percent(monitor.snapshot.memoryFraction))"))
 
         Divider()
 
@@ -134,20 +135,20 @@ struct MenuBarContent: View {
                 performance.request(mode)
             } label: {
                 if performance.appliedMode == mode {
-                    Text("● \(mode.title)模式")
+                    Text(L("● \(mode.title)模式"))
                 } else {
-                    Text(mode.title + "模式")
+                    Text(mode.title + L("模式"))
                 }
             }
         }
 
         Divider()
 
-        Button("打开 Armoury Crate") {
+        Button(L("打开 Armoury Crate")) {
             openWindow(id: "main")
             NSApp.activate(ignoringOtherApps: true)
         }
-        Button("退出") {
+        Button(L("退出")) {
             NSApp.terminate(nil)
         }
     }

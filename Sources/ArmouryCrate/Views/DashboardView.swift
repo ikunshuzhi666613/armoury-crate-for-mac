@@ -42,7 +42,7 @@ struct DashboardView: View {
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text("首页")
+            Text(L("首页"))
                 .font(.system(size: 27, weight: .heavy))
                 .foregroundStyle(Pal.textPrimary)
             Spacer()
@@ -100,7 +100,7 @@ struct DashboardView: View {
             Button {
                 app.navigate(to: .settings)
             } label: {
-                Text("系统设置")
+                Text(L("系统设置"))
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Pal.textPrimary)
                     .frame(width: 190, height: 27)
@@ -140,7 +140,7 @@ struct DashboardView: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 7) {
                 SlashRule(tint: accent.primary)
-                Text("设备 (\(total))")
+                Text(L("设备 (\(total))"))
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Pal.textPrimary)
                 Spacer()
@@ -148,7 +148,7 @@ struct DashboardView: View {
                     app.navigate(to: .rog)
                 } label: {
                     HStack(spacing: 3) {
-                        Text("显示所有")
+                        Text(L("显示所有"))
                         Image(systemName: "chevron.up")
                             .font(.system(size: 8, weight: .bold))
                     }
@@ -216,7 +216,7 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 13) {
                 HStack(spacing: 8) {
                     SlashRule(tint: accent.primary)
-                    Text("系统使用率")
+                    Text(L("系统使用率"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Pal.textPrimary)
                 }
@@ -225,8 +225,8 @@ struct DashboardView: View {
                     statColumn("GPU", rows: gpuRows)
                 }
                 HStack(alignment: .top, spacing: 24) {
-                    statColumn("风扇", rows: fanRows2)
-                    statColumn("内存", rows: memoryRows2)
+                    statColumn(L("风扇"), rows: fanRows2)
+                    statColumn(L("内存"), rows: memoryRows2)
                 }
                 .padding(.top, 24)
             }
@@ -237,11 +237,11 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     SlashRule(tint: accent.primary)
-                    Text("操作模式")
+                    Text(L("操作模式"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Pal.textPrimary)
                     Spacer()
-                    Button("编辑手动模式") { app.navigate(to: .fans) }
+                    Button(L("编辑手动模式")) { app.navigate(to: .fans) }
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Pal.textSecondary)
                         .buttonStyle(.plain)
@@ -257,51 +257,51 @@ struct DashboardView: View {
 
     private var gpuRows: [OfficialStat] {
         [
-            OfficialStat(label: "频率", value: "—"),
-            OfficialStat(label: "使用率", value: snapshot.gpu?.utilization.map { Fmt.percent($0) } ?? "--",
+            OfficialStat(label: L("频率"), value: "—"),
+            OfficialStat(label: L("使用率"), value: snapshot.gpu?.utilization.map { Fmt.percent($0) } ?? "--",
                          fraction: snapshot.gpu?.utilization),
-            OfficialStat(label: "内存频率", value: "—"),
-            OfficialStat(label: "温度", value: snapshot.gpu?.temperatureC.map { String(format: "%.0f °C", $0) } ?? "--"),
-            OfficialStat(label: "电压", value: "—"),
+            OfficialStat(label: L("内存频率"), value: "—"),
+            OfficialStat(label: L("温度"), value: snapshot.gpu?.temperatureC.map { String(format: "%.0f °C", $0) } ?? "--"),
+            OfficialStat(label: L("电压"), value: "—"),
             OfficialStat(label: "Max TGP", value: "—"),
-            OfficialStat(label: "显存占用", value: snapshot.gpu?.memoryUtilization.map { Fmt.percent($0) } ?? "--",
+            OfficialStat(label: L("显存占用"), value: snapshot.gpu?.memoryUtilization.map { Fmt.percent($0) } ?? "--",
                          fraction: snapshot.gpu?.memoryUtilization),
         ]
     }
 
     private var cpuRows: [OfficialStat] {
         [
-            OfficialStat(label: "频率", value: String(format: "%.0f MHz", cpuGHz * 1000)),
-            OfficialStat(label: "使用率", value: Fmt.percent(snapshot.cpu.total), fraction: snapshot.cpu.total),
-            OfficialStat(label: "内存频率", value: "—"),
-            OfficialStat(label: "温度", value: Fmt.temperature(snapshot.sensors.cpuTemperature)),
-            OfficialStat(label: "电压", value: "—"),
-            OfficialStat(label: "核心 / 线程", value: "\(monitor.info.physicalCores) / \(monitor.info.logicalCores)"),
-            OfficialStat(label: "主频上限", value: String(format: "%.2f GHz", cpuMaxGHz)),
+            OfficialStat(label: L("频率"), value: String(format: "%.0f MHz", cpuGHz * 1000)),
+            OfficialStat(label: L("使用率"), value: Fmt.percent(snapshot.cpu.total), fraction: snapshot.cpu.total),
+            OfficialStat(label: L("内存频率"), value: "—"),
+            OfficialStat(label: L("温度"), value: Fmt.temperature(snapshot.sensors.cpuTemperature)),
+            OfficialStat(label: L("电压"), value: "—"),
+            OfficialStat(label: L("核心 / 线程"), value: "\(monitor.info.physicalCores) / \(monitor.info.logicalCores)"),
+            OfficialStat(label: L("主频上限"), value: String(format: "%.2f GHz", cpuMaxGHz)),
         ]
     }
 
     private var fanRows2: [OfficialStat] {
         [
-            OfficialStat(label: "CPU 风扇", value: snapshot.sensors.fanSpeeds.first.map { "\(Int($0)) RPM" } ?? "—"),
-            OfficialStat(label: "GPU 风扇", value: "—"),
-            OfficialStat(label: "系统风扇", value: "—"),
-            OfficialStat(label: "风扇音量", value: "—"),
-            OfficialStat(label: "SMC FNum", value: snapshot.sensors.fanCount == 0 ? "0（未暴露）" : "OK"),
+            OfficialStat(label: L("CPU 风扇"), value: snapshot.sensors.fanSpeeds.first.map { "\(Int($0)) RPM" } ?? "—"),
+            OfficialStat(label: L("GPU 风扇"), value: "—"),
+            OfficialStat(label: L("系统风扇"), value: "—"),
+            OfficialStat(label: L("风扇音量"), value: "—"),
+            OfficialStat(label: "SMC FNum", value: snapshot.sensors.fanCount == 0 ? L("0（未暴露）") : "OK"),
         ]
     }
 
     private var memoryRows2: [OfficialStat] {
         [
-            OfficialStat(label: "存储", value: "\(Fmt.bytes(snapshot.disk.used)) / \(Fmt.bytes(snapshot.disk.total))",
+            OfficialStat(label: L("存储"), value: "\(Fmt.bytes(snapshot.disk.used)) / \(Fmt.bytes(snapshot.disk.total))",
                          fraction: snapshot.diskFraction),
             OfficialStat(label: "RAM", value: "\(Fmt.bytes(snapshot.memory.used)) / \(Fmt.bytes(snapshot.memory.total))",
                          fraction: snapshot.memoryFraction),
-            OfficialStat(label: "交换空间", value: "\(Fmt.bytes(snapshot.memory.swapUsed)) / \(Fmt.bytes(snapshot.memory.swapTotal))"),
-            OfficialStat(label: "缓存", value: Fmt.bytes(snapshot.memory.cached)),
-            OfficialStat(label: "可用", value: Fmt.bytes(snapshot.memory.total > snapshot.memory.used ? snapshot.memory.total - snapshot.memory.used : 0)),
-            OfficialStat(label: "已用比例", value: Fmt.percent(snapshot.memoryFraction)),
-            OfficialStat(label: "内存压力", value: "—"),
+            OfficialStat(label: L("交换空间"), value: "\(Fmt.bytes(snapshot.memory.swapUsed)) / \(Fmt.bytes(snapshot.memory.swapTotal))"),
+            OfficialStat(label: L("缓存"), value: Fmt.bytes(snapshot.memory.cached)),
+            OfficialStat(label: L("可用"), value: Fmt.bytes(snapshot.memory.total > snapshot.memory.used ? snapshot.memory.total - snapshot.memory.used : 0)),
+            OfficialStat(label: L("已用比例"), value: Fmt.percent(snapshot.memoryFraction)),
+            OfficialStat(label: L("内存压力"), value: "—"),
         ]
     }
 
@@ -361,7 +361,7 @@ struct DashboardView: View {
             OfficialStat(label: "Fan Count", value: "\(snapshot.sensors.fanCount)"),
             OfficialStat(label: "Fan 1", value: snapshot.sensors.fanSpeeds.first.map { "\(Int($0)) RPM" } ?? "—"),
             OfficialStat(label: "Control", value: "—"),
-            OfficialStat(label: "SMC FNum", value: snapshot.sensors.fanCount == 0 ? "0 (未暴露)" : "OK"),
+            OfficialStat(label: "SMC FNum", value: snapshot.sensors.fanCount == 0 ? L("0 (未暴露)") : "OK"),
         ]
     }
 
@@ -386,10 +386,10 @@ struct DashboardView: View {
 
     private let fanModeOptions: [FanModeOption] = [
         .init(id: "windows", label: "Windows", symbol: "window.horizontal", mode: nil),
-        .init(id: "silent", label: "安静", symbol: "wind", mode: .silent),
-        .init(id: "performance", label: "性能", symbol: "speedometer", mode: .balanced),
-        .init(id: "turbo", label: "增强", symbol: "wind.circle", mode: .turbo),
-        .init(id: "manual", label: "手动", symbol: "wrench.adjustable", mode: nil),
+        .init(id: "silent", label: L("安静"), symbol: "wind", mode: .silent),
+        .init(id: "performance", label: L("性能"), symbol: "speedometer", mode: .balanced),
+        .init(id: "turbo", label: L("增强"), symbol: "wind.circle", mode: .turbo),
+        .init(id: "manual", label: L("手动"), symbol: "wrench.adjustable", mode: nil),
     ]
 
     private var fanModeStrip: some View {
@@ -416,7 +416,7 @@ struct DashboardView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(option.mode == nil ? "\(option.label) — 尚未实现（此 Mac 没有可写风扇）" : "切换 \(option.label) 模式")
+                .help(option.mode == nil ? L("\(option.label) — 尚未实现（此 Mac 没有可写风扇）") : L("切换 \(option.label) 模式"))
             }
         }
     }

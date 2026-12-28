@@ -29,10 +29,10 @@ struct PeripheralDetailView: View {
                 Image(systemName: "keyboard")
                     .font(.system(size: 32, weight: .light))
                     .foregroundStyle(Pal.textTertiary)
-                Text("这个设备已经断开连接")
+                Text(L("这个设备已经断开连接"))
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Pal.textPrimary)
-                Button("返回设备") { app.navigate(to: .monitor) }
+                Button(L("返回设备")) { app.navigate(to: .monitor) }
                     .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -61,10 +61,10 @@ private struct KeyboardDetailContent: View {
 
         var title: String {
             switch self {
-            case .lighting: return "灯光"
-            case .anime: return "AniMe 矩阵"
-            case .battery: return "电量"
-            case .audio: return "音量"
+            case .lighting: return L("灯光")
+            case .anime: return L("AniMe 矩阵")
+            case .battery: return L("电量")
+            case .audio: return L("音量")
             }
         }
     }
@@ -131,7 +131,7 @@ private struct KeyboardDetailContent: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("返回设备")
+            .help(L("返回设备"))
 
             Text(displayTitle)
                 .font(.system(size: 25, weight: .heavy))
@@ -197,19 +197,19 @@ private struct KeyboardDetailContent: View {
                     .font(.system(size: 9, weight: .bold, design: .monospaced))
                     .foregroundStyle(setting.enabled ? Pal.textPrimary : Pal.textTertiary)
                 Spacer()
-                Button("重置") { restoreDefaults() }
+                Button(L("重置")) { restoreDefaults() }
                     .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
             }
 
             if effects.isEmpty {
-                Text("这个设备没有可写的 Aura 灯光接口。")
+                Text(L("这个设备没有可写的 Aura 灯光接口。"))
                     .font(.system(size: 11))
                     .foregroundStyle(Pal.textTertiary)
                     .padding(.vertical, 30)
             } else {
                 HStack(alignment: .top, spacing: 22) {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("基本效果")
+                        Text(L("基本效果"))
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Pal.textPrimary)
 
@@ -285,7 +285,7 @@ private struct KeyboardDetailContent: View {
                 Image(systemName: glyph(for: setting.effect))
                     .font(.system(size: 55, weight: .light))
                     .foregroundStyle(accent.primary.opacity(setting.enabled ? 1 : 0.3))
-                Text(setting.enabled ? "当前灯效 · \(displayTitle(setting.effect))" : "灯光已关闭")
+                Text(setting.enabled ? L("当前灯效 · \(displayTitle(setting.effect))") : L("灯光已关闭"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Pal.textPrimary)
                 Text(effectHint)
@@ -301,7 +301,7 @@ private struct KeyboardDetailContent: View {
 
             if device.lightingSupport.supportsBrightnessControl {
                 HStack {
-                    Text("亮度").font(.system(size: 11, weight: .semibold)).foregroundStyle(Pal.textSecondary)
+                    Text(L("亮度")).font(.system(size: 11, weight: .semibold)).foregroundStyle(Pal.textSecondary)
                     Spacer()
                     Text("\(Int(setting.brightness * 100))%")
                         .font(.system(size: 10.5, weight: .bold, design: .monospaced))
@@ -313,7 +313,7 @@ private struct KeyboardDetailContent: View {
 
             if device.lightingSupport.supportsAnimationSpeed && setting.effect.hasSpeed {
                 HStack {
-                    Text("动画速度").font(.system(size: 11, weight: .semibold)).foregroundStyle(Pal.textSecondary)
+                    Text(L("动画速度")).font(.system(size: 11, weight: .semibold)).foregroundStyle(Pal.textSecondary)
                     Spacer()
                     Text(speedLabel).font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                         .foregroundStyle(Pal.textPrimary)
@@ -340,16 +340,16 @@ private struct KeyboardDetailContent: View {
     }
 
     private var effectHint: String {
-        if !setting.enabled { return "用上方开关重新打开灯光。" }
+        if !setting.enabled { return L("用上方开关重新打开灯光。") }
         switch setting.effect {
-        case .staticColor: return "单色常亮，可调颜色、亮度和速度。"
-        case .breathing: return "亮度缓慢呼吸渐变。"
-        case .spectrumCycle: return "由固件生成的彩色循环。"
-        case .reactive: return "按下按键时触发高亮。"
-        case .rainbowWave: return "彩虹色波纹，由固件生成。"
-        case .starryNight: return "随机闪烁的星光效果。"
-        case .current: return "流动的光带效果。"
-        case .rainDrop: return "雨滴落下的动态效果。"
+        case .staticColor: return L("单色常亮，可调颜色、亮度和速度。")
+        case .breathing: return L("亮度缓慢呼吸渐变。")
+        case .spectrumCycle: return L("由固件生成的彩色循环。")
+        case .reactive: return L("按下按键时触发高亮。")
+        case .rainbowWave: return L("彩虹色波纹，由固件生成。")
+        case .starryNight: return L("随机闪烁的星光效果。")
+        case .current: return L("流动的光带效果。")
+        case .rainDrop: return L("雨滴落下的动态效果。")
         default: return setting.effect.subtitle
         }
     }
@@ -374,7 +374,7 @@ private struct KeyboardDetailContent: View {
             Spacer(minLength: 2)
             ColorPicker("", selection: colorBinding, supportsOpacity: false)
                 .labelsHidden()
-                .help("自定义颜色")
+                .help(L("自定义颜色"))
         }
     }
 
@@ -387,14 +387,14 @@ private struct KeyboardDetailContent: View {
 
     private var colorPresets: [ColorPreset] {
         [
-            .init(name: "ROG 红", red: 1.0, green: 0.176, blue: 0.333),
-            .init(name: "熔岩橙", red: 1.0, green: 0.541, blue: 0.239),
-            .init(name: "电光绿", red: 0.714, green: 1.0, blue: 0.231),
-            .init(name: "赛博青", red: 0.133, green: 0.898, blue: 1.0),
-            .init(name: "钴蓝", red: 0.302, green: 0.549, blue: 1.0),
-            .init(name: "暗夜紫", red: 0.659, green: 0.522, blue: 1.0),
-            .init(name: "霓虹粉", red: 1.0, green: 0.357, blue: 0.784),
-            .init(name: "纯白", red: 0.949, green: 0.961, blue: 0.98),
+            .init(name: L("ROG 红"), red: 1.0, green: 0.176, blue: 0.333),
+            .init(name: L("熔岩橙"), red: 1.0, green: 0.541, blue: 0.239),
+            .init(name: L("电光绿"), red: 0.714, green: 1.0, blue: 0.231),
+            .init(name: L("赛博青"), red: 0.133, green: 0.898, blue: 1.0),
+            .init(name: L("钴蓝"), red: 0.302, green: 0.549, blue: 1.0),
+            .init(name: L("暗夜紫"), red: 0.659, green: 0.522, blue: 1.0),
+            .init(name: L("霓虹粉"), red: 1.0, green: 0.357, blue: 0.784),
+            .init(name: L("纯白"), red: 0.949, green: 0.961, blue: 0.98),
         ]
     }
 
@@ -418,7 +418,7 @@ private struct KeyboardDetailContent: View {
     }
 
     private var speedLabel: String {
-        ["", "慢", "标准", "快"][min(3, max(1, setting.speed))]
+        ["", L("慢"), L("标准"), L("快")][min(3, max(1, setting.speed))]
     }
 
     // MARK: Battery tab
@@ -428,12 +428,12 @@ private struct KeyboardDetailContent: View {
         let charging = peripherals.batteryCharging[device.id] == true
         return HStack(alignment: .top, spacing: 28) {
             VStack(alignment: .leading, spacing: 18) {
-                Text("无线省电选项：")
+                Text(L("无线省电选项："))
                     .font(.system(size: 20, weight: .heavy))
                     .foregroundStyle(Pal.textPrimary)
 
                 VStack(alignment: .leading, spacing: 11) {
-                    Text("电量")
+                    Text(L("电量"))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Pal.textPrimary)
                     HStack(alignment: .center, spacing: 16) {
@@ -441,11 +441,11 @@ private struct KeyboardDetailContent: View {
                             .font(.system(size: 64, weight: .light))
                             .foregroundStyle(accent.primary)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(level.map { "\($0)%" } ?? "读取中…")
+                            Text(level.map { "\($0)%" } ?? L("读取中…"))
                                 .font(.system(size: 42, weight: .heavy, design: .rounded))
                                 .foregroundStyle(Pal.textPrimary)
                                 .monospacedDigit()
-                            Text(charging ? "正在充电" : (level == nil ? "读取 HID 电量报告…" : "电池供电"))
+                            Text(charging ? L("正在充电") : (level == nil ? L("读取 HID 电量报告…") : L("电池供电")))
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(charging ? Pal.success : Pal.textSecondary)
                         }
@@ -455,23 +455,23 @@ private struct KeyboardDetailContent: View {
                 Rectangle().fill(Pal.border).frame(height: 1)
 
                 VStack(alignment: .leading, spacing: 7) {
-                    Text("电池信息")
+                    Text(L("电池信息"))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Pal.textPrimary)
-                    batteryInfoRow("连接方式", device.transport)
-                    batteryInfoRow("刷新方式", batteryQueryLabel)
-                    batteryInfoRow("充电状态", charging ? "正在充电" : (level == nil ? "读取中" : "未在充电"))
+                    batteryInfoRow(L("连接方式"), device.transport)
+                    batteryInfoRow(L("刷新方式"), batteryQueryLabel)
+                    batteryInfoRow(L("充电状态"), charging ? L("正在充电") : (level == nil ? L("读取中") : L("未在充电")))
                 }
 
                 HStack(spacing: 10) {
-                    Button("刷新电量") { peripherals.refreshBatteryLevels() }
+                    Button(L("刷新电量")) { peripherals.refreshBatteryLevels() }
                         .buttonStyle(GhostButtonStyle(accent: accent.primary))
-                    Text("电量由设备固件报告，当前为只读信息。")
+                    Text(L("电量由设备固件报告，当前为只读信息。"))
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Pal.textTertiary)
                 }
 
-                Text("Windows 版的低电量灯光警示、空闲后休眠和省电模式由设备固件设置，当前 macOS 版无法写入，因此没有显示这些选项。")
+                Text(L("Windows 版的低电量灯光警示、空闲后休眠和省电模式由设备固件设置，当前 macOS 版无法写入，因此没有显示这些选项。"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -499,7 +499,7 @@ private struct KeyboardDetailContent: View {
                 Text(displayTitle)
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Pal.textSecondary)
-                Text("电池供电 · 可查看电量")
+                Text(L("电池供电 · 可查看电量"))
                     .font(.system(size: 9.5, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
             }
@@ -524,21 +524,21 @@ private struct KeyboardDetailContent: View {
     private var lightingScopeNote: String {
         switch device.kind {
         case .keyboard:
-            return "这里只列出该键盘实际支持的灯效；按键、触控条、固件更新在 macOS 上无法设置，所以没有放进标签栏。"
+            return L("这里只列出该键盘实际支持的灯效；按键、触控条、固件更新在 macOS 上无法设置，所以没有放进标签栏。")
         case .mouse:
-            return "这里只列出鼠标实际支持的灯效；DPI、轮询率、直线修正、定位角度和按键映射在 macOS 上无法设置，所以没有放进标签栏。"
+            return L("这里只列出鼠标实际支持的灯效；DPI、轮询率、直线修正、定位角度和按键映射在 macOS 上无法设置，所以没有放进标签栏。")
         case .headset:
-            return "这里只列出耳机实际支持的灯效；按键映射和固件更新在 macOS 上无法设置，所以没有放进标签栏。音量在「音量」标签中调整。"
+            return L("这里只列出耳机实际支持的灯效；按键映射和固件更新在 macOS 上无法设置，所以没有放进标签栏。音量在「音量」标签中调整。")
         default:
-            return "这里只列出设备实际支持的灯效。"
+            return L("这里只列出设备实际支持的灯效。")
         }
     }
 
     private var batteryQueryLabel: String {
         switch device.productID {
-        case 0x193C: return "HID 0x12 0x01 · 每 60 秒"
-        case 0x1A94, 0x1A92: return "HID 0x12 0x07 · 每 60 秒"
-        default: return "每 60 秒"
+        case 0x193C: return L("HID 0x12 0x01 · 每 60 秒")
+        case 0x1A94, 0x1A92: return L("HID 0x12 0x07 · 每 60 秒")
+        default: return L("每 60 秒")
         }
     }
 
@@ -561,14 +561,14 @@ private struct KeyboardDetailContent: View {
                     .font(.system(size: 54, weight: .light))
                     .foregroundStyle(accent.primary)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("系统输出音量")
+                    Text(L("系统输出音量"))
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Pal.textPrimary)
                     Text("\(Int(audioVolume))%")
                         .font(.system(size: 38, weight: .heavy, design: .rounded))
                         .foregroundStyle(Pal.textPrimary)
                         .monospacedDigit()
-                    Text(audioMuted ? "已静音" : "调节当前默认输出设备")
+                    Text(audioMuted ? L("已静音") : L("调节当前默认输出设备"))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(audioMuted ? Pal.warning : Pal.textSecondary)
                 }
@@ -580,7 +580,7 @@ private struct KeyboardDetailContent: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text("音量")
+                    Text(L("音量"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Pal.textSecondary)
                     Spacer()
@@ -593,7 +593,7 @@ private struct KeyboardDetailContent: View {
                 })
                 .tint(accent.primary)
 
-                Toggle("静音", isOn: $audioMuted)
+                Toggle(L("静音"), isOn: $audioMuted)
                     .toggleStyle(.switch)
                     .tint(accent.primary)
                     .onChange(of: audioMuted) { _, newValue in
@@ -604,15 +604,15 @@ private struct KeyboardDetailContent: View {
             .background(Pal.panel)
 
             HStack(alignment: .top, spacing: 10) {
-                Button("重新读取音量") { loadAudio(force: true) }
+                Button(L("重新读取音量")) { loadAudio(force: true) }
                     .buttonStyle(GhostButtonStyle(accent: accent.primary))
-                Text("调整的是 macOS 当前默认输出设备的系统音量。如果默认输出不是 \(displayTitle)，请先在 系统设置 → 声音 中切换输出设备。")
+                Text(L("调整的是 macOS 当前默认输出设备的系统音量。如果默认输出不是 \(displayTitle)，请先在 系统设置 → 声音 中切换输出设备。"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Text("Windows 版的 7.1 环绕、麦克风降噪、音效均衡等设置没有搬到 macOS；这里只保留能真实控制的输出音量。")
+            Text(L("Windows 版的 7.1 环绕、麦克风降噪、音效均衡等设置没有搬到 macOS；这里只保留能真实控制的输出音量。"))
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(Pal.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -664,8 +664,8 @@ private struct KeyboardDetailContent: View {
         if device.isBuiltIn { return AppState.defaultDeviceDisplayName }
         switch device.productID {
         case 0x193C: return "ROG FALCHION / FALCHION NX"
-        case 0x1B7E: return "ROG 魔导士 ACE HFX"
-        case 0x1A94, 0x1A92: return "ROG 龙鳞 Ace AimLab 合作版"
+        case 0x1B7E: return L("ROG 魔导士 ACE HFX")
+        case 0x1A94, 0x1A92: return L("ROG 龙鳞 Ace AimLab 合作版")
         case 0x1943: return "ROG DELTA S"
         case 0x19FC: return "ROG STRIX FLARE II ANIMATE"
         case 0x1B84: return "ROG PELTA (2.4GHz)"
@@ -675,21 +675,21 @@ private struct KeyboardDetailContent: View {
 
     private func displayTitle(_ effect: AuraEffect) -> String {
         switch effect {
-        case .staticColor: return "恒亮"
-        case .breathing: return "呼吸"
-        case .spectrumCycle: return "彩色循环"
-        case .reactive: return "触发"
-        case .rainbowWave: return "彩虹"
-        case .starryNight: return "星空"
-        case .current: return "电流"
-        case .rainDrop: return "雨滴"
-        case .pulse: return "脉冲"
-        case .strobing: return "闪烁"
-        case .laser: return "激光"
-        case .ripple: return "涟漪"
-        case .comet: return "彗星"
-        case .flash: return "跳跃闪烁"
-        case .quicksand: return "流沙"
+        case .staticColor: return L("恒亮")
+        case .breathing: return L("呼吸")
+        case .spectrumCycle: return L("彩色循环")
+        case .reactive: return L("触发")
+        case .rainbowWave: return L("彩虹")
+        case .starryNight: return L("星空")
+        case .current: return L("电流")
+        case .rainDrop: return L("雨滴")
+        case .pulse: return L("脉冲")
+        case .strobing: return L("闪烁")
+        case .laser: return L("激光")
+        case .ripple: return L("涟漪")
+        case .comet: return L("彗星")
+        case .flash: return L("跳跃闪烁")
+        case .quicksand: return L("流沙")
         }
     }
 
@@ -743,7 +743,7 @@ private struct KeyboardDetailContent: View {
             feedbackIsError = true
             return
         }
-        feedback = setting.enabled ? "已写入 · \(displayTitle(setting.effect))" : "已关闭灯光"
+        feedback = setting.enabled ? L("已写入 · \(displayTitle(setting.effect))") : L("已关闭灯光")
         feedbackIsError = false
     }
 }

@@ -36,9 +36,9 @@ enum ROGLightingSupport {
     var label: String {
         switch self {
         case .auraKeyboard, .auraKeyboardChunked, .auraKeyboardStandard, .auraLaptopKeyboard, .auraMouseOmni, .auraHeadsetDeltaS, .auraHeadsetPelta:
-            return "灯光可控"
-        case .lampArray: return "LampArray（未适配）"
-        case .none: return "已识别"
+            return L("灯光可控")
+        case .lampArray: return L("LampArray（未适配）")
+        case .none: return L("已识别")
         }
     }
 
@@ -188,21 +188,21 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .staticColor: return "静态"
-        case .breathing: return "呼吸"
-        case .spectrumCycle: return "光谱循环"
-        case .reactive: return "按键反应"
-        case .rainbowWave: return "彩虹波浪"
-        case .starryNight: return "星光"
-        case .current: return "流光"
-        case .rainDrop: return "雨滴"
-        case .pulse: return "脉冲"
-        case .strobing: return "频闪"
-        case .laser: return "激光"
-        case .ripple: return "涟漪"
-        case .comet: return "彗星"
-        case .flash: return "跳跃闪烁"
-        case .quicksand: return "流沙"
+        case .staticColor: return L("静态")
+        case .breathing: return L("呼吸")
+        case .spectrumCycle: return L("光谱循环")
+        case .reactive: return L("按键反应")
+        case .rainbowWave: return L("彩虹波浪")
+        case .starryNight: return L("星光")
+        case .current: return L("流光")
+        case .rainDrop: return L("雨滴")
+        case .pulse: return L("脉冲")
+        case .strobing: return L("频闪")
+        case .laser: return L("激光")
+        case .ripple: return L("涟漪")
+        case .comet: return L("彗星")
+        case .flash: return L("跳跃闪烁")
+        case .quicksand: return L("流沙")
         }
     }
 
@@ -248,21 +248,21 @@ enum AuraEffect: String, CaseIterable, Identifiable, Codable {
 
     var subtitle: String {
         switch self {
-        case .staticColor: return "单色常亮，可调颜色与亮度"
-        case .breathing: return "亮度缓慢呼吸渐变"
-        case .spectrumCycle: return "全彩循环渐变（固件配色）"
-        case .reactive: return "按下按键时触发高亮"
-        case .rainbowWave: return "彩虹色波纹（固件配色，可调速度）"
-        case .starryNight: return "随机闪烁的星光效果"
-        case .current: return "流动的光带效果"
-        case .rainDrop: return "雨滴落下的动态效果"
-        case .pulse: return "明暗脉冲（内建键盘）"
-        case .strobing: return "快速爆闪（ROG DELTA S）"
-        case .laser: return "激光灯效（内建 per-key 键盘）"
-        case .ripple: return "涟漪扩散灯光（内建 per-key 键盘）"
-        case .comet: return "彗星拖尾效果（内建 per-key 键盘）"
-        case .flash: return "跳跃闪烁（内建 per-key 键盘）"
-        case .quicksand: return "流沙动画效果（Aura 键盘）"
+        case .staticColor: return L("单色常亮，可调颜色与亮度")
+        case .breathing: return L("亮度缓慢呼吸渐变")
+        case .spectrumCycle: return L("全彩循环渐变（固件配色）")
+        case .reactive: return L("按下按键时触发高亮")
+        case .rainbowWave: return L("彩虹色波纹（固件配色，可调速度）")
+        case .starryNight: return L("随机闪烁的星光效果")
+        case .current: return L("流动的光带效果")
+        case .rainDrop: return L("雨滴落下的动态效果")
+        case .pulse: return L("明暗脉冲（内建键盘）")
+        case .strobing: return L("快速爆闪（ROG DELTA S）")
+        case .laser: return L("激光灯效（内建 per-key 键盘）")
+        case .ripple: return L("涟漪扩散灯光（内建 per-key 键盘）")
+        case .comet: return L("彗星拖尾效果（内建 per-key 键盘）")
+        case .flash: return L("跳跃闪烁（内建 per-key 键盘）")
+        case .quicksand: return L("流沙动画效果（Aura 键盘）")
         }
     }
 
@@ -443,13 +443,13 @@ final class ROGPeripheralManager: ObservableObject {
     ]
 
     private static let knownPIDs: [Int: (kind: ROGDeviceKind, support: ROGLightingSupport, note: String?)] = [
-        0x193C: (.keyboard, .auraKeyboard, "Aura USB 键盘协议 · 静态颜色 + 9 种固件动态光效（参考 G-Helper / OpenRGB）"),
-        0x1B7E: (.keyboard, .auraKeyboardChunked, "Aura USB 键盘协议 · 静态色 + 9 种动态光效 · 波浪使用分块报文（参考 G-Helper）"),
-        0x19FC: (.keyboard, .auraKeyboardStandard, "ROG STRIX FLARE II ANIMATE · Standard Aura 0x51 0x2C 键盘协议 · 10 种灯效 · AniMe Matrix 312 LED（0xFF02）"),
-        0x1B84: (.headset, .auraHeadsetPelta, "ROG PELTA 2.4GHz 接收器 · 0xCC 灯光协议（4 种灯效 + 亮度）· 系统音频输出"),
-        0x1943: (.headset, .auraHeadsetDeltaS, "ROG DELTA S · 双耳罩 Aura 灯效（G-Helper I2C-bridge 协议）"),
-        0x1ACE: (.receiver, .lampArray, "ROG OMNI RECEIVER · 经 0x01 通道查询配对设备；鼠标灯效通过通道 3 控制。"),
-        0x19B6: (.keyboard, .auraLaptopKeyboard, "内建 ROG N-KEY 键盘 · 固件回报 per-key · Aura USB 光效（asusd 0x5D 协议）· 需在「输入监控」中授权"),
+        0x193C: (.keyboard, .auraKeyboard, L("Aura USB 键盘协议 · 静态颜色 + 9 种固件动态光效（参考 G-Helper / OpenRGB）")),
+        0x1B7E: (.keyboard, .auraKeyboardChunked, L("Aura USB 键盘协议 · 静态色 + 9 种动态光效 · 波浪使用分块报文（参考 G-Helper）")),
+        0x19FC: (.keyboard, .auraKeyboardStandard, L("ROG STRIX FLARE II ANIMATE · Standard Aura 0x51 0x2C 键盘协议 · 10 种灯效 · AniMe Matrix 312 LED（0xFF02）")),
+        0x1B84: (.headset, .auraHeadsetPelta, L("ROG PELTA 2.4GHz 接收器 · 0xCC 灯光协议（4 种灯效 + 亮度）· 系统音频输出")),
+        0x1943: (.headset, .auraHeadsetDeltaS, L("ROG DELTA S · 双耳罩 Aura 灯效（G-Helper I2C-bridge 协议）")),
+        0x1ACE: (.receiver, .lampArray, L("ROG OMNI RECEIVER · 经 0x01 通道查询配对设备；鼠标灯效通过通道 3 控制。")),
+        0x19B6: (.keyboard, .auraLaptopKeyboard, L("内建 ROG N-KEY 键盘 · 固件回报 per-key · Aura USB 光效（asusd 0x5D 协议）· 需在「输入监控」中授权")),
     ]
 
     init() {
@@ -605,7 +605,7 @@ final class ROGPeripheralManager: ObservableObject {
                     kind: .mouse,
                     lightingSupport: .auraMouseOmni,
                     isBuiltIn: false,
-                    notes: "通过 ROG OMNI RECEIVER 配对 · 滚轮灯效：静态 / 呼吸 / 光谱循环 / 按键反应"
+                    notes: L("通过 ROG OMNI RECEIVER 配对 · 滚轮灯效：静态 / 呼吸 / 光谱循环 / 按键反应")
                 )
                 result.append(mouse)
                 result.sort { lhs, rhs in
@@ -887,17 +887,17 @@ final class ROGPeripheralManager: ObservableObject {
     /// Hardware-only portion of lighting application; safe to call off MainActor.
     nonisolated private func applyLightingHardware(to device: ROGDevice, setting: LightingSetting) -> String? {
         guard device.lightingSupport.isControllable else {
-            return "该设备暂不支持灯光控制。"
+            return L("该设备暂不支持灯光控制。")
         }
         guard let handle = device.lightingInterface else {
-            return "未找到可用的灯光 HID 接口。"
+            return L("未找到可用的灯光 HID 接口。")
         }
         let result = IOHIDDeviceOpen(handle, IOOptionBits(kIOHIDOptionsTypeNone))
         guard result == kIOReturnSuccess else {
             if device.lightingSupport == .auraLaptopKeyboard {
-                return "内建键盘需要 macOS「输入监控」权限：请在 系统设置 → 隐私与安全性 → 输入监控 中允许 Armoury Crate，然后重新打开应用。"
+                return L("内建键盘需要 macOS「输入监控」权限：请在 系统设置 → 隐私与安全性 → 输入监控 中允许 Armoury Crate，然后重新打开应用。")
             }
-            return "无法打开 HID 设备：\(Self.describe(ioReturn: result))"
+            return L("无法打开 HID 设备：\(Self.describe(ioReturn: result))")
         }
         defer { IOHIDDeviceClose(handle, IOOptionBits(kIOHIDOptionsTypeNone)) }
 
@@ -910,7 +910,7 @@ final class ROGPeripheralManager: ObservableObject {
         case .auraMouseOmni: error = applyMouse(handle: handle, setting: setting)
         case .auraHeadsetDeltaS: error = applyDeltaS(handle: handle, setting: setting)
         case .auraHeadsetPelta: error = applyPeltaHeadset(handle: handle, setting: setting)
-        default: error = "该设备暂不支持灯光控制。"
+        default: error = L("该设备暂不支持灯光控制。")
         }
         NSLog("ArmouryCrate HID apply: %@ [%@] -> %@", device.name, setting.effect.rawValue, error ?? "OK")
         return error
@@ -922,7 +922,7 @@ final class ROGPeripheralManager: ObservableObject {
         let report = Self.effectReport(setting: setting)
         let writeResult = Self.sendReport(handle: handle, report: report)
         if writeResult != kIOReturnSuccess {
-            return "写入光效数据失败：\(Self.describe(ioReturn: writeResult))"
+            return L("写入光效数据失败：\(Self.describe(ioReturn: writeResult))")
         }
         usleep(25_000)
         return nil
@@ -934,7 +934,7 @@ final class ROGPeripheralManager: ObservableObject {
         if setting.enabled && setting.effect != .staticColor {
             let writeResult = Self.sendReport(handle: handle, report: Self.effectReport(setting: setting))
             if writeResult != kIOReturnSuccess {
-                return "写入光效数据失败：\(Self.describe(ioReturn: writeResult))"
+                return L("写入光效数据失败：\(Self.describe(ioReturn: writeResult))")
             }
             usleep(25_000)
             return nil
@@ -957,7 +957,7 @@ final class ROGPeripheralManager: ObservableObject {
             }
             let writeResult = Self.sendReport(handle: handle, report: report)
             if writeResult != kIOReturnSuccess {
-                return "写入灯光数据失败：\(Self.describe(ioReturn: writeResult))"
+                return L("写入灯光数据失败：\(Self.describe(ioReturn: writeResult))")
             }
             usleep(25_000)
             index += count
@@ -971,7 +971,7 @@ final class ROGPeripheralManager: ObservableObject {
         if setting.effect == .staticColor || !setting.enabled {
             let writeResult = Self.sendReport(handle: handle, report: Self.staticEffectReport(setting: setting))
             if writeResult != kIOReturnSuccess {
-                return "写入灯光数据失败：\(Self.describe(ioReturn: writeResult))"
+                return L("写入灯光数据失败：\(Self.describe(ioReturn: writeResult))")
             }
             usleep(25_000)
             return nil
@@ -991,7 +991,7 @@ final class ROGPeripheralManager: ObservableObject {
                 }
                 let writeResult = Self.sendReport(handle: handle, report: report)
                 if writeResult != kIOReturnSuccess {
-                    return "写入彩虹波浪分块失败（tag \(tag)）：\(Self.describe(ioReturn: writeResult))"
+                    return L("写入彩虹波浪分块失败（tag \(tag)）：\(Self.describe(ioReturn: writeResult))")
                 }
                 usleep(25_000)
             }
@@ -999,7 +999,7 @@ final class ROGPeripheralManager: ObservableObject {
         }
         let writeResult = Self.sendReport(handle: handle, report: Self.effectReport(setting: setting))
         if writeResult != kIOReturnSuccess {
-            return "写入光效数据失败：\(Self.describe(ioReturn: writeResult))"
+            return L("写入光效数据失败：\(Self.describe(ioReturn: writeResult))")
         }
         usleep(25_000)
         return nil
@@ -1030,7 +1030,7 @@ final class ROGPeripheralManager: ObservableObject {
         for packet in [effect, set, apply] {
             let r = Self.sendNumberedReport(handle: handle, reportID: 0x5D, bytes: packet)
             if r != kIOReturnSuccess {
-                return "内建键盘 Aura 写入失败：\(Self.describe(ioReturn: r))"
+                return L("内建键盘 Aura 写入失败：\(Self.describe(ioReturn: r))")
             }
             usleep(12_000)
         }
@@ -1065,7 +1065,7 @@ final class ROGPeripheralManager: ObservableObject {
         packet[9] = blue
         let writeResult = Self.sendNumberedReport(handle: handle, reportID: 3, bytes: packet)
         if writeResult != kIOReturnSuccess {
-            return "OMNI 鼠标灯效写入失败：\(Self.describe(ioReturn: writeResult))"
+            return L("OMNI 鼠标灯效写入失败：\(Self.describe(ioReturn: writeResult))")
         }
         usleep(15_000)
         var flush = [UInt8](repeating: 0, count: 64)
@@ -1074,7 +1074,7 @@ final class ROGPeripheralManager: ObservableObject {
         flush[2] = 0x03
         let flushResult = Self.sendNumberedReport(handle: handle, reportID: 3, bytes: flush)
         if flushResult != kIOReturnSuccess {
-            return "OMNI 鼠标设置提交失败：\(Self.describe(ioReturn: flushResult))"
+            return L("OMNI 鼠标设置提交失败：\(Self.describe(ioReturn: flushResult))")
         }
         usleep(15_000)
         return nil
@@ -1198,7 +1198,7 @@ final class ROGPeripheralManager: ObservableObject {
         let writeResult = IOHIDDeviceSetReport(handle, kIOHIDReportTypeOutput, 0xCC,
                                                &report, CFIndex(report.count))
         if writeResult != kIOReturnSuccess {
-            return "写入 PELTA 灯光失败：\(Self.describe(ioReturn: writeResult))"
+            return L("写入 PELTA 灯光失败：\(Self.describe(ioReturn: writeResult))")
         }
         usleep(25_000)
         return nil
@@ -1291,13 +1291,13 @@ final class ROGPeripheralManager: ObservableObject {
             ok = ok && register(controller, 0x01, [0x01])
         }
         _ = pause(false)
-        guard ok else { return "ROG DELTA S 退出音乐灯效模式失败" }
+        guard ok else { return L("ROG DELTA S 退出音乐灯效模式失败") }
 
         let raw = setting.rawRGB
         if !setting.enabled {
             frame(1, (0, 0, 0))
             frame(1, (0, 0, 0))
-            return ok ? nil : "ROG DELTA S 关闭灯效失败"
+            return ok ? nil : L("ROG DELTA S 关闭灯效失败")
         }
         var mode: UInt8 = 1
         switch setting.effect {
@@ -1315,7 +1315,7 @@ final class ROGPeripheralManager: ObservableObject {
             frame(mode, nil)
             frame(mode, nil)
         }
-        return ok ? nil : "ROG DELTA S 灯效写入失败"
+        return ok ? nil : L("ROG DELTA S 灯效写入失败")
     }
 
     nonisolated private static func sendNumberedReport(handle: IOHIDDevice, reportID: UInt8, bytes: [UInt8]) -> IOReturn {
@@ -1423,19 +1423,19 @@ final class ROGPeripheralManager: ObservableObject {
     /// Safe AniMe Matrix frame write (interface 0xFF02, unnumbered 1024-byte report).
     /// No report ID prefix; macOS takes reportID 0 and a 1024-byte payload.
     func writeAniMeMatrixFrame(for device: ROGDevice, levels: [UInt8], brightness: Double) -> String? {
-        guard let handle = device.animeMatrixInterface else { return "没有找到 AniMe Matrix 接口" }
-        guard levels.count == AniMeMatrix.ledCount else { return "AniMe Matrix 帧长度不对" }
+        guard let handle = device.animeMatrixInterface else { return L("没有找到 AniMe Matrix 接口") }
+        guard levels.count == AniMeMatrix.ledCount else { return L("AniMe Matrix 帧长度不对") }
         let frame = AniMeMatrix.frame(levels: levels, brightness: brightness)
         let opened = IOHIDDeviceOpen(handle, IOOptionBits(kIOHIDOptionsTypeNone))
         guard opened == kIOReturnSuccess else {
-            return "打开 AniMe Matrix 接口失败：\(Self.describe(ioReturn: opened))"
+            return L("打开 AniMe Matrix 接口失败：\(Self.describe(ioReturn: opened))")
         }
         defer { IOHIDDeviceClose(handle, IOOptionBits(kIOHIDOptionsTypeNone)) }
         let result = frame.withUnsafeBufferPointer { pointer in
             IOHIDDeviceSetReport(handle, kIOHIDReportTypeOutput, 0, pointer.baseAddress!, CFIndex(frame.count))
         }
         guard result == kIOReturnSuccess else {
-            return "写入 AniMe Matrix 帧失败：\(Self.describe(ioReturn: result))"
+            return L("写入 AniMe Matrix 帧失败：\(Self.describe(ioReturn: result))")
         }
         usleep(12_000)
         return nil
@@ -1448,10 +1448,10 @@ final class ROGPeripheralManager: ObservableObject {
     func startOfficialPlayback(_ animation: OfficialAniMeAnimation, brightness: Double) -> String? {
         stopOfficialPlayback()
         guard let device = devices.first(where: { $0.animeMatrixInterface != nil }) else {
-            return "没有找到 AniMe Matrix 键盘"
+            return L("没有找到 AniMe Matrix 键盘")
         }
         guard let frames = AniMeMatrix.officialFrames(for: animation), !frames.isEmpty else {
-            return "读取官方灯效失败：\(animation.title)"
+            return L("读取官方灯效失败：\(animation.title)")
         }
         officialAnimation = animation
         officialDeviceID = device.id

@@ -41,7 +41,7 @@ struct PerformanceView: View {
             if performance.isApplying {
                 HStack(spacing: 7) {
                     ProgressView().controlSize(.small)
-                    Text("等待管理员授权…")
+                    Text(L("等待管理员授权…"))
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(Pal.textSecondary)
                 }
@@ -49,7 +49,7 @@ struct PerformanceView: View {
             Button {
                 performance.refresh()
             } label: {
-                Label("刷新状态", systemImage: "arrow.clockwise")
+                Label(L("刷新状态"), systemImage: "arrow.clockwise")
             }
             .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
         }
@@ -112,11 +112,11 @@ struct PerformanceView: View {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(color)
-                        Text("当前生效")
+                        Text(L("当前生效"))
                             .font(.system(size: 10.5, weight: .bold))
                             .foregroundStyle(color)
                     } else {
-                        Text("点击应用")
+                        Text(L("点击应用"))
                             .font(.system(size: 10.5, weight: .semibold))
                             .foregroundStyle(Pal.textTertiary)
                         Image(systemName: "arrow.right")
@@ -145,7 +145,7 @@ struct PerformanceView: View {
 
     private func currentStateCard(accent: AccentTheme) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            CardTitle(text: "当前电源状态", trailing: "LIVE STATE")
+            CardTitle(text: L("当前电源状态"), trailing: "LIVE STATE")
 
             HStack(spacing: 10) {
                 ZStack {
@@ -157,7 +157,7 @@ struct PerformanceView: View {
                 }
                 .frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(performance.appliedMode.title)模式")
+                    Text(L("\(performance.appliedMode.title)模式"))
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(Pal.textPrimary)
                     Text(performance.appliedMode.englishName)
@@ -171,20 +171,20 @@ struct PerformanceView: View {
 
             Rectangle().fill(Pal.border).frame(height: 1)
 
-            SpecRow(label: "低电量模式 · AC 电源",
-                    value: performance.lowPowerAC.map { $0 ? "已开启" : "已关闭" } ?? "未知")
-            SpecRow(label: "低电量模式 · 电池",
-                    value: performance.lowPowerBattery.map { $0 ? "已开启" : "已关闭" } ?? "未知")
-            SpecRow(label: "防空闲睡眠",
-                    value: performance.caffeinateActive ? "运行中 · caffeinate" : "未运行",
+            SpecRow(label: L("低电量模式 · AC 电源"),
+                    value: performance.lowPowerAC.map { $0 ? L("已开启") : L("已关闭") } ?? L("未知"))
+            SpecRow(label: L("低电量模式 · 电池"),
+                    value: performance.lowPowerBattery.map { $0 ? L("已开启") : L("已关闭") } ?? L("未知"))
+            SpecRow(label: L("防空闲睡眠"),
+                    value: performance.caffeinateActive ? L("运行中 · caffeinate") : L("未运行"),
                     mono: true)
 
             Toggle(isOn: $performance.keepAwakeInTurbo) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("极速模式下阻止空闲睡眠")
+                    Text(L("极速模式下阻止空闲睡眠"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Pal.textPrimary)
-                    Text("caffeinate -i -w <本应用 PID>")
+                    Text(L("caffeinate -i -w <本应用 PID>"))
                         .font(.system(size: 9, weight: .medium, design: .monospaced))
                         .foregroundStyle(Pal.textTertiary)
                 }
@@ -194,7 +194,7 @@ struct PerformanceView: View {
             .padding(.top, 2)
 
             if performance.isApplying {
-                Text("正在等待 macOS 管理员授权窗口…")
+                Text(L("正在等待 macOS 管理员授权窗口…"))
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(Pal.warning)
             }
@@ -206,20 +206,20 @@ struct PerformanceView: View {
 
     private func mappingCard(accent: AccentTheme) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            CardTitle(text: "在 Mac 上如何实现", trailing: "MAPPING")
+            CardTitle(text: L("在 Mac 上如何实现"), trailing: "MAPPING")
 
-            mappingRow(number: "01", title: "静音", command: "pmset -a lowpowermode 1",
-                       detail: "系统低电量模式，降低 CPU 频率上限与后台活动", tint: Pal.info)
-            mappingRow(number: "02", title: "平衡", command: "pmset -a lowpowermode 0",
-                       detail: "交由 macOS 调度器动态管理", tint: accent.primary)
-            mappingRow(number: "03", title: "极速", command: "lowpowermode 0 + caffeinate -i",
-                       detail: "解除低电量限制，并按需阻止空闲系统睡眠", tint: Pal.warning)
+            mappingRow(number: "01", title: L("静音"), command: "pmset -a lowpowermode 1",
+                       detail: L("系统低电量模式，降低 CPU 频率上限与后台活动"), tint: Pal.info)
+            mappingRow(number: "02", title: L("平衡"), command: "pmset -a lowpowermode 0",
+                       detail: L("交由 macOS 调度器动态管理"), tint: accent.primary)
+            mappingRow(number: "03", title: L("极速"), command: "lowpowermode 0 + caffeinate -i",
+                       detail: L("解除低电量限制，并按需阻止空闲系统睡眠"), tint: Pal.warning)
 
             HStack(spacing: 6) {
                 Image(systemName: "lock.fill")
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(Pal.textTertiary)
-                Text("修改 pmset 需要管理员授权；仅静音 / 解除低电量时才弹窗。")
+                Text(L("修改 pmset 需要管理员授权；仅静音 / 解除低电量时才弹窗。"))
                     .font(.system(size: 9.5, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -264,10 +264,10 @@ struct PerformanceView: View {
                 .foregroundStyle(accent.primary)
                 .padding(.top, 1)
             VStack(alignment: .leading, spacing: 4) {
-                Text("关于性能调校的边界")
+                Text(L("关于性能调校的边界"))
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(Pal.textPrimary)
-                Text("macOS 不允许用户态锁定 CPU 频率或修改 GPU 功耗墙。这里的模式是系统层可安全实现的等效方案：低电量策略 + 防睡眠。ASUS 专属的风扇曲线、Aura 灯效同步等需要对应驱动，可分别到「风扇控制」与「ROG 外设」页查看本机实际能力。")
+                Text(L("macOS 不允许用户态锁定 CPU 频率或修改 GPU 功耗墙。这里的模式是系统层可安全实现的等效方案：低电量策略 + 防睡眠。ASUS 专属的风扇曲线、Aura 灯效同步等需要对应驱动，可分别到「风扇控制」与「ROG 外设」页查看本机实际能力。"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Pal.textSecondary)
                     .lineSpacing(3)

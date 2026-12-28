@@ -25,7 +25,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .peripheralDetail: return "Peripheral Settings"
         case .performance: return "Scenario Profiles"
         case .fans: return "Fan Xpert"
-        case .rog: return "灯效 & Aura Sync"
+        case .rog: return L("灯效 & Aura Sync")
         case .animeVision: return "AniMe Vision"
         case .library: return "Game Library"
         case .processes: return "Process Manager"
@@ -35,17 +35,17 @@ enum AppPage: String, CaseIterable, Identifiable {
 
     var chineseTitle: String {
         switch self {
-        case .dashboard: return "首页"
-        case .monitor: return "设备"
-        case .systemSettings: return "系统设置"
-        case .peripheralDetail: return "设备设置"
-        case .performance: return "情境设置档"
-        case .fans: return "风扇控制"
-        case .rog: return "灯效 & Aura Sync"
+        case .dashboard: return L("首页")
+        case .monitor: return L("设备")
+        case .systemSettings: return L("系统设置")
+        case .peripheralDetail: return L("设备设置")
+        case .performance: return L("情境设置档")
+        case .fans: return L("风扇控制")
+        case .rog: return L("灯效 & Aura Sync")
         case .animeVision: return "AniMe Vision"
-        case .library: return "游戏库"
-        case .processes: return "进程"
-        case .settings: return "设置"
+        case .library: return L("游戏库")
+        case .processes: return L("进程")
+        case .settings: return L("设置")
         }
     }
 
@@ -83,17 +83,17 @@ enum AppPage: String, CaseIterable, Identifiable {
 
     var group: String {
         switch self {
-        case .dashboard, .monitor, .systemSettings, .peripheralDetail: return "系统"
-        case .performance, .fans, .rog, .animeVision: return "控制"
-        case .library, .processes: return "应用"
-        case .settings: return "其他"
+        case .dashboard, .monitor, .systemSettings, .peripheralDetail: return L("系统")
+        case .performance, .fans, .rog, .animeVision: return L("控制")
+        case .library, .processes: return L("应用")
+        case .settings: return L("其他")
         }
     }
 }
 
 @MainActor
 final class AppState: ObservableObject {
-    static let defaultDeviceDisplayName = "ROG 枪神 7"
+    static var defaultDeviceDisplayName: String { L("ROG 枪神 7") }
     @Published var page: AppPage = .dashboard
     @Published var isSidebarCollapsed: Bool = false {
         didSet { UserDefaults.standard.set(isSidebarCollapsed, forKey: "sidebarCollapsed") }
@@ -107,6 +107,12 @@ final class AppState: ObservableObject {
     }
     @Published var appearanceMode: AppAppearance = .dark {
         didSet { UserDefaults.standard.set(appearanceMode.rawValue, forKey: "appearanceMode") }
+    }
+    @Published var language: AppLanguage = .zhHans {
+        didSet {
+            UserDefaults.standard.set(language.rawValue, forKey: "appLanguage")
+            Localization.shared.language = language
+        }
     }
     @Published var customAccentColor: Color = Color(hex: AccentTheme.defaultCustomAccentHex) {
         didSet { AccentTheme.storeCustomAccent(customAccentColor) }
@@ -153,6 +159,9 @@ final class AppState: ObservableObject {
         page = savedLaunch
         accentTheme = AccentTheme(rawValue: defaults.string(forKey: "accentTheme") ?? "") ?? .crimson
         appearanceMode = AppAppearance(rawValue: defaults.string(forKey: "appearanceMode") ?? "") ?? .dark
+        let savedLanguage = AppLanguage(rawValue: defaults.string(forKey: "appLanguage") ?? "") ?? .zhHans
+        language = savedLanguage
+        Localization.shared.language = savedLanguage
         if let text = defaults.string(forKey: AccentTheme.customAccentDefaultsKey),
            let hex = UInt32(text, radix: 16) {
             customAccentColor = Color(hex: hex)
@@ -224,7 +233,7 @@ final class AppState: ObservableObject {
     @discardableResult
     func setCustomBackgroundImage(from url: URL) -> String? {
         guard let data = try? Data(contentsOf: url), let image = NSImage(data: data), image.isValid else {
-            return "无法读取图片：请选择 PNG、JPEG、HEIC 或 TIFF 图片。"
+            return L("无法读取图片：请选择 PNG、JPEG、HEIC 或 TIFF 图片。")
         }
         let fm = FileManager.default
         let directory = Self.customBackgroundDirectory
@@ -245,7 +254,7 @@ final class AppState: ObservableObject {
             defaults.set(url.lastPathComponent, forKey: Self.customBackgroundNameKey)
             return nil
         } catch {
-            return "保存背景图片失败：\(error.localizedDescription)"
+            return L("保存背景图片失败：\(error.localizedDescription)")
         }
     }
 
@@ -266,6 +275,7 @@ final class AppState: ObservableObject {
         clearCustomBackgroundImage()
         accentTheme = .crimson
         appearanceMode = .dark
+        language = .zhHans
         customAccentColor = Color(hex: AccentTheme.defaultCustomAccentHex)
         launchPage = .dashboard
         refreshInterval = 1.0

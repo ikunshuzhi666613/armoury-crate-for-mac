@@ -15,7 +15,7 @@ enum LoginItemManager {
     /// Writes a per-user LaunchAgent and bootstraps it. Returns an error message on failure.
     static func enable() -> String? {
         guard Bundle.main.bundleURL.pathExtension == "app" else {
-            return "登录时启动需要从打包后的 .app 运行。"
+            return L("登录时启动需要从打包后的 .app 运行。")
         }
         let executable = Bundle.main.executablePath ?? CommandLine.arguments[0]
         let plist: [String: Any] = [
@@ -31,7 +31,7 @@ enum LoginItemManager {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try data.write(to: plistURL, options: .atomic)
         } catch {
-            return "无法写入 LaunchAgent：\(error.localizedDescription)"
+            return L("无法写入 LaunchAgent：\(error.localizedDescription)")
         }
 
         let domain = "gui/\(getuid())"
@@ -40,7 +40,7 @@ enum LoginItemManager {
         if result.status != 0 {
             // The plist stays in place: it will load on next login even if bootstrap was refused.
             let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-            return "已写入 LaunchAgent，但立即加载失败：\(detail.isEmpty ? "退出码 \(result.status)" : detail)"
+            return L("已写入 LaunchAgent，但立即加载失败：\(detail.isEmpty ? L("退出码 \(result.status)") : detail)")
         }
         return nil
     }
@@ -53,7 +53,7 @@ enum LoginItemManager {
             }
             return nil
         } catch {
-            return "无法移除 LaunchAgent：\(error.localizedDescription)"
+            return L("无法移除 LaunchAgent：\(error.localizedDescription)")
         }
     }
 }

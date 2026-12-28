@@ -186,7 +186,7 @@ struct LoadHistoryChart: View {
                         Image(systemName: "waveform.path.ecg")
                             .font(.system(size: 20, weight: .light))
                             .foregroundStyle(Pal.textTertiary)
-                        Text("正在采集实时数据…")
+                        Text(L("正在采集实时数据…"))
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(Pal.textTertiary)
                     }
@@ -194,20 +194,20 @@ struct LoadHistoryChart: View {
             } else {
                 Chart {
                     ForEach(history) { point in
-                        AreaMark(x: .value("时间", point.date), y: .value("CPU", point.cpu))
+                        AreaMark(x: .value(L("时间"), point.date), y: .value("CPU", point.cpu))
                             .foregroundStyle(
                                 LinearGradient(colors: [accent.primary.opacity(0.30), accent.primary.opacity(0.0)],
                                                startPoint: .top, endPoint: .bottom)
                             )
                             .interpolationMethod(.catmullRom)
-                        LineMark(x: .value("时间", point.date), y: .value("CPU", point.cpu),
-                                 series: .value("系列", "CPU"))
+                        LineMark(x: .value(L("时间"), point.date), y: .value("CPU", point.cpu),
+                                 series: .value(L("系列"), "CPU"))
                             .foregroundStyle(accent.primary)
                             .lineStyle(StrokeStyle(lineWidth: 1.9, lineCap: .round, lineJoin: .round))
                             .interpolationMethod(.catmullRom)
                         if showGPU {
-                            LineMark(x: .value("时间", point.date), y: .value("GPU", point.gpu),
-                                     series: .value("系列", "GPU"))
+                            LineMark(x: .value(L("时间"), point.date), y: .value("GPU", point.gpu),
+                                     series: .value(L("系列"), "GPU"))
                                 .foregroundStyle(accent.secondary)
                                 .lineStyle(StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
                                 .interpolationMethod(.catmullRom)
@@ -245,24 +245,24 @@ struct NetworkHistoryChart: View {
             if history.count < 2 {
                 ZStack {
                     RoundedRectangle(cornerRadius: 10).fill(Pal.overlay(0.02))
-                    Text("正在采集实时数据…")
+                    Text(L("正在采集实时数据…"))
                         .font(.system(size: 11)).foregroundStyle(Pal.textTertiary)
                 }
             } else {
                 Chart {
                     ForEach(history) { point in
-                        AreaMark(x: .value("时间", point.date), y: .value("下载", point.rx),
-                                 series: .value("方向", "下载"))
+                        AreaMark(x: .value(L("时间"), point.date), y: .value(L("下载"), point.rx),
+                                 series: .value(L("方向"), L("下载")))
                             .foregroundStyle(LinearGradient(colors: [Pal.success.opacity(0.28), Pal.success.opacity(0)],
                                                             startPoint: .top, endPoint: .bottom))
                             .interpolationMethod(.catmullRom)
-                        LineMark(x: .value("时间", point.date), y: .value("下载", point.rx),
-                                 series: .value("方向", "下载"))
+                        LineMark(x: .value(L("时间"), point.date), y: .value(L("下载"), point.rx),
+                                 series: .value(L("方向"), L("下载")))
                             .foregroundStyle(Pal.success)
                             .lineStyle(StrokeStyle(lineWidth: 1.6, lineCap: .round))
                             .interpolationMethod(.catmullRom)
-                        LineMark(x: .value("时间", point.date), y: .value("上传", point.tx),
-                                 series: .value("方向", "上传"))
+                        LineMark(x: .value(L("时间"), point.date), y: .value(L("上传"), point.tx),
+                                 series: .value(L("方向"), L("上传")))
                             .foregroundStyle(Pal.warning)
                             .lineStyle(StrokeStyle(lineWidth: 1.4, lineCap: .round))
                             .interpolationMethod(.catmullRom)

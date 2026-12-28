@@ -150,7 +150,7 @@ final class SMCReader {
     /// Returns a human-readable error on failure, or nil on success.
     func setFanTarget(index: Int, rpm: Int) -> String? {
         guard canControlFans, index >= 0, index < fanCount else {
-            return "未检测到可写的 SMC 风扇控制键（F\(index)Md / F\(index)Tg）"
+            return L("未检测到可写的 SMC 风扇控制键（F\(index)Md / F\(index)Tg）")
         }
         let clamp = max(0, min(rpm, 7000))
         // FPE2 is unsigned 14.2 fixed point, big-endian.
@@ -161,7 +161,7 @@ final class SMCReader {
         let targetCode = targetBytes.withUnsafeMutableBufferPointer { buffer in
             smc_write_key(targetKey, buffer.baseAddress, 2, targetType)
         }
-        if targetCode != 0 { return "写入 \(Self.string(targetKey)) 失败（错误 \(targetCode)）" }
+        if targetCode != 0 { return L("写入 \(Self.string(targetKey)) 失败（错误 \(targetCode)）") }
 
         var mode: UInt8 = 1
         let modeCode = withUnsafePointer(to: &mode) { pointer in
@@ -169,21 +169,21 @@ final class SMCReader {
                 smc_write_key(fanModeKeys[index], rebound, 1, Self.fourCC("ui8 "))
             }
         }
-        if modeCode != 0 { return "写入 \(Self.string(fanModeKeys[index])) 失败（错误 \(modeCode)）" }
+        if modeCode != 0 { return L("写入 \(Self.string(fanModeKeys[index])) 失败（错误 \(modeCode)）") }
         return nil
     }
 
     /// Return a fan to automatic control.
     @discardableResult
     func setFanAuto(index: Int) -> String? {
-        guard index >= 0, index < fanModeKeys.count else { return "没有可用的风扇模式键" }
+        guard index >= 0, index < fanModeKeys.count else { return L("没有可用的风扇模式键") }
         var mode: UInt8 = 0
         let code = withUnsafePointer(to: &mode) { pointer in
             pointer.withMemoryRebound(to: UInt8.self, capacity: 1) { rebound in
                 smc_write_key(fanModeKeys[index], rebound, 1, Self.fourCC("ui8 "))
             }
         }
-        return code == 0 ? nil : "恢复自动模式失败（错误 \(code)）"
+        return code == 0 ? nil : L("恢复自动模式失败（错误 \(code)）")
     }
 
     // MARK: - Key decoders

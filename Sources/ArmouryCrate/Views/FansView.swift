@@ -25,8 +25,8 @@ struct FansView: View {
                 }
 
                 HStack(alignment: .top, spacing: 10) {
-                    note("fanblades.fill", "控制器路径", "SMC 风扇键 F0Md（模式）/ F0Tg（目标 RPM）/ F0Ac（实际 RPM）", tint: Pal.textTertiary)
-                    note("lock.shield.fill", "安全原则", "只写入已确认存在的标准 AppleSMC 风扇键；没有可写键时保持只读，不改动 EC。", tint: Pal.success)
+                    note("fanblades.fill", L("控制器路径"), L("SMC 风扇键 F0Md（模式）/ F0Tg（目标 RPM）/ F0Ac（实际 RPM）"), tint: Pal.textTertiary)
+                    note("lock.shield.fill", L("安全原则"), L("只写入已确认存在的标准 AppleSMC 风扇键；没有可写键时保持只读，不改动 EC。"), tint: Pal.success)
                 }
             }
             .padding(.horizontal, 26)
@@ -51,7 +51,7 @@ struct FansView: View {
                 monitor.refreshNow()
                 fans.message = nil
             } label: {
-                Label("重新检测", systemImage: "arrow.clockwise")
+                Label(L("重新检测"), systemImage: "arrow.clockwise")
             }
             .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
         }
@@ -62,10 +62,10 @@ struct FansView: View {
         let avg = sensors.coreTemperatures.isEmpty ? nil :
             sensors.coreTemperatures.reduce(0, +) / Double(sensors.coreTemperatures.count)
         return HStack(spacing: 12) {
-            tempTile("CPU 封装", Fmt.temperature(sensors.cpuTemperature), accent.primary, "thermometer.medium")
-            tempTile("CPU 核心平均", avg.map { String(format: "%.0f°C", $0) } ?? "--", Pal.info, "cpu")
+            tempTile(L("CPU 封装"), Fmt.temperature(sensors.cpuTemperature), accent.primary, "thermometer.medium")
+            tempTile(L("CPU 核心平均"), avg.map { String(format: "%.0f°C", $0) } ?? "--", Pal.info, "cpu")
             tempTile("GPU", snapshot.gpu?.temperatureC.map { String(format: "%.0f°C", $0) } ?? "--", accent.secondary, "rectangle.on.rectangle")
-            tempTile("风扇转速", sensors.fanCount > 0 ? "\(Int(sensors.fanSpeeds.first ?? 0)) RPM" : "不可用",
+            tempTile(L("风扇转速"), sensors.fanCount > 0 ? "\(Int(sensors.fanSpeeds.first ?? 0)) RPM" : L("不可用"),
                      sensors.fanCount > 0 ? Pal.success : Pal.warning, "fanblades.fill")
         }
     }
@@ -99,7 +99,7 @@ struct FansView: View {
 
     private func fanControlCard(accent: AccentTheme, snapshot: SystemSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            CardTitle(text: "手动转速", trailing: fans.mode == .manual ? "MANUAL" : "AUTO")
+            CardTitle(text: L("手动转速"), trailing: fans.mode == .manual ? "MANUAL" : "AUTO")
 
             HStack(spacing: 14) {
                 ForEach(Array(snapshot.sensors.fanSpeeds.enumerated()), id: \.offset) { index, rpm in
@@ -116,7 +116,7 @@ struct FansView: View {
                         }
                         .frame(width: 52, height: 52)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("风扇 \(index + 1)")
+                            Text(L("风扇 \(index + 1)"))
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(Pal.textSecondary)
                             Text("\(Int(rpm)) RPM")
@@ -131,7 +131,7 @@ struct FansView: View {
             }
 
             HStack {
-                Text("目标转速")
+                Text(L("目标转速"))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Pal.textSecondary)
                 Spacer()
@@ -143,12 +143,12 @@ struct FansView: View {
                 .tint(accent.primary)
 
             HStack(spacing: 10) {
-                Button("锁定转速") { fans.applyManual() }
+                Button(L("锁定转速")) { fans.applyManual() }
                     .buttonStyle(PrimaryButtonStyle(tint: accent.primary))
-                Button("恢复自动控制") { fans.restoreAuto() }
+                Button(L("恢复自动控制")) { fans.restoreAuto() }
                     .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
                 Spacer()
-                Text(fans.mode == .manual ? "散热器当前由本应用手动控制" : "散热器当前由固件自动控制")
+                Text(fans.mode == .manual ? L("散热器当前由本应用手动控制") : L("散热器当前由固件自动控制"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
             }
@@ -172,20 +172,20 @@ struct FansView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
-                    Text("本机没有可用的 SMC 风扇控制接口")
+                    Text(L("本机没有可用的 SMC 风扇控制接口"))
                         .font(.system(size: 19, weight: .heavy))
                         .foregroundStyle(Pal.textPrimary)
                     Tag(text: "LIMITED", color: Pal.warning)
                 }
-                Text("AppleSMC 可以读取温度，但 FNum = 0：当前系统没有向 macOS 暴露风扇转速与控制键（F0Ac / F0Tg / F0Md）。这通常出现在没有 EC / WMI 驱动的 ASUS ROG 黑苹果机型上。")
+                Text(L("AppleSMC 可以读取温度，但 FNum = 0：当前系统没有向 macOS 暴露风扇转速与控制键（F0Ac / F0Tg / F0Md）。这通常出现在没有 EC / WMI 驱动的 ASUS ROG 黑苹果机型上。"))
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(Pal.textSecondary)
                     .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
-                    diagnostic("AppleSMC", fans.smcAvailable ? "已连接 · \(fans.keyCount) 键" : "不可用", ok: fans.smcAvailable)
-                    diagnostic("风扇数量 FNum", "\(fans.fanCount)", ok: fans.fanCount > 0)
-                    diagnostic("转速 / 模式键", "F0Ac / F0Tg / F0Md 缺失", ok: false)
+                    diagnostic("AppleSMC", fans.smcAvailable ? L("已连接 · \(fans.keyCount) 键") : L("不可用"), ok: fans.smcAvailable)
+                    diagnostic(L("风扇数量 FNum"), "\(fans.fanCount)", ok: fans.fanCount > 0)
+                    diagnostic(L("转速 / 模式键"), L("F0Ac / F0Tg / F0Md 缺失"), ok: false)
                 }
                 .padding(.top, 2)
             }
@@ -225,16 +225,16 @@ struct FansView: View {
 
     private func unlockCard(accent: AccentTheme) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            CardTitle(text: "如何解锁风扇控制", trailing: "OPTIONAL DRIVER")
-            stepRow("1", "安装能对接 ASUS EC / WMI 的驱动（例如 AsusSMC，或带有对应 SSDT 的 VirtualSMC 插件）。需要重启并由该驱动暴露标准 SMC 风扇键。")
-            stepRow("2", "重启后回到本页，点击右上角「重新检测」。")
-            stepRow("3", "当 F0Ac（实际转速）、F0Tg（目标转速）与 F0Md（模式）出现后，此页会自动显示转速滑块、锁定转速与「恢复自动控制」。")
+            CardTitle(text: L("如何解锁风扇控制"), trailing: "OPTIONAL DRIVER")
+            stepRow("1", L("安装能对接 ASUS EC / WMI 的驱动（例如 AsusSMC，或带有对应 SSDT 的 VirtualSMC 插件）。需要重启并由该驱动暴露标准 SMC 风扇键。"))
+            stepRow("2", L("重启后回到本页，点击右上角「重新检测」。"))
+            stepRow("3", L("当 F0Ac（实际转速）、F0Tg（目标转速）与 F0Md（模式）出现后，此页会自动显示转速滑块、锁定转速与「恢复自动控制」。"))
             HStack(alignment: .top, spacing: 7) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(Pal.warning)
                     .padding(.top, 1)
-                Text("不同 ROG 机型的驱动支持差异很大。请不要用来源不明的 EC 写入工具；本应用在没有可写键时不会尝试盲写。")
+                Text(L("不同 ROG 机型的驱动支持差异很大。请不要用来源不明的 EC 写入工具；本应用在没有可写键时不会尝试盲写。"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)

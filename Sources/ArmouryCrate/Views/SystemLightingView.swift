@@ -43,9 +43,9 @@ struct SystemLightingView: View {
 
             VStack(alignment: .trailing, spacing: 10) {
                 HStack(spacing: 8) {
-                    Button("设置") { showDetails = true }
+                    Button(L("设置")) { showDetails = true }
                         .buttonStyle(GhostButtonStyle(accent: accent.primary))
-                    Button("恢复默认值") { restoreDefaults() }
+                    Button(L("恢复默认值")) { restoreDefaults() }
                         .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
                 }
                 previewPane
@@ -82,7 +82,7 @@ struct SystemLightingView: View {
 
     private var basicEffectsSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionTitle("基本灯效")
+            sectionTitle(L("基本灯效"))
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top),
                                      count: max(1, min(5, effects.count))),
                       alignment: .leading, spacing: 14) {
@@ -90,7 +90,7 @@ struct SystemLightingView: View {
                     effectCell(effect)
                 }
             }
-            Text("这里是内建 N-KEY 键盘实际支持的 \(effects.count) 种灯效；颜色、开关和完整参数在右上角「设置」里。")
+            Text(L("这里是内建 N-KEY 键盘实际支持的 \(effects.count) 种灯效；颜色、开关和完整参数在右上角「设置」里。"))
                 .font(.system(size: 9.5, weight: .medium))
                 .foregroundStyle(Pal.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -139,13 +139,13 @@ struct SystemLightingView: View {
 
     private func displayTitle(_ effect: AuraEffect) -> String {
         switch effect {
-        case .staticColor: return "恒亮"
-        case .spectrumCycle: return "彩色循环"
-        case .rainbowWave: return "彩虹"
-        case .starryNight: return "繁星"
-        case .rainDrop: return "雨滴"
-        case .reactive: return "触发"
-        case .pulse: return "闪烁"
+        case .staticColor: return L("恒亮")
+        case .spectrumCycle: return L("彩色循环")
+        case .rainbowWave: return L("彩虹")
+        case .starryNight: return L("繁星")
+        case .rainDrop: return L("雨滴")
+        case .reactive: return L("触发")
+        case .pulse: return L("闪烁")
         default: return effect.title
         }
     }
@@ -166,7 +166,7 @@ struct SystemLightingView: View {
     private var previewPane: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("灯光开关")
+                Text(L("灯光开关"))
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Pal.textSecondary)
                 Spacer()
@@ -185,10 +185,10 @@ struct SystemLightingView: View {
                 Image(systemName: glyph(for: setting.effect))
                     .font(.system(size: 50, weight: .light))
                     .foregroundStyle(accent.primary.opacity(setting.enabled ? 1 : 0.3))
-                Text("内建 N-KEY 键盘")
+                Text(L("内建 N-KEY 键盘"))
                     .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(Pal.textPrimary)
-                Text(setting.enabled ? "当前效果 · \(displayTitle(setting.effect))" : "灯光已关闭")
+                Text(setting.enabled ? L("当前效果 · \(displayTitle(setting.effect))") : L("灯光已关闭"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
             }
@@ -199,7 +199,7 @@ struct SystemLightingView: View {
 
             if device.lightingSupport.supportsAnimationSpeed && setting.effect.hasSpeed {
                 HStack {
-                    Text("动画速度")
+                    Text(L("动画速度"))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Pal.textSecondary)
                     Spacer()
@@ -212,22 +212,22 @@ struct SystemLightingView: View {
                     .tint(accent.primary)
                     .padding(.top, 3)
                 HStack {
-                    Text("慢").font(.system(size: 9))
+                    Text(L("慢")).font(.system(size: 9))
                     Spacer()
-                    Text("标准").font(.system(size: 9))
+                    Text(L("标准")).font(.system(size: 9))
                     Spacer()
-                    Text("快").font(.system(size: 9))
+                    Text(L("快")).font(.system(size: 9))
                 }
                 .foregroundStyle(Pal.textTertiary)
                 .padding(.top, -3)
             } else {
-                Text(setting.effect == .staticColor ? "静态颜色请在「设置」中调整。" : "该灯效由键盘固件直接生成，固定速度。")
+                Text(setting.effect == .staticColor ? L("静态颜色请在「设置」中调整。") : L("该灯效由键盘固件直接生成，固定速度。"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Pal.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Text("亮度请用内建键盘 Fn+F2 / F3 调节；本页写入的是光效模式。")
+            Text(L("亮度请用内建键盘 Fn+F2 / F3 调节；本页写入的是光效模式。"))
                 .font(.system(size: 9))
                 .foregroundStyle(Pal.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -241,14 +241,14 @@ struct SystemLightingView: View {
     }
 
     private var speedLabel: String {
-        ["", "慢", "标准", "快"][min(3, max(1, setting.speed))]
+        ["", L("慢"), L("标准"), L("快")][min(3, max(1, setting.speed))]
     }
 
     // MARK: Advanced section (real link to our Aura Sync page)
 
     private var advancedEffectsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("高级灯效")
+            sectionTitle(L("高级灯效"))
             HStack(alignment: .center, spacing: 14) {
                 Image(systemName: "triangle.fill")
                     .font(.system(size: 36, weight: .light))
@@ -256,9 +256,9 @@ struct SystemLightingView: View {
                                                               Color(hex: 0xA65BFF), Color(hex: 0xFFB934)],
                                                    startPoint: .topLeading, endPoint: .bottomTrailing))
                 VStack(alignment: .leading, spacing: 5) {
-                    Button("打开 Aura Sync") { app.navigate(to: .rog) }
+                    Button(L("打开 Aura Sync")) { app.navigate(to: .rog) }
                         .buttonStyle(GhostButtonStyle(accent: accent.primary))
-                    Text("为 FALCHION、FALCHION ACE HFX、HARPE ACE、DELTA S 等外设配置灯效。")
+                    Text(L("为 FALCHION、FALCHION ACE HFX、HARPE ACE、DELTA S 等外设配置灯效。"))
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundStyle(Pal.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -274,15 +274,15 @@ struct SystemLightingView: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("设置内建键盘灯光")
+                        Text(L("设置内建键盘灯光"))
                             .font(.system(size: 22, weight: .heavy))
                             .foregroundStyle(Pal.textPrimary)
-                        Text("内建 N-KEY 键盘 · 颜色 / 开关 / 灯效参数")
+                        Text(L("内建 N-KEY 键盘 · 颜色 / 开关 / 灯效参数"))
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Pal.textSecondary)
                     }
                     Spacer()
-                    Button("完成") { showDetails = false }
+                    Button(L("完成")) { showDetails = false }
                         .buttonStyle(GhostButtonStyle(accent: Pal.textSecondary))
                 }
 
@@ -321,7 +321,7 @@ struct SystemLightingView: View {
             feedbackIsError = true
             return
         }
-        feedback = setting.enabled ? "已应用 · \(displayTitle(setting.effect))" : "已关闭灯光"
+        feedback = setting.enabled ? L("已应用 · \(displayTitle(setting.effect))") : L("已关闭灯光")
         feedbackIsError = false
     }
 }
