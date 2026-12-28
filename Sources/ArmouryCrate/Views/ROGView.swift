@@ -422,6 +422,22 @@ struct ROGView: View {
         !syncableDevices.isEmpty && syncableDevices.allSatisfy { $0.lightingSupport.supportsBrightnessControl }
     }
 
+    /// Keyboard firmware exposes an animation-speed field. The OMNI mouse and
+    /// Delta S / Pelta receiver protocols do not, so the shared speed only goes
+    /// to devices whose firmware can actually render it.
+    private var syncSpeedTargets: [ROGDevice] {
+        syncableDevices.filter { $0.lightingSupport.supportsAnimationSpeed }
+    }
+
+    private var syncSpeedUnsupportedNames: [String] {
+        syncableDevices.filter { !$0.lightingSupport.supportsAnimationSpeed }
+            .map { ROGDisplayName.name(for: $0, builtInName: displayName) }
+    }
+
+    private var canSyncSpeed: Bool {
+        effectiveSyncEffect.hasSpeed && !syncSpeedTargets.isEmpty
+    }
+
     private var syncAllCard: some View {
         let targets = syncableDevices
         let common = availableSyncEffects
@@ -600,13 +616,39 @@ struct ROGView: View {
                     .foregroundStyle(Pal.textTertiary)
             }
 
-            Text("切换灯效后立即生效 · 无需再点应用")
+            if canSyncSpeed {
+                HStack {
+                    Text("统一速度")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Pal.textSecondary)
+                    Spacer()
+                    Text(["", "慢", "标准", "快"][min(3, max(1, syncSetting.speed))])
+                        .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                        .foregroundStyle(Pal.textPrimary)
+                }
+                .padding(.top, 11)
+                Slider(value: Binding(
+                    get: { Double(syncSetting.speed) },
+                    set: { syncSetting.speed = Int($0.rounded()) }
+                ), in: 1...3, step: 1)
+                .tint(accent.primary)
+
+                if !syncSpeedUnsupportedNames.isEmpty {
+                    Text("鼠标 / 耳机没有速度字段，保持各自速度：\(syncSpeedUnsupportedNames.joined(separator: "、"))")
+                        .font(.system(size: 9))
+                        .foregroundStyle(Pal.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 3)
+                }
+            }
+
+            Text("切换灯效 / 调整速度后立即生效 · 无需再点应用")
                 .font(.system(size: 9))
                 .foregroundStyle(Pal.textTertiary)
                 .padding(.top, 7)
         }
         .padding(16)
-        .frame(height: 335, alignment: .top)
+        .frame(minHeight: 335, alignment: .top)
         .background(Pal.panel.opacity(0.45))
         .overlay(Rectangle().strokeBorder(Pal.borderStrong, lineWidth: 1))
     }
@@ -720,6 +762,7 @@ struct ROGView: View {
                 current.blue = syncSetting.blue
             }
             if canSyncBrightness { current.brightness = syncSetting.brightness }
+            if device.lightingSupport.supportsAnimationSpeed { current.speed = syncSetting.speed }
             requests.append((device, current))
         }
         // Fan out the whole batch instead of looping device-by-device on the main
