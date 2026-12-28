@@ -18,6 +18,7 @@ struct SettingsView: View {
     @AppStorage("deviceDisplayName") private var deviceDisplayName: String = AppState.defaultDeviceDisplayName
     @State private var selectedTab: SettingsTab = .general
     @State private var themeExpanded = true
+    @State private var backgroundExpanded = true
     @State private var imageStyleExpanded = true
     @State private var backgroundImageError: String?
 
@@ -102,6 +103,7 @@ struct SettingsView: View {
         return VStack(alignment: .leading, spacing: 18) {
             startPageSection
             customThemeSection(accent: accent)
+            customBackgroundSection(accent: accent)
             deviceImageStyleSection
             moreSettingsSection(accent: accent)
         }
@@ -182,12 +184,65 @@ struct SettingsView: View {
                         systemThemeOption
                     }
 
-                    themeModeTitle("自定义背景图片", accent: accent)
-                    customBackgroundOption(accent: accent)
                 }
                 .padding(16)
                 .background(Pal.panel)
             }
+        }
+    }
+
+    private func customBackgroundSection(accent: AccentTheme) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            collapsibleHeader("自定义背景", expanded: $backgroundExpanded)
+            if backgroundExpanded {
+                VStack(alignment: .leading, spacing: 14) {
+                    themeModeTitle("背景图片", accent: accent)
+                    customBackgroundOption(accent: accent)
+                    Rectangle().fill(Pal.border).frame(height: 1)
+                    themeModeTitle("主题色", accent: accent)
+                    customBackgroundThemeColors(accent: accent)
+                }
+                .padding(16)
+                .background(Pal.panel)
+            }
+        }
+    }
+
+    private func customBackgroundThemeColors(accent: AccentTheme) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 22) {
+                ForEach(darkThemeOrder, id: \.self) { theme in
+                    let selected = app.accentTheme == theme
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { app.accentTheme = theme }
+                    } label: {
+                        VStack(spacing: 6) {
+                            ZStack {
+                                Circle()
+                                    .fill(LinearGradient(colors: [theme.primary, theme.secondary],
+                                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    .frame(width: 30, height: 30)
+                                if selected {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 11, weight: .heavy))
+                                        .foregroundStyle(Color.black.opacity(0.78))
+                                }
+                            }
+                            .overlay(Circle().strokeBorder(selected ? Pal.textPrimary.opacity(0.9) : Pal.overlay(0.18),
+                                                           lineWidth: selected ? 2 : 1))
+                            Text(theme.chineseName)
+                                .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
+                                .foregroundStyle(selected ? Pal.textPrimary : Pal.textSecondary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("使用 \(theme.displayName) 主题色")
+                }
+            }
+            Text("主题色和背景图片分别选择；这里更换颜色不会替换背景。")
+                .font(.system(size: 9.5, weight: .medium))
+                .foregroundStyle(Pal.textTertiary)
         }
     }
 
