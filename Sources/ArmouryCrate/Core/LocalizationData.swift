@@ -709,6 +709,7 @@ enum LocalizationData {
         "点击一个键来选择它；也可以直接按键盘上的 M 键。": "Click a key to select it, or press an M key on the keyboard.",
         "自定义快捷键": "Custom Hotkeys",
         "选择要设置的键": "Choose a key to configure",
+        "每个 M 键可以单独指定动作。M1/M2 默认是标准音量键，M5 默认打开 Armoury Crate；M3～M5 是 ASUS 私有 HID 键。修改后立即生效。": "Assign each M key its own action. M1/M2 default to standard volume keys and M5 opens Armoury Crate by default; M3–M5 use ASUS vendor HID codes. Changes take effect immediately.",
     ]
 
     static let ko: [String: String] = [
@@ -1418,6 +1419,7 @@ enum LocalizationData {
         "点击一个键来选择它；也可以直接按键盘上的 M 键。": "선택할 키를 클릭하거나 키보드에서 M 키를 직접 누르세요.",
         "自定义快捷键": "사용자 지정 단축키",
         "选择要设置的键": "설정할 키 선택",
+        "每个 M 键可以单独指定动作。M1/M2 默认是标准音量键，M5 默认打开 Armoury Crate；M3～M5 是 ASUS 私有 HID 键。修改后立即生效。": "각 M 키에 원하는 동작을 따로 지정할 수 있습니다. M1/M2는 기본적으로 표준 음량 키이며 M5는 기본적으로 Armoury Crate를 엽니다. M3～M5는 ASUS 전용 HID 키입니다. 변경 즉시 적용됩니다.",
     ]
 
     static let ja: [String: String] = [
@@ -2127,6 +2129,7 @@ enum LocalizationData {
         "点击一个键来选择它；也可以直接按键盘上的 M 键。": "キーをクリックして選択するか、キーボードの M キーを直接押します。",
         "自定义快捷键": "カスタムホットキー",
         "选择要设置的键": "設定するキーを選択",
+        "每个 M 键可以单独指定动作。M1/M2 默认是标准音量键，M5 默认打开 Armoury Crate；M3～M5 是 ASUS 私有 HID 键。修改后立即生效。": "各 M キーに個別の動作を割り当てられます。M1/M2 は既定で標準の音量キー、M5 は既定で Armoury Crate を開きます。M3～M5 は ASUS 固有の HID キーです。変更はすぐに反映されます。",
     ]
 
     static let ru: [String: String] = [
@@ -2836,6 +2839,7 @@ enum LocalizationData {
         "点击一个键来选择它；也可以直接按键盘上的 M 键。": "Нажмите клавишу, чтобы выбрать её, или нажмите клавишу M на клавиатуре.",
         "自定义快捷键": "Пользовательские горячие клавиши",
         "选择要设置的键": "Выберите клавишу для настройки",
+        "每个 M 键可以单独指定动作。M1/M2 默认是标准音量键，M5 默认打开 Armoury Crate；M3～M5 是 ASUS 私有 HID 键。修改后立即生效。": "Каждой клавише M можно назначить собственное действие. M1/M2 по умолчанию — стандартные клавиши громкости, M5 по умолчанию открывает Armoury Crate; M3–M5 — проприетарные HID-коды ASUS. Изменения вступают в силу сразу.",
     ]
 
 }

@@ -467,7 +467,7 @@ struct SystemSettingsView: View {
                     Tag(text: hotkeys.isListening ? L("已连接") : L("未连接"),
                         color: hotkeys.isListening ? Pal.success : Pal.warning)
                 }
-                Text(L("每个 M 键可以单独指定动作。M1/M2 默认是标准音量键；M3～M5 是 ASUS 私有 HID 键。修改后立即生效。"))
+                Text(L("每个 M 键可以单独指定动作。M1/M2 默认是标准音量键，M5 默认打开 Armoury Crate；M3～M5 是 ASUS 私有 HID 键。修改后立即生效。"))
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(Pal.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -538,6 +538,12 @@ struct SystemSettingsView: View {
         }
     }
 
+    private func hotkeyActionSummary(for key: MacroHotkey) -> String {
+        let action = hotkeys.binding(for: key)
+        if action == .system, key.defaultAction != .system { return key.defaultAction.title }
+        return action.title
+    }
+
     private var hotkeySelectorPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
@@ -558,7 +564,7 @@ struct SystemSettingsView: View {
                             Text(key.label)
                                 .font(.system(size: 20, weight: .heavy, design: .monospaced))
                                 .foregroundStyle(selectedHotkey == key ? accent.primary : Pal.textPrimary)
-                            Text(hotkeys.binding(for: key).title)
+                            Text(hotkeyActionSummary(for: key))
                                 .font(.system(size: 9.5, weight: .semibold))
                                 .foregroundStyle(Pal.textSecondary)
                                 .lineLimit(1)
@@ -599,7 +605,7 @@ struct SystemSettingsView: View {
                     .font(.system(size: 9.5, weight: .medium, design: .monospaced))
                     .foregroundStyle(Pal.textTertiary)
             }
-            Text(selectedHotkey.reportsSystemVolume ? L("默认：系统音量键") : L("默认无动作"))
+            Text(selectedHotkey.defaultDescription)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Pal.textSecondary)
 

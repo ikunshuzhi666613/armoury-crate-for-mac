@@ -12,6 +12,18 @@ enum MacroHotkey: Int, CaseIterable, Identifiable {
     var reportsSystemVolume: Bool {
         self == .m1 || self == .m2
     }
+
+    /// The key's "System default" behavior. M1/M2 stay as macOS volume keys,
+    /// M5 opens Armoury Crate (like the Windows utility), M3/M4 have no default.
+    var defaultAction: MacroHotkeyAction {
+        self == .m5 ? .openDashboard : .system
+    }
+
+    var defaultDescription: String {
+        if reportsSystemVolume { return L("默认：系统音量键") }
+        if defaultAction != .system { return L("默认：\(defaultAction.title)") }
+        return L("默认无动作")
+    }
 }
 
 enum MacroHotkeyAction: String, CaseIterable, Identifiable {
@@ -39,7 +51,7 @@ enum MacroHotkeyAction: String, CaseIterable, Identifiable {
         case .volumeUp: return L("音量加")
         case .toggleSystemMute: return L("切换系统静音")
         case .cyclePerformance: return L("切换性能模式")
-        case .openDashboard: return L("首页")
+        case .openDashboard: return L("打开 Armoury Crate")
         case .openDevices: return L("设备")
         case .openPerformance: return L("情境设置档")
         case .openFans: return L("风扇控制")
@@ -171,7 +183,10 @@ final class MacroHotkeyController: ObservableObject {
         guard let key else { return }
         lastPressed = key
         let chosen = bindings[key.rawValue]
-        if chosen == .system { return }
+        if chosen == .system {
+            if key.defaultAction != .system { perform(key.defaultAction) }
+            return
+        }
 
         if key.reportsSystemVolume {
             // Use the usage that this key actually sent instead of assuming
