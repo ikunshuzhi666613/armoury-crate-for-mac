@@ -90,11 +90,29 @@ struct RootView: View {
     private func background(accent: AccentTheme) -> some View {
         ZStack {
             Pal.bg0
+            if let image = app.customBackgroundImage {
+                GeometryReader { geo in
+                    Image(nsImage: image)
+                        .resizable()
+                        .interpolation(.high)
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
+                }
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                // Keep cards, labels and controls readable on bright photos while
+                // still showing enough of the chosen image as a theme.
+                Rectangle()
+                    .fill(Pal.bg0.opacity(0.62))
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            }
             LinearGradient(colors: [accent.primary.opacity(0.10), .clear],
                            startPoint: .topLeading, endPoint: .center)
             // The real Armoury Crate home carries a very large, barely visible ROG eye
             // and the "20th anniversary" type behind the content.
-            if accent == .anniversary {
+            if accent == .anniversary && app.customBackgroundImage == nil {
                 GeometryReader { geo in
                     ZStack(alignment: .topLeading) {
                         VStack(alignment: .leading, spacing: -24) {

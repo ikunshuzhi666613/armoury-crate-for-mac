@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import AppKit
 
 enum AppPage: String, CaseIterable, Identifiable {
     case dashboard
@@ -118,6 +119,10 @@ final class AppState: ObservableObject {
     }
     @Published var launchAtLogin: Bool = false
     @Published var settingsError: String?
+    /// A user-picked image shown behind all pages. The file is copied into
+    /// Application Support so moving the original afterwards does not break it.
+    @Published private(set) var customBackgroundImage: NSImage?
+    @Published private(set) var customBackgroundImageName: String?
 
     let monitor: MonitorEngine
     let performance: PerformanceController
@@ -127,6 +132,15 @@ final class AppState: ObservableObject {
     let fans: FanController
 
     private let defaults = UserDefaults.standard
+    private static let customBackgroundPathKey = "customBackgroundImagePath"
+    private static let customBackgroundNameKey = "customBackgroundImageName"
+    private static let customBackgroundPrefix = "custom-background-"
+
+    private static var customBackgroundDirectory: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support", isDirectory: true)
+        return base.appendingPathComponent("ArmouryCrate", isDirectory: true)
+    }
 
     init() {
         let defaults = UserDefaults.standard
@@ -140,6 +154,12 @@ final class AppState: ObservableObject {
         refreshInterval = storedInterval > 0 ? storedInterval : 1.0
         showMenuBar = defaults.object(forKey: "showMenuBar") as? Bool ?? true
         launchAtLogin = LoginItemManager.isEnabled
+        if let path = defaults.string(forKey: Self.customBackgroundPathKey),
+           let image = NSImage(contentsOfFile: path), image.isValid {
+            customBackgroundImage = image
+            customBackgroundImageName = defaults.string(forKey: Self.customBackgroundNameKey)
+                ?? URL(fileURLWithPath: path).lastPathComponent
+        }
 
         monitor = MonitorEngine()
         performance = PerformanceController()
@@ -192,7 +212,51 @@ final class AppState: ObservableObject {
         monitor.isPaused.toggle()
     }
 
+    /// Copy a chosen image into Application Support and make it the active
+    /// background. Returns a user-facing error string instead of throwing.
+    @discardableResult
+    func setCustomBackgroundImage(from url: URL) -> String? {
+        guard let data = try? Data(contentsOf: url), let image = NSImage(data: data), image.isValid else {
+            return "无法读取图片：请选择 PNG、JPEG、HEIC 或 TIFF 图片。"
+        }
+        let fm = FileManager.default
+        let directory = Self.customBackgroundDirectory
+        do {
+            try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+            let ext = url.pathExtension.isEmpty ? "image" : url.pathExtension.lowercased()
+            let destination = directory.appendingPathComponent("custom-background-\(UUID().uuidString.prefix(8)).\(ext)")
+            try data.write(to: destination, options: .atomic)
+            // Remove older copies only after the new image was written successfully.
+            if let files = try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
+                for file in files where file.lastPathComponent.hasPrefix(Self.customBackgroundPrefix) && file != destination {
+                    try? fm.removeItem(at: file)
+                }
+            }
+            customBackgroundImage = image
+            customBackgroundImageName = url.lastPathComponent
+            defaults.set(destination.path, forKey: Self.customBackgroundPathKey)
+            defaults.set(url.lastPathComponent, forKey: Self.customBackgroundNameKey)
+            return nil
+        } catch {
+            return "保存背景图片失败：\(error.localizedDescription)"
+        }
+    }
+
+    func clearCustomBackgroundImage() {
+        customBackgroundImage = nil
+        customBackgroundImageName = nil
+        defaults.removeObject(forKey: Self.customBackgroundPathKey)
+        defaults.removeObject(forKey: Self.customBackgroundNameKey)
+        let fm = FileManager.default
+        if let files = try? fm.contentsOfDirectory(at: Self.customBackgroundDirectory, includingPropertiesForKeys: nil) {
+            for file in files where file.lastPathComponent.hasPrefix(Self.customBackgroundPrefix) {
+                try? fm.removeItem(at: file)
+            }
+        }
+    }
+
     func resetPreferences() {
+        clearCustomBackgroundImage()
         accentTheme = .crimson
         appearanceMode = .dark
         launchPage = .dashboard

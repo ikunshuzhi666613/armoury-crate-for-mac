@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
 
 enum AppMeta {
     static let version = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "0.1.2"
@@ -18,6 +19,7 @@ struct SettingsView: View {
     @State private var selectedTab: SettingsTab = .general
     @State private var themeExpanded = true
     @State private var imageStyleExpanded = true
+    @State private var backgroundImageError: String?
 
     private enum SettingsTab: Int, CaseIterable {
         case general, updates, about
@@ -49,7 +51,7 @@ struct SettingsView: View {
             Button("恢复默认", role: .destructive) { app.resetPreferences() }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("将重置主题、启动页面、刷新频率、菜单栏与唤醒偏好。不会删除已添加的应用、灯光设置或 LaunchAgent。")
+            Text("将重置主题、自定义背景、启动页面、刷新频率、菜单栏与唤醒偏好。不会删除已添加的应用、灯光设置或 LaunchAgent。")
         }
     }
 
@@ -179,10 +181,94 @@ struct SettingsView: View {
                     LazyVGrid(columns: themeGridColumns, alignment: .leading, spacing: 12) {
                         systemThemeOption
                     }
+
+                    themeModeTitle("自定义背景图片", accent: accent)
+                    customBackgroundOption(accent: accent)
                 }
                 .padding(16)
                 .background(Pal.panel)
             }
+        }
+    }
+
+    private func customBackgroundOption(accent: AccentTheme) -> some View {
+        HStack(alignment: .center, spacing: 13) {
+            ZStack {
+                if let image = app.customBackgroundImage {
+                    Image(nsImage: image)
+                        .resizable()
+                        .interpolation(.high)
+                        .aspectRatio(contentMode: .fill)
+                } else {
+                    LinearGradient(colors: [accent.primary.opacity(0.22), Color(hex: 0x161616)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                    Image(systemName: "photo.on.rectangle.angled")
+                        .font(.system(size: 25, weight: .light))
+                        .foregroundStyle(accent.primary.opacity(0.75))
+                }
+            }
+            .frame(width: 184, height: 76)
+            .clipped()
+            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .strokeBorder(Pal.overlay(0.14), lineWidth: 1))
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text(app.customBackgroundImage == nil ? "未选择自定义背景" : "已启用自定义背景")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(Pal.textPrimary)
+                if let name = app.customBackgroundImageName, app.customBackgroundImage != nil {
+                    Text(name)
+                        .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                        .foregroundStyle(Pal.textTertiary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(maxWidth: 360, alignment: .leading)
+                } else {
+                    Text("选择一张图片作为所有页面的背景；主题色仍然保留。")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Pal.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 8) {
+                    Button("选择图片…") { chooseCustomBackgroundImage() }
+                        .buttonStyle(GhostButtonStyle(accent: accent.primary))
+                    if app.customBackgroundImage != nil {
+                        Button("移除背景") {
+                            app.clearCustomBackgroundImage()
+                            backgroundImageError = nil
+                        }
+                        .buttonStyle(GhostButtonStyle(accent: accent.primary))
+                    }
+                }
+                if let error = backgroundImageError {
+                    Text(error)
+                        .font(.system(size: 9.5, weight: .medium))
+                        .foregroundStyle(Pal.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(Pal.panelRaised)
+        .overlay(Rectangle().strokeBorder(Pal.overlay(0.08), lineWidth: 1))
+    }
+
+    private func chooseCustomBackgroundImage() {
+        let panel = NSOpenPanel()
+        panel.title = "选择背景图片"
+        panel.message = "选择一张图片作为 Armoury Crate 的页面背景"
+        panel.prompt = "设为背景"
+        panel.allowsMultipleSelection = false
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowedContentTypes = [.image]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        if let error = app.setCustomBackgroundImage(from: url) {
+            backgroundImageError = error
+        } else {
+            backgroundImageError = nil
         }
     }
 
