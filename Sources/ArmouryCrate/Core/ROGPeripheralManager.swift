@@ -378,11 +378,11 @@ struct LightingSetting: Codable, Equatable {
     /// External Aura keyboards accept a 0…255 speed threshold (smaller = faster).
     /// The N-KEY 0x5D keyboard's three levels are 30 / 20 / 10 tick thresholds.
     /// Sending the same 30 / 20 / 10 to 0x51 keyboards made the laptop one tier
-    /// slower; the original 255 / 30 / 10 made it faster. 38 / 25 / 13 is the
-    /// calibrated intermediate scale where the named levels line up. We expose
-    /// 1 = 慢, 2 = 标准, 3 = 快.
+    /// slower; the original 255 / 30 / 10 made it faster. 38 / 25 / 13 was close
+    /// but left the laptop slightly faster, so the final 1.2× scale is
+    /// 36 / 24 / 12. We expose 1 = 慢, 2 = 标准, 3 = 快.
     var effectSpeedByte: UInt8 {
-        let table: [UInt8] = [0, 38, 25, 13]
+        let table: [UInt8] = [0, 36, 24, 12]
         return table[min(3, max(1, speed))]
     }
 }
@@ -847,7 +847,9 @@ final class ROGPeripheralManager: ObservableObject {
         var failures: [String: String] = [:]
         let group = DispatchGroup()
         let queue = DispatchQueue.global(qos: .userInitiated)
-        for request in requests {
+        let runLoopRequests = requests.filter { $0.device.lightingSupport == .auraHeadsetDeltaS }
+        let backgroundRequests = requests.filter { $0.device.lightingSupport != .auraHeadsetDeltaS }
+        for request in backgroundRequests {
             group.enter()
             queue.async {
                 let error = self.applyLightingHardware(to: request.device, setting: request.setting)
@@ -857,6 +859,19 @@ final class ROGPeripheralManager: ObservableObject {
                     lock.unlock()
                 }
                 group.leave()
+            }
+        }
+        // DELTA S registers an IOHID input callback and waits for ACKs on the
+        // current RunLoop. IOHIDDeviceScheduleWithRunLoop must stay on the main
+        // run loop (moving it to a GCD worker crashes with EXC_BAD_INSTRUCTION in
+        // CFRunLoopRemoveSource). Run it here while the other devices are being
+        // written concurrently on the background queue.
+        for request in runLoopRequests {
+            let error = applyLightingHardware(to: request.device, setting: request.setting)
+            if let error {
+                lock.lock()
+                failures[request.device.id] = error
+                lock.unlock()
             }
         }
         group.wait()
