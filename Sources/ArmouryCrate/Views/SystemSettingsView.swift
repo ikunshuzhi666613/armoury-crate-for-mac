@@ -19,6 +19,7 @@ struct SystemSettingsView: View {
     @State private var audioVolume: Double = 56
     @State private var audioMuted = false
     @State private var audioLoaded = false
+    @State private var selectedHotkey: MacroHotkey = .m1
 
     private enum SystemTab: Int, CaseIterable {
         case system, memory, gpu, lighting, audio, shortcuts
@@ -30,7 +31,7 @@ struct SystemSettingsView: View {
             case .gpu: return L("GPU 性能")
             case .lighting: return L("灯光")
             case .audio: return L("音频")
-            case .shortcuts: return L("快捷键")
+            case .shortcuts: return L("自定义快捷键")
             }
         }
     }
@@ -470,42 +471,15 @@ struct SystemSettingsView: View {
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(Pal.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+                Text(L("单击左侧的 M 键，再在右侧选择动作。"))
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Pal.textTertiary)
             }
 
-            VStack(spacing: 0) {
-                ForEach(MacroHotkey.allCases) { key in
-                    HStack(spacing: 12) {
-                        Text(key.label)
-                            .font(.system(size: 18, weight: .heavy, design: .monospaced))
-                            .foregroundStyle(accent.primary)
-                            .frame(width: 45, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(key.reportsSystemVolume ? L("默认：系统音量键") : L("默认无动作"))
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(Pal.textPrimary)
-                            Text(key.label == "M1" || key.label == "M2" ? "Consumer Page · 0x0C" : "ASUS Vendor Page · 0xFF31")
-                                .font(.system(size: 9.5, weight: .medium, design: .monospaced))
-                                .foregroundStyle(Pal.textTertiary)
-                        }
-                        Spacer(minLength: 12)
-                        Picker("", selection: Binding(get: { hotkeys.binding(for: key) },
-                                                      set: { hotkeys.setBinding($0, for: key) })) {
-                            ForEach(MacroHotkeyAction.allCases) { action in
-                                Text(action.title).tag(action)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                        .frame(width: 230)
-                    }
-                    .padding(.horizontal, 14)
-                    .frame(height: 58)
-                    if key != .m5 { metricDivider }
-                }
+            HStack(alignment: .top, spacing: 14) {
+                hotkeySelectorPanel
+                hotkeyActionPanel
             }
-            .padding(.vertical, 2)
-            .background(Pal.panel)
-            .overlay(Rectangle().strokeBorder(Pal.border, lineWidth: 1))
 
             if !hotkeys.isListening {
                 Text(L("未检测到 N-KEY Device，当前无法识别 M1～M5。"))
@@ -559,6 +533,95 @@ struct SystemSettingsView: View {
                 .foregroundStyle(Pal.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .onChange(of: hotkeys.lastPressed) { _, newValue in
+            if let newValue { selectedHotkey = newValue }
+        }
+    }
+
+    private var hotkeySelectorPanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Text("M1 – M5")
+                    .font(.system(size: 12, weight: .heavy, design: .monospaced))
+                    .foregroundStyle(Pal.textSecondary)
+                Spacer()
+                Text(L("选择要设置的键"))
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Pal.textTertiary)
+            }
+            HStack(spacing: 8) {
+                ForEach(MacroHotkey.allCases) { key in
+                    Button {
+                        selectedHotkey = key
+                    } label: {
+                        VStack(spacing: 4) {
+                            Text(key.label)
+                                .font(.system(size: 20, weight: .heavy, design: .monospaced))
+                                .foregroundStyle(selectedHotkey == key ? accent.primary : Pal.textPrimary)
+                            Text(hotkeys.binding(for: key).title)
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .foregroundStyle(Pal.textSecondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.62)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 58)
+                        .background(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .fill(selectedHotkey == key ? accent.primary.opacity(0.14) : Pal.panelRaised)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .strokeBorder(selectedHotkey == key ? accent.primary : Pal.border,
+                                              lineWidth: selectedHotkey == key ? 1.5 : 1)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            Text(L("点击一个键来选择它；也可以直接按键盘上的 M 键。"))
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(Pal.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Pal.panel)
+    }
+
+    private var hotkeyActionPanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(selectedHotkey.label)
+                    .font(.system(size: 26, weight: .heavy, design: .monospaced))
+                    .foregroundStyle(accent.primary)
+                Spacer()
+                Text(selectedHotkey.reportsSystemVolume ? "Consumer Page · 0x0C" : "ASUS Vendor Page · 0xFF31")
+                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                    .foregroundStyle(Pal.textTertiary)
+            }
+            Text(selectedHotkey.reportsSystemVolume ? L("默认：系统音量键") : L("默认无动作"))
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Pal.textSecondary)
+
+            Text(L("动作"))
+                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                .foregroundStyle(Pal.textTertiary)
+                .padding(.top, 2)
+
+            Picker("", selection: Binding(get: { hotkeys.binding(for: selectedHotkey) },
+                                          set: { hotkeys.setBinding($0, for: selectedHotkey) })) {
+                ForEach(MacroHotkeyAction.allCases) { action in
+                    Text(action.title).tag(action)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(16)
+        .frame(width: 330, alignment: .leading)
+        .background(Pal.panel)
+        .overlay(Rectangle().strokeBorder(Pal.border, lineWidth: 1))
     }
 
     // MARK: Small shared pieces
