@@ -18,6 +18,9 @@ struct SettingsView: View {
     @AppStorage("deviceDisplayName") private var deviceDisplayName: String = AppState.defaultDeviceDisplayName
     @State private var selectedTab: SettingsTab = .general
     @State private var feedbackMessage: String?
+    @State private var feedbackMessageIsError = false
+    @State private var feedbackNote = ""
+    @State private var feedbackContact = ""
     @State private var themeExpanded = true
     @State private var imageStyleExpanded = true
     @State private var backgroundImageError: String?
@@ -585,6 +588,8 @@ struct SettingsView: View {
 
     // MARK: Feedback
 
+    private static let feedbackEmailAddress = "lanyuan.qaq@gmail.com"
+
     private var feedbackTab: some View {
         let accent = app.accentTheme
         let report = DeviceFeedbackReport.make(peripherals: peripherals, info: monitor.info, gpuName: monitor.gpuName)
@@ -598,7 +603,7 @@ struct SettingsView: View {
                         Text("反馈与设备信息")
                             .font(.system(size: 18, weight: .heavy))
                             .foregroundStyle(Pal.textPrimary)
-                        Text("发现未适配的 ROG 设备、灯效或异常？把接口信息一起提交，方便针对性适配。")
+                        Text("发现未适配的 ROG 设备、灯效或异常？把接口信息一起发到开发者邮箱，方便针对性适配。")
                             .font(.system(size: 10.5, weight: .medium))
                             .foregroundStyle(Pal.textTertiary)
                     }
@@ -607,25 +612,68 @@ struct SettingsView: View {
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .foregroundStyle(Pal.textSecondary)
                 }
-                Text("点击按钮会打开 GitHub 新建 Issue 页面；只有你确认并提交后才会公开。报告不会自动上传，不包含设备序列号。")
+                HStack(spacing: 6) {
+                    Image(systemName: "envelope.fill")
+                        .font(.system(size: 10))
+                    Text("收件人：\(Self.feedbackEmailAddress)")
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    Spacer()
+                    Text("点击发送只会打开邮件草稿，不会自动发送。")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Pal.textTertiary)
+                }
+                .foregroundStyle(Pal.textSecondary)
+                .padding(10)
+                .background(Pal.panelRaised)
+                .overlay(Rectangle().strokeBorder(Pal.border, lineWidth: 1))
+                Text("报告不会自动上传，不包含设备序列号；发送前你可以在邮件里预览和修改。报告将作为反馈邮件正文的一部分。")
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(Pal.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .panel(radius: 15)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("反馈内容")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Pal.textPrimary)
+                TextEditor(text: $feedbackNote)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Pal.textPrimary)
+                    .scrollContentBackground(.hidden)
+                    .padding(8)
+                    .frame(height: 96)
+                    .background(Pal.panelRaised)
+                    .overlay(Rectangle().strokeBorder(Pal.border, lineWidth: 1))
+                TextField("联系方式（可选，例如邮箱或 QQ）", text: $feedbackContact)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Pal.textPrimary)
+                    .padding(.horizontal, 10)
+                    .frame(height: 30)
+                    .background(Pal.panelRaised)
+                    .overlay(Rectangle().strokeBorder(Pal.border, lineWidth: 1))
                 HStack(spacing: 10) {
-                    Button("打开 GitHub 反馈") { openFeedbackIssue(report: report) }
+                    Button("发送反馈") { sendFeedback(report: report) }
                         .buttonStyle(PrimaryButtonStyle(tint: accent.primary))
                     Button("复制设备信息") { copyFeedbackReport(report) }
                         .buttonStyle(GhostButtonStyle(accent: accent.primary))
+                    Spacer(minLength: 8)
+                    Text("我会在邮件中收到反馈内容和下方设备信息")
+                        .font(.system(size: 9.5, weight: .medium))
+                        .foregroundStyle(Pal.textTertiary)
                 }
                 if let feedbackMessage {
                     HStack(spacing: 6) {
-                        Image(systemName: "checkmark.circle.fill")
+                        Image(systemName: feedbackMessageIsError ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
                             .font(.system(size: 10, weight: .bold))
                         Text(feedbackMessage)
                             .font(.system(size: 10, weight: .medium))
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .foregroundStyle(Pal.success)
+                    .foregroundStyle(feedbackMessageIsError ? Pal.danger : Pal.success)
                 }
             }
             .padding(18)
@@ -633,7 +681,7 @@ struct SettingsView: View {
             .panel(radius: 15)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("即将提交的设备信息（可预览 / 复制）")
+                Text("将随反馈邮件发送的设备信息（可预览 / 复制）")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Pal.textPrimary)
                 ScrollView(showsIndicators: true) {
@@ -645,7 +693,7 @@ struct SettingsView: View {
                         .padding(12)
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 370)
+                .frame(height: 350)
                 .background(Pal.panelRaised)
                 .overlay(Rectangle().strokeBorder(Pal.border, lineWidth: 1))
             }
@@ -657,26 +705,55 @@ struct SettingsView: View {
     private func copyFeedbackReport(_ report: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(report, forType: .string)
+        feedbackMessageIsError = false
         feedbackMessage = "设备信息已复制到剪贴板。"
     }
 
-    private func openFeedbackIssue(report: String) {
-        let body = "### 问题描述\n\n请描述你遇到的情况（什么设备、哪个灯效、期望什么结果）：\n\n\n### 自动采集的设备信息\n\n```text\n\(report)\n```\n"
-        var components = URLComponents(string: "https://github.com/ikunshuzhi666613/armoury-crate-for-mac/issues/new")
-        components?.queryItems = [
-            URLQueryItem(name: "title", value: "设备适配反馈：\(monitor.info.model)"),
+    private func feedbackEmailBody(report: String) -> String {
+        let note = feedbackNote.trimmingCharacters(in: .whitespacesAndNewlines)
+        let contact = feedbackContact.trimmingCharacters(in: .whitespacesAndNewlines)
+        var parts: [String] = ["反馈内容：\n\(note.isEmpty ? "（未填写）" : note)"]
+        if !contact.isEmpty { parts.append("联系方式：\(contact)") }
+        parts.append("设备信息：\n\(report)")
+        return parts.joined(separator: "\n\n")
+    }
+
+    private func sendFeedback(report: String) {
+        let note = feedbackNote.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !note.isEmpty else {
+            feedbackMessageIsError = true
+            feedbackMessage = "请先填写反馈内容。"
+            return
+        }
+        let subject = "Armoury Crate for Mac 反馈 · \(monitor.info.model)"
+        let body = feedbackEmailBody(report: report)
+
+        if let service = NSSharingService(named: .composeEmail) {
+            service.recipients = [Self.feedbackEmailAddress]
+            service.subject = subject
+            if service.canPerform(withItems: [body]) {
+                service.perform(withItems: [body])
+                feedbackMessageIsError = false
+                feedbackMessage = "已打开邮件草稿，收件人是 \(Self.feedbackEmailAddress)；请在邮件里点发送。"
+                return
+            }
+        }
+
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = Self.feedbackEmailAddress
+        components.queryItems = [
+            URLQueryItem(name: "subject", value: subject),
             URLQueryItem(name: "body", value: body)
         ]
-        let base = URL(string: "https://github.com/ikunshuzhi666613/armoury-crate-for-mac/issues/new")!
-        if let url = components?.url, url.absoluteString.count <= 7000 {
+        if let url = components.url {
             NSWorkspace.shared.open(url)
-            feedbackMessage = "已打开 GitHub 新建 Issue，请确认内容后提交。"
+            feedbackMessageIsError = false
+            feedbackMessage = "已打开邮件草稿，收件人是 \(Self.feedbackEmailAddress)；请在邮件里点发送。"
         } else {
-            // Very verbose device lists can exceed practical URL limits. In that
-            // case paste the copied report into the issue manually.
             copyFeedbackReport(report)
-            NSWorkspace.shared.open(base)
-            feedbackMessage = "设备列表较长，报告已复制；请在新建 Issue 中粘贴。"
+            feedbackMessageIsError = true
+            feedbackMessage = "未能打开邮件应用。设备信息已复制，请发到 \(Self.feedbackEmailAddress)。"
         }
     }
 

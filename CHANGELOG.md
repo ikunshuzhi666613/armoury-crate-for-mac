@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- 新增设置「反馈」标签页：显示并复制本机 ASUS HID 设备的 VID:PID、usage page / report size、灯效能力、权限以及 macOS / CPU / GPU 环境信息；可一键打开带预填内容或已复制报告的 GitHub Issue。报告不含序列号、不会自动上传；`--selftest --rog --feedbackreport` 可输出同一份内容。
+- 新增设置「反馈」标签页：用户可以填写反馈内容和可选联系方式，点击「发送反馈」打开已填好收件人 `lanyuan.qaq@gmail.com` 的邮件草稿，正文附带本机 ASUS HID 设备的 VID:PID、usage page / report size、灯效能力、权限以及 macOS / CPU / GPU 环境信息。发送前可预览/修改、不会自动发送；报告不含序列号。`--selftest --rog --feedbackreport` 可输出同一份内容。
 - 自定义主题新增「自定义背景」主题卡片：选中后可选择背景图片，并用 ColorPicker 自由选择任意主题色（不限于内置主题）；背景图片会复制到 Application Support，所有页面主内容区生效（叠加自适应暗化层），可移除，恢复默认设置也会清除。
 - 校准 Aura Sync 统一速度：0x5D 笔记本三档为 30 / 20 / 10，0x51 外接键盘的刻度不同——255 / 30 / 10 偏快、30 / 20 / 10 慢一档、38 / 25 / 13 略快，36 / 24 / 12 又略慢；最终外接键盘用 37 / 25 / 12；25、24 仍读作略快，标准档继续降到 23（37 / 23 / 12）。
 - 修复切换速度时的偶发崩溃：并行下发时，DELTA S 的 IOHID ACK run loop 必须留在主线程（不要放到 GCD 工作线程）；其他设备仍并行写入，DELTA S 在主线程同时执行。
