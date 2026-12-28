@@ -108,6 +108,9 @@ final class AppState: ObservableObject {
     @Published var appearanceMode: AppAppearance = .dark {
         didSet { UserDefaults.standard.set(appearanceMode.rawValue, forKey: "appearanceMode") }
     }
+    @Published var customAccentColor: Color = Color(hex: AccentTheme.defaultCustomAccentHex) {
+        didSet { AccentTheme.storeCustomAccent(customAccentColor) }
+    }
     @Published var refreshInterval: Double {
         didSet {
             UserDefaults.standard.set(refreshInterval, forKey: "refreshInterval")
@@ -150,6 +153,10 @@ final class AppState: ObservableObject {
         page = savedLaunch
         accentTheme = AccentTheme(rawValue: defaults.string(forKey: "accentTheme") ?? "") ?? .crimson
         appearanceMode = AppAppearance(rawValue: defaults.string(forKey: "appearanceMode") ?? "") ?? .dark
+        if let text = defaults.string(forKey: AccentTheme.customAccentDefaultsKey),
+           let hex = UInt32(text, radix: 16) {
+            customAccentColor = Color(hex: hex)
+        }
         let storedInterval = defaults.double(forKey: "refreshInterval")
         refreshInterval = storedInterval > 0 ? storedInterval : 1.0
         showMenuBar = defaults.object(forKey: "showMenuBar") as? Bool ?? true
@@ -259,6 +266,7 @@ final class AppState: ObservableObject {
         clearCustomBackgroundImage()
         accentTheme = .crimson
         appearanceMode = .dark
+        customAccentColor = Color(hex: AccentTheme.defaultCustomAccentHex)
         launchPage = .dashboard
         refreshInterval = 1.0
         showMenuBar = true

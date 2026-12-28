@@ -90,7 +90,7 @@ struct RootView: View {
     private func background(accent: AccentTheme) -> some View {
         ZStack {
             Pal.bg0
-            if let image = app.customBackgroundImage {
+            if app.accentTheme == .custom, let image = app.customBackgroundImage {
                 GeometryReader { geo in
                     Image(nsImage: image)
                         .resizable()
@@ -112,7 +112,7 @@ struct RootView: View {
                            startPoint: .topLeading, endPoint: .center)
             // The real Armoury Crate home carries a very large, barely visible ROG eye
             // and the "20th anniversary" type behind the content.
-            if accent == .anniversary && app.customBackgroundImage == nil {
+            if accent == .anniversary {
                 GeometryReader { geo in
                     ZStack(alignment: .topLeading) {
                         VStack(alignment: .leading, spacing: -24) {

@@ -9,8 +9,33 @@ enum AccentTheme: String, CaseIterable, Identifiable, Codable {
     case volt
     case ultraviolet
     case anniversary
+    case custom
 
     var id: String { rawValue }
+
+    // The custom background theme carries a free-form accent colour, not one
+    // of the five built-in presets. Stored as an RGB hex string so pure black
+    // is distinguishable from "unset".
+    static let customAccentDefaultsKey = "customAccentHex"
+    static let defaultCustomAccentHex: UInt32 = 0x8E6BFF
+
+    static var customAccentHex: UInt32 {
+        guard let text = UserDefaults.standard.string(forKey: customAccentDefaultsKey),
+              let value = UInt32(text, radix: 16) else { return defaultCustomAccentHex }
+        return value
+    }
+
+    static func hex(for color: Color) -> UInt32 {
+        guard let c = NSColor(color).usingColorSpace(.sRGB) else { return defaultCustomAccentHex }
+        let r = UInt32(max(0, min(255, Int((c.redComponent * 255).rounded()))))
+        let g = UInt32(max(0, min(255, Int((c.greenComponent * 255).rounded()))))
+        let b = UInt32(max(0, min(255, Int((c.blueComponent * 255).rounded()))))
+        return (r << 16) | (g << 8) | b
+    }
+
+    static func storeCustomAccent(_ color: Color) {
+        UserDefaults.standard.set(String(format: "%06X", hex(for: color)), forKey: customAccentDefaultsKey)
+    }
 
     var displayName: String {
         switch self {
@@ -19,6 +44,7 @@ enum AccentTheme: String, CaseIterable, Identifiable, Codable {
         case .volt: return "TUF GAMING"
         case .ultraviolet: return "ProArt"
         case .anniversary: return "20th Anniversary"
+        case .custom: return "Custom Background"
         }
     }
 
@@ -29,6 +55,7 @@ enum AccentTheme: String, CaseIterable, Identifiable, Codable {
         case .volt: return "TUF GAMING"
         case .ultraviolet: return "ProArt"
         case .anniversary: return "20 周年"
+        case .custom: return "自定义背景"
         }
     }
 
@@ -39,6 +66,7 @@ enum AccentTheme: String, CaseIterable, Identifiable, Codable {
         case .volt: return Color(hex: 0xE4B05F)
         case .ultraviolet: return Color(hex: 0xC88A55)
         case .anniversary: return Color(hex: 0xCDB270)
+        case .custom: return Color(hex: Self.customAccentHex)
         }
     }
 
@@ -49,6 +77,14 @@ enum AccentTheme: String, CaseIterable, Identifiable, Codable {
         case .volt: return Color(hex: 0xF2D397)
         case .ultraviolet: return Color(hex: 0xE3AE7A)
         case .anniversary: return Color(hex: 0xE2D098)
+        case .custom:
+            let hex = Self.customAccentHex
+            let r = Double((hex >> 16) & 0xFF)
+            let g = Double((hex >> 8) & 0xFF)
+            let b = Double(hex & 0xFF)
+            return Color(.sRGB, red: (r + (255 - r) * 0.28) / 255,
+                         green: (g + (255 - g) * 0.28) / 255,
+                         blue: (b + (255 - b) * 0.28) / 255)
         }
     }
 
@@ -59,6 +95,7 @@ enum AccentTheme: String, CaseIterable, Identifiable, Codable {
         case .volt: return NSColor(hex: 0xE4B05F)
         case .ultraviolet: return NSColor(hex: 0xC88A55)
         case .anniversary: return NSColor(hex: 0xCDB270)
+        case .custom: return NSColor(hex: Self.customAccentHex)
         }
     }
 }

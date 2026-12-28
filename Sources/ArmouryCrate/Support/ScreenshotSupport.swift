@@ -22,11 +22,46 @@ enum ScreenshotSupport {
         CommandLine.arguments.contains("--quit-after-shot")
     }
 
+    static func shouldScrollBottom() -> Bool {
+        CommandLine.arguments.contains("--screenshot-scroll-bottom")
+    }
+
+    static func requestedScrollY() -> CGFloat? {
+        let arguments = CommandLine.arguments
+        guard let index = arguments.firstIndex(of: "--screenshot-scroll-y"), index + 1 < arguments.count,
+              let value = Double(arguments[index + 1]) else { return nil }
+        return CGFloat(value)
+    }
+
+    @MainActor
+    private static func scrollAllScrollViews(to requestedY: CGFloat? = nil) {
+        guard let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil && $0.frame.width > 500 }),
+              let root = window.contentView else { return }
+        func collect(_ view: NSView) -> [NSScrollView] {
+            var found: [NSScrollView] = []
+            if let scroll = view as? NSScrollView { found.append(scroll) }
+            for sub in view.subviews { found += collect(sub) }
+            return found
+        }
+        for scroll in collect(root) {
+            guard let document = scroll.documentView else { continue }
+            let maxY = max(0, document.bounds.height - scroll.contentView.bounds.height)
+            let y = requestedY.map { max(0, min(maxY, $0)) } ?? maxY
+            scroll.contentView.scroll(to: NSPoint(x: 0, y: y))
+            scroll.reflectScrolledClipView(scroll.contentView)
+        }
+    }
+
     @MainActor
     static func runIfRequested() async {
         guard let path = requestedPath() else { return }
         let delay = requestedDelay()
         try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+        if shouldScrollBottom() || requestedScrollY() != nil {
+            let y = requestedScrollY()
+            await MainActor.run { scrollAllScrollViews(to: y) }
+            try? await Task.sleep(nanoseconds: 350_000_000)
+        }
         await MainActor.run {
             capture(to: path)
         }

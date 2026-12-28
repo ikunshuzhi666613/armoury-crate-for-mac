@@ -18,7 +18,6 @@ struct SettingsView: View {
     @AppStorage("deviceDisplayName") private var deviceDisplayName: String = AppState.defaultDeviceDisplayName
     @State private var selectedTab: SettingsTab = .general
     @State private var themeExpanded = true
-    @State private var backgroundExpanded = true
     @State private var imageStyleExpanded = true
     @State private var backgroundImageError: String?
 
@@ -103,7 +102,6 @@ struct SettingsView: View {
         return VStack(alignment: .leading, spacing: 18) {
             startPageSection
             customThemeSection(accent: accent)
-            customBackgroundSection(accent: accent)
             deviceImageStyleSection
             moreSettingsSection(accent: accent)
         }
@@ -158,7 +156,7 @@ struct SettingsView: View {
     }
 
     private var darkThemeOrder: [AccentTheme] {
-        [.crimson, .volt, .cyan, .ultraviolet, .anniversary]
+        [.crimson, .volt, .cyan, .ultraviolet, .anniversary, .custom]
     }
 
     private func customThemeSection(accent: AccentTheme) -> some View {
@@ -184,6 +182,13 @@ struct SettingsView: View {
                         systemThemeOption
                     }
 
+                    // The custom-background option is one of the theme cards above.
+                    // Its image and free-form accent color are edited only while it
+                    // is the selected option, not merged into the other themes.
+                    if accent == .custom {
+                        Rectangle().fill(Pal.border).frame(height: 1)
+                        customBackgroundEditor(accent: accent)
+                    }
                 }
                 .padding(16)
                 .background(Pal.panel)
@@ -191,123 +196,93 @@ struct SettingsView: View {
         }
     }
 
-    private func customBackgroundSection(accent: AccentTheme) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            collapsibleHeader("自定义背景", expanded: $backgroundExpanded)
-            if backgroundExpanded {
-                VStack(alignment: .leading, spacing: 14) {
-                    themeModeTitle("背景图片", accent: accent)
-                    customBackgroundOption(accent: accent)
-                    Rectangle().fill(Pal.border).frame(height: 1)
-                    themeModeTitle("主题色", accent: accent)
-                    customBackgroundThemeColors(accent: accent)
+    private func customBackgroundEditor(accent: AccentTheme) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            themeModeTitle("自定义背景设置", accent: accent)
+            HStack(alignment: .center, spacing: 13) {
+                ZStack {
+                    if let image = app.customBackgroundImage {
+                        Image(nsImage: image)
+                            .resizable()
+                            .interpolation(.high)
+                            .aspectRatio(contentMode: .fill)
+                    } else {
+                        LinearGradient(colors: [accent.primary.opacity(0.22), Color(hex: 0x161616)],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing)
+                        Image(systemName: "photo.on.rectangle.angled")
+                            .font(.system(size: 25, weight: .light))
+                            .foregroundStyle(accent.primary.opacity(0.75))
+                    }
                 }
-                .padding(16)
-                .background(Pal.panel)
-            }
-        }
-    }
+                .frame(width: 184, height: 76)
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .strokeBorder(Pal.overlay(0.14), lineWidth: 1))
 
-    private func customBackgroundThemeColors(accent: AccentTheme) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 22) {
-                ForEach(darkThemeOrder, id: \.self) { theme in
-                    let selected = app.accentTheme == theme
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.2)) { app.accentTheme = theme }
-                    } label: {
-                        VStack(spacing: 6) {
-                            ZStack {
-                                Circle()
-                                    .fill(LinearGradient(colors: [theme.primary, theme.secondary],
-                                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-                                    .frame(width: 30, height: 30)
-                                if selected {
-                                    Image(systemName: "checkmark")
-                                        .font(.system(size: 11, weight: .heavy))
-                                        .foregroundStyle(Color.black.opacity(0.78))
-                                }
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(app.customBackgroundImage == nil ? "未选择背景图片" : "已启用自定义背景")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(Pal.textPrimary)
+                    if let name = app.customBackgroundImageName, app.customBackgroundImage != nil {
+                        Text(name)
+                            .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                            .foregroundStyle(Pal.textTertiary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .frame(maxWidth: 360, alignment: .leading)
+                    } else {
+                        Text("选择一张图片作为所有页面的背景；不选图片也可以只使用下面的自定义主题色。")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(Pal.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    HStack(spacing: 8) {
+                        Button("选择图片…") { chooseCustomBackgroundImage() }
+                            .buttonStyle(GhostButtonStyle(accent: accent.primary))
+                        if app.customBackgroundImage != nil {
+                            Button("移除背景") {
+                                app.clearCustomBackgroundImage()
+                                backgroundImageError = nil
                             }
-                            .overlay(Circle().strokeBorder(selected ? Pal.textPrimary.opacity(0.9) : Pal.overlay(0.18),
-                                                           lineWidth: selected ? 2 : 1))
-                            Text(theme.chineseName)
-                                .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
-                                .foregroundStyle(selected ? Pal.textPrimary : Pal.textSecondary)
+                            .buttonStyle(GhostButtonStyle(accent: accent.primary))
                         }
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .help("使用 \(theme.displayName) 主题色")
-                }
-            }
-            Text("主题色和背景图片分别选择；这里更换颜色不会替换背景。")
-                .font(.system(size: 9.5, weight: .medium))
-                .foregroundStyle(Pal.textTertiary)
-        }
-    }
-
-    private func customBackgroundOption(accent: AccentTheme) -> some View {
-        HStack(alignment: .center, spacing: 13) {
-            ZStack {
-                if let image = app.customBackgroundImage {
-                    Image(nsImage: image)
-                        .resizable()
-                        .interpolation(.high)
-                        .aspectRatio(contentMode: .fill)
-                } else {
-                    LinearGradient(colors: [accent.primary.opacity(0.22), Color(hex: 0x161616)],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing)
-                    Image(systemName: "photo.on.rectangle.angled")
-                        .font(.system(size: 25, weight: .light))
-                        .foregroundStyle(accent.primary.opacity(0.75))
-                }
-            }
-            .frame(width: 184, height: 76)
-            .clipped()
-            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .strokeBorder(Pal.overlay(0.14), lineWidth: 1))
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text(app.customBackgroundImage == nil ? "未选择自定义背景" : "已启用自定义背景")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(Pal.textPrimary)
-                if let name = app.customBackgroundImageName, app.customBackgroundImage != nil {
-                    Text(name)
-                        .font(.system(size: 9.5, weight: .medium, design: .monospaced))
-                        .foregroundStyle(Pal.textTertiary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .frame(maxWidth: 360, alignment: .leading)
-                } else {
-                    Text("选择一张图片作为所有页面的背景；主题色仍然保留。")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(Pal.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                HStack(spacing: 8) {
-                    Button("选择图片…") { chooseCustomBackgroundImage() }
-                        .buttonStyle(GhostButtonStyle(accent: accent.primary))
-                    if app.customBackgroundImage != nil {
-                        Button("移除背景") {
-                            app.clearCustomBackgroundImage()
-                            backgroundImageError = nil
-                        }
-                        .buttonStyle(GhostButtonStyle(accent: accent.primary))
+                    if let error = backgroundImageError {
+                        Text(error)
+                            .font(.system(size: 9.5, weight: .medium))
+                            .foregroundStyle(Pal.danger)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                if let error = backgroundImageError {
-                    Text(error)
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            .background(Pal.panelRaised)
+            .overlay(Rectangle().strokeBorder(Pal.overlay(0.08), lineWidth: 1))
+
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("自定义主题色")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(Pal.textPrimary)
+                    Text("不限于内置主题，可自由选择任意颜色；只影响强调色，不更换背景图片。")
                         .font(.system(size: 9.5, weight: .medium))
-                        .foregroundStyle(Pal.danger)
+                        .foregroundStyle(Pal.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                Spacer(minLength: 12)
+                Text(String(format: "#%06X", AccentTheme.hex(for: app.customAccentColor)))
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .foregroundStyle(Pal.textSecondary)
+                ColorPicker("主题色", selection: $app.customAccentColor, supportsOpacity: false)
+                    .labelsHidden()
+                    .help("自定义主题色")
             }
-            Spacer(minLength: 0)
+            .padding(12)
+            .background(Pal.panelRaised)
+            .overlay(Rectangle().strokeBorder(Pal.overlay(0.08), lineWidth: 1))
         }
-        .padding(12)
-        .background(Pal.panelRaised)
-        .overlay(Rectangle().strokeBorder(Pal.overlay(0.08), lineWidth: 1))
     }
 
     private func chooseCustomBackgroundImage() {
@@ -373,6 +348,18 @@ struct SettingsView: View {
                         .frame(width: 45, height: 26)
                         .foregroundStyle(Color(hex: 0xD6BE7E))
                 }
+            } else if theme == .custom {
+                if let image = app.customBackgroundImage {
+                    Image(nsImage: image)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                } else {
+                    LinearGradient(colors: themePreviewColors(theme),
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                }
+                LinearGradient(colors: [Color.black.opacity(0.12), Color.black.opacity(0.38)],
+                               startPoint: .top, endPoint: .bottom)
+                themePreviewLabel(theme)
             } else {
                 LinearGradient(colors: themePreviewColors(theme),
                                startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -394,6 +381,7 @@ struct SettingsView: View {
         case .cyan: return [Color(hex: 0x146B6B), Color(hex: 0x063637)]
         case .ultraviolet: return [Color(hex: 0x80603C), Color(hex: 0x473321)]
         case .anniversary: return [Color(hex: 0x1C1811), Color(hex: 0x0B0A08)]
+        case .custom: return [app.customAccentColor, Color(hex: 0x151519)]
         }
     }
 
@@ -414,6 +402,10 @@ struct SettingsView: View {
                 .foregroundStyle(Color(hex: 0xF8EAD7))
         case .anniversary:
             EmptyView()
+        case .custom:
+            Text("自定义背景")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(Color.white)
         }
     }
 
