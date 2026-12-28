@@ -86,6 +86,7 @@ final class MacroHotkeyController: ObservableObject {
     @Published private(set) var bindings: [MacroHotkeyAction]
     @Published private(set) var isListening = false
     @Published private(set) var canSuppressSystemVolume = false
+    @Published private(set) var powerKeyFiltered = false
     @Published private(set) var lastPressed: MacroHotkey?
 
     var onCyclePerformance: (() -> Void)?
@@ -110,6 +111,7 @@ final class MacroHotkeyController: ObservableObject {
     func start() {
         guard !started else { return }
         started = true
+        installPowerKeyFilter()
         startHIDInput()
         refreshAccessibility()
     }
@@ -139,6 +141,37 @@ final class MacroHotkeyController: ObservableObject {
         let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
         _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
         refreshAccessibility()
+    }
+
+    // MARK: Consumer Power filter
+
+    /// The N-KEY keyboard may also emit a Consumer Power usage (0x0C:0x0030)
+    /// alongside Fn/M key presses, which macOS treats as the shutdown key.
+    /// Map that one usage to an undefined value at the HID event-system level.
+    /// This works without Accessibility permission (hidutil writes the device's
+    /// UserKeyMapping) and is applied again whenever the app starts.
+    private func installPowerKeyFilter() {
+        let match = "{\"VendorID\":0x0b05,\"ProductID\":0x19b6}"
+        let payload = "{\"UserKeyMapping\":[{\"HIDKeyboardModifierMappingSrc\":0xC00000030,\"HIDKeyboardModifierMappingDst\":0xFF000001}]}"
+        _ = runHidutil(["--matching", match, "--set", payload])
+        if let output = runHidutil(["--matching", match, "--get", "UserKeyMapping"]) {
+            let nums = output.split(whereSeparator: { !$0.isNumber }).compactMap { UInt64($0) }
+            powerKeyFiltered = nums.contains(0xC00000030) && nums.contains(0xFF000001)
+        }
+    }
+
+    private func runHidutil(_ arguments: [String]) -> String? {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/hidutil")
+        p.arguments = ["property"] + arguments
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = FileHandle.nullDevice
+        do { try p.run() } catch { return nil }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        guard p.terminationStatus == 0 else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 
     // MARK: HID input
@@ -263,13 +296,17 @@ final class MacroHotkeyController: ObservableObject {
     /// Runs on the main run loop. Returns true only for the system-defined
     /// volume event that belongs to a rebound M1/M2 press.
     fileprivate func shouldSuppress(_ event: CGEvent) -> Bool {
-        guard let expected = suppressedUsage, ProcessInfo.processInfo.systemUptime <= suppressUntil,
-              let ns = NSEvent(cgEvent: event),
+        guard let ns = NSEvent(cgEvent: event),
               ns.type == .systemDefined, ns.subtype.rawValue == 8 else { return false }
         let data1 = ns.data1
         let keyCode = (data1 & 0xFFFF0000) >> 16
         let keyState = (data1 & 0x0000FF00) >> 8
-        guard keyCode == expected, keyState == 0x0A else { return false } // key down
+        guard keyState == 0x0A else { return false } // key down
+        // Extra safety net if the hidutil mapping is unavailable: swallow the
+        // NX_POWER_KEY event produced by the keyboard's spurious Consumer Power.
+        if keyCode == 6 { return true }
+        guard let expected = suppressedUsage, ProcessInfo.processInfo.systemUptime <= suppressUntil else { return false }
+        guard keyCode == expected else { return false }
         suppressedUsage = nil
         suppressUntil = 0
         return true

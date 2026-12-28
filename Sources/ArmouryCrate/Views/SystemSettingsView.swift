@@ -487,6 +487,13 @@ struct SystemSettingsView: View {
                     .foregroundStyle(Pal.warning)
             }
 
+            if !hotkeys.powerKeyFiltered {
+                Text(L("未能启用 M3～M5 的关机防护：按下这些键仍可能触发关机。请尝试重新打开应用或检查 /usr/bin/hidutil。"))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Pal.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             if !hotkeys.canSuppressSystemVolume {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .top, spacing: 8) {
