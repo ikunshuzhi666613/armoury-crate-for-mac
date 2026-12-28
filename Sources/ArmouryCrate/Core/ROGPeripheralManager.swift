@@ -375,10 +375,15 @@ struct LightingSetting: Codable, Equatable {
         UInt8(min(100, max(0, Int((brightness * 100).rounded()))))
     }
 
-    /// G-Helper's AuraSpeed: Slow = 255, Normal = 30, Fast = 10. OpenRGB also treats larger
-    /// values as slower (its FALCHION default is 30). We expose 1 = 慢, 2 = 标准, 3 = 快.
+    /// Shared speed levels are tick thresholds: slow = 30, normal = 20, fast = 10.
+    /// The built-in N-KEY keyboard (0x5D B3) uses these exact thresholds via
+    /// 0xE1 / 0xEB / 0xF5. Aura 0x51 keyboards accept the same numeric threshold
+    /// range; G-Helper's 255 / 30 / 10 mapping made their normal level 30 while
+    /// the laptop's normal was 20, so the laptop visibly cycled faster. Use the
+    /// shared 30 / 20 / 10 scale on both protocols so one speed level means the
+    /// same animation rate everywhere. We expose 1 = 慢, 2 = 标准, 3 = 快.
     var effectSpeedByte: UInt8 {
-        let table: [UInt8] = [0, 255, 30, 10]
+        let table: [UInt8] = [0, 30, 20, 10]
         return table[min(3, max(1, speed))]
     }
 }
