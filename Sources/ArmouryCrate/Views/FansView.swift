@@ -4,6 +4,7 @@ struct FansView: View {
     @EnvironmentObject var app: AppState
     @EnvironmentObject var monitor: MonitorEngine
     @EnvironmentObject var fans: FanController
+    @State private var helperInstallInProgress = false
 
     var body: some View {
         let accent = app.accentTheme
@@ -12,6 +13,10 @@ struct FansView: View {
             VStack(alignment: .leading, spacing: 15) {
                 header(accent: accent)
                 temperatureStrip(accent: accent, snapshot: snapshot)
+
+                if !fans.usesACPIFans && FanHelperInstaller.isAvailable {
+                    bundledHelperCard(accent: accent)
+                }
 
                 if fans.canControlFans {
                     fanControlCard(accent: accent, snapshot: snapshot)
@@ -181,6 +186,67 @@ struct FansView: View {
         case 0: return L("CPU 风扇")
         case 1: return L("GPU 风扇")
         default: return L("南桥风扇")
+        }
+    }
+
+    // MARK: - Bundled ACPI helper installer
+
+    private func bundledHelperCard(accent: AccentTheme) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(accent.primary.opacity(0.12))
+                    Image(systemName: "shippingbox.fill")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(accent.primary)
+                }
+                .frame(width: 42, height: 42)
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 8) {
+                        Text(L("随包风扇助手"))
+                            .font(.system(size: 15, weight: .heavy))
+                            .foregroundStyle(Pal.textPrimary)
+                        Tag(text: "G614JV · ACPI", color: accent.primary)
+                    }
+                    Text(L("随包内置，不必另装 AsusSMC：CPU、GPU 与南桥三把 ACPI 风扇可读取和控制。"))
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(Pal.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Text(L("安装需要一次管理员密码；写入 /usr/local/libexec/armouryfan，不装 kext，不需要重启。"))
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(Pal.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                installBundledHelper()
+            } label: {
+                Label(helperInstallInProgress ? L("正在安装…") : L("安装随包风扇助手"), systemImage: "lock.open.fill")
+            }
+            .buttonStyle(PrimaryButtonStyle(tint: accent.primary))
+            .disabled(helperInstallInProgress)
+        }
+        .padding(17)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panel(radius: 15)
+        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(accent.primary.opacity(0.22), lineWidth: 1))
+    }
+
+    private func installBundledHelper() {
+        guard !helperInstallInProgress else { return }
+        helperInstallInProgress = true
+        fans.message = nil
+        DispatchQueue.global(qos: .userInitiated).async {
+            let failure = FanHelperInstaller.installBundledHelper()
+            DispatchQueue.main.async {
+                helperInstallInProgress = false
+                if let failure {
+                    fans.message = StatusMessage(text: failure, isError: true)
+                } else {
+                    fans.message = StatusMessage(text: L("随包风扇助手已安装。"), isError: false)
+                    monitor.refreshNow()
+                }
+            }
         }
     }
 

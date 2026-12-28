@@ -67,6 +67,12 @@ for bin in "$RESOURCES"/ROGAnime_*.bin; do
 done
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
+echo "==> Bundling ACPI fan helper"
+"$ROOT/scripts/build_fan_helper.sh" >/dev/null
+cp "$ROOT/build/armouryfan" "$APP/Contents/Resources/armouryfan"
+chmod 755 "$APP/Contents/Resources/armouryfan"
+[ -x "$APP/Contents/Resources/armouryfan" ] || { echo "missing bundled fan helper" >&2; exit 1; }
+
 codesign --force --deep --sign - --requirements '=designated => identifier "com.armourycrate.mac"' "$APP" >/dev/null 2>&1 || true
 xattr -cr "$APP" 2>/dev/null || true
 

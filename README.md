@@ -21,7 +21,7 @@
 - **反馈**：设置 → 反馈，填写问题描述和可选联系方式后点击「发送反馈」，会打开已填好收件人 `lanyuan.qaq@gmail.com` 的邮件草稿，正文附带 ASUS HID 设备接口信息（VID:PID、usage page、灯效能力、输入监控权限、macOS / CPU / GPU 环境）和下方设备信息。发送前可预览/修改，不会自动发送；报告不包含序列号。
 - **系统监控、游戏库、进程管理、设置**：沿用之前的页面与功能。
 - **性能模式**：Mac / 静音 / 性能 / 增强 / 自定义。Mac 使用 macOS 默认电源配置并恢复固件自动风扇；静音固定 0%，性能使用固件自动风扇，增强固定 40%；自定义使用 Fan Xpert 页的自定义转速，不修改电源策略。
-- **ACPI 三风扇**：识别 G614JV 的 CPU（CFAN）、GPU（GFAN）、南桥（SFAN）三把风扇，Fan Xpert 显示三路实时 RPM 与 0–100% 目标占空比。底层经 setuid root 的 `armouryfan` 助手读取 ACPI EC 转速并经 WMNB 写风扇曲线。首次使用需执行 `scripts/install_fan_helper.sh`。
+- **ACPI 三风扇**：识别 G614JV 的 CPU（CFAN）、GPU（GFAN）、南桥（SFAN）三把风扇，Fan Xpert 显示三路实时 RPM 与 0–100% 目标占空比。底层经 setuid root 的 `armouryfan` 助手读取 ACPI EC 转速并经 WMNB 写风扇曲线。助手随 app 内置（universal），在 Fan Xpert 点击「安装随包风扇助手」并输入一次管理员密码即可；也保留 `scripts/install_fan_helper.sh`。
 - **M1–M5 独立快捷键**：设备 → 笔记本 → 系统设置 → 自定义快捷键。左侧点击 M1～M5、右侧单独设置动作（系统默认 / 无操作 / 音量加减 / 系统静音 / 循环性能模式 / 打开各页面）。识别 N-KEY 的 M1/M2 标准音量键和 M3～M5 的 ASUS 私有 HID usage 0x7C / 0xAE / 0x38；M5 默认绑定为打开 Armoury Crate（并由登录 LaunchAgent 监听，app 未运行时也能启动），M3/M4 默认无动作。N-KEY 的 M3～M5 可能附带 Consumer Power（0x0C:0x0030）而触发关机，应用启动时会用 hidutil 将该 usage 映射为未定义值来屏蔽；M1/M2 改绑时会拦截原音量事件，需要在「自定义快捷键」页授予「辅助功能」权限。设置即时生效并持久保存。
 - **耳机详情（设备 → 点 ROG DELTA S）**：灯光页用实际支持的 5 种灯效和颜色开关；音量页可直接调 macOS 默认输出设备音量与静音。7.1 环绕、麦克风降噪等 macOS 无法设置，已移除。
 - **鼠标详情（设备 → 点 ROG 龙鳞 Ace AimLab 合作版）**：灯光支持 4 种实际灯效、亮度、颜色、开关和重置；可通过 OMNI / USB 读取电量与充电状态。DPI、轮询率、直线修正、定位角度等 macOS 无法设置，已移除。
@@ -83,10 +83,13 @@ UNIVERSAL=1 ./scripts/build_app.sh     # Universal（x86_64 + arm64）
 
 构建产物：`dist/Armoury Crate.app`、`dist/ArmouryCrate-macOS-0.1.4-universal.zip` 和 `dist/ArmouryCrate-macOS-0.1.4-universal.dmg`。
 `scripts/build_app.sh` 会读取 `Resources/Info.plist` 的版本号并打好 zip；`dist/` 和 `.build/` 已加入 `.gitignore`。
+构建脚本会把 universal `armouryfan` 放入 app 的 `Contents/Resources`；缺少该文件时构建和 DMG 打包都会直接失败。
 
 ### 风扇 ACPI 助手（G614JV）
 
-ACPI 风扇控制需要 setuid root 的助手；发布包不含该助手，请从源码仓库执行：
+![随包风扇助手安装](docs/screenshots/fanhelper-install.png)
+
+ACPI 风扇控制需要 setuid root 的助手；它已随 app 内置在 `Contents/Resources/armouryfan`。首次在 Fan Xpert 点击「安装随包风扇助手」并输入一次管理员密码即可，不需要从源码仓库安装。命令行方式仍保留：
 
 ```bash
 ./scripts/install_fan_helper.sh   # 需要一次管理员密码；不装 kext，不需要重启

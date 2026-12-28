@@ -711,6 +711,16 @@ enum LocalizationData {
         "选择要设置的键": "Choose a key to configure",
         "每个 M 键可以单独指定动作。M1/M2 默认是标准音量键，M5 默认打开 Armoury Crate；M3～M5 是 ASUS 私有 HID 键。修改后立即生效。": "Assign each M key its own action. M1/M2 default to standard volume keys and M5 opens Armoury Crate by default; M3–M5 use ASUS vendor HID codes. Changes take effect immediately.",
         "未能启用 M3～M5 的关机防护：按下这些键仍可能触发关机。请尝试重新打开应用或检查 /usr/bin/hidutil。": "Could not enable M3–M5 shutdown protection. Pressing these keys may still trigger shutdown. Try reopening the app or check /usr/bin/hidutil.",
+        "应用包内未找到随包风扇助手。": "The bundled fan helper was not found in the app.",
+        "安装风扇助手失败。": "Failed to install the fan helper.",
+        "安装已取消。": "Installation was cancelled.",
+        "安装后未找到风扇助手。": "The fan helper was not found after installation.",
+        "随包风扇助手": "Bundled fan helper",
+        "随包内置，不必另装 AsusSMC：CPU、GPU 与南桥三把 ACPI 风扇可读取和控制。": "Included with the app — no AsusSMC needed. Reads and controls the CPU, GPU, and southbridge ACPI fans.",
+        "安装需要一次管理员密码；写入 /usr/local/libexec/armouryfan，不装 kext，不需要重启。": "Installation asks for an administrator password once; writes /usr/local/libexec/armouryfan. No kext or reboot needed.",
+        "正在安装…": "Installing…",
+        "安装随包风扇助手": "Install bundled fan helper",
+        "随包风扇助手已安装。": "The bundled fan helper is installed.",
     ]
 
     static let ko: [String: String] = [
@@ -1422,6 +1432,16 @@ enum LocalizationData {
         "选择要设置的键": "설정할 키 선택",
         "每个 M 键可以单独指定动作。M1/M2 默认是标准音量键，M5 默认打开 Armoury Crate；M3～M5 是 ASUS 私有 HID 键。修改后立即生效。": "각 M 키에 원하는 동작을 따로 지정할 수 있습니다. M1/M2는 기본적으로 표준 음량 키이며 M5는 기본적으로 Armoury Crate를 엽니다. M3～M5는 ASUS 전용 HID 키입니다. 변경 즉시 적용됩니다.",
         "未能启用 M3～M5 的关机防护：按下这些键仍可能触发关机。请尝试重新打开应用或检查 /usr/bin/hidutil。": "M3～M5의 종료 방지 기능을 활성화하지 못했습니다. 이 키를 누르면 여전히 종료가 실행될 수 있습니다. 앱을 다시 열거나 /usr/bin/hidutil을 확인하세요.",
+        "应用包内未找到随包风扇助手。": "앱에 포함된 팬 도우미를 찾을 수 없습니다.",
+        "安装风扇助手失败。": "팬 도우미 설치에 실패했습니다.",
+        "安装已取消。": "설치가 취소되었습니다.",
+        "安装后未找到风扇助手。": "설치 후 팬 도우미를 찾을 수 없습니다.",
+        "随包风扇助手": "포함된 팬 도우미",
+        "随包内置，不必另装 AsusSMC：CPU、GPU 与南桥三把 ACPI 风扇可读取和控制。": "앱에 포함되어 있어 AsusSMC를 따로 설치할 필요가 없습니다. CPU, GPU, 사우스브리지의 ACPI 팬 3개를 읽고 제어합니다.",
+        "安装需要一次管理员密码；写入 /usr/local/libexec/armouryfan，不装 kext，不需要重启。": "설치 시 관리자 암호를 한 번 묻고 /usr/local/libexec/armouryfan에 기록합니다. kext나 재부팅은 필요 없습니다.",
+        "正在安装…": "설치 중…",
+        "安装随包风扇助手": "포함된 팬 도우미 설치",
+        "随包风扇助手已安装。": "포함된 팬 도우미가 설치되었습니다.",
     ]
 
     static let ja: [String: String] = [
@@ -2133,6 +2153,16 @@ enum LocalizationData {
         "选择要设置的键": "設定するキーを選択",
         "每个 M 键可以单独指定动作。M1/M2 默认是标准音量键，M5 默认打开 Armoury Crate；M3～M5 是 ASUS 私有 HID 键。修改后立即生效。": "各 M キーに個別の動作を割り当てられます。M1/M2 は既定で標準の音量キー、M5 は既定で Armoury Crate を開きます。M3～M5 は ASUS 固有の HID キーです。変更はすぐに反映されます。",
         "未能启用 M3～M5 的关机防护：按下这些键仍可能触发关机。请尝试重新打开应用或检查 /usr/bin/hidutil。": "M3～M5 のシャットダウン防止を有効にできませんでした。これらのキーを押すと引き続きシャットダウンする可能性があります。アプリを開き直すか /usr/bin/hidutil を確認してください。",
+        "应用包内未找到随包风扇助手。": "アプリに同梱されたファンヘルパーが見つかりません。",
+        "安装风扇助手失败。": "ファンヘルパーのインストールに失敗しました。",
+        "安装已取消。": "インストールをキャンセルしました。",
+        "安装后未找到风扇助手。": "インストール後にファンヘルパーが見つかりません。",
+        "随包风扇助手": "同梱のファンヘルパー",
+        "随包内置，不必另装 AsusSMC：CPU、GPU 与南桥三把 ACPI 风扇可读取和控制。": "アプリに同梱されているため AsusSMC は不要です。CPU・GPU・サウスブリッジの ACPI ファン 3 基を読み取り・制御できます。",
+        "安装需要一次管理员密码；写入 /usr/local/libexec/armouryfan，不装 kext，不需要重启。": "インストール時に管理者パスワードを一度求め、/usr/local/libexec/armouryfan に書き込みます。kext や再起動は不要です。",
+        "正在安装…": "インストール中…",
+        "安装随包风扇助手": "同梱のファンヘルパーをインストール",
+        "随包风扇助手已安装。": "同梱のファンヘルパーをインストールしました。",
     ]
 
     static let ru: [String: String] = [
@@ -2844,6 +2874,16 @@ enum LocalizationData {
         "选择要设置的键": "Выберите клавишу для настройки",
         "每个 M 键可以单独指定动作。M1/M2 默认是标准音量键，M5 默认打开 Armoury Crate；M3～M5 是 ASUS 私有 HID 键。修改后立即生效。": "Каждой клавише M можно назначить собственное действие. M1/M2 по умолчанию — стандартные клавиши громкости, M5 по умолчанию открывает Armoury Crate; M3–M5 — проприетарные HID-коды ASUS. Изменения вступают в силу сразу.",
         "未能启用 M3～M5 的关机防护：按下这些键仍可能触发关机。请尝试重新打开应用或检查 /usr/bin/hidutil。": "Не удалось включить защиту от выключения для M3–M5. Нажатие этих клавиш всё ещё может вызвать выключение. Перезапустите приложение или проверьте /usr/bin/hidutil.",
+        "应用包内未找到随包风扇助手。": "В пакете приложения не найден встроенный помощник вентиляторов.",
+        "安装风扇助手失败。": "Не удалось установить помощник вентиляторов.",
+        "安装已取消。": "Установка отменена.",
+        "安装后未找到风扇助手。": "После установки помощник вентиляторов не найден.",
+        "随包风扇助手": "Встроенный помощник вентиляторов",
+        "随包内置，不必另装 AsusSMC：CPU、GPU 与南桥三把 ACPI 风扇可读取和控制。": "Входит в приложение — AsusSMC не нужен. Считывает и управляет тремя ACPI-вентиляторами CPU, GPU и южного моста.",
+        "安装需要一次管理员密码；写入 /usr/local/libexec/armouryfan，不装 kext，不需要重启。": "При установке один раз запрашивается пароль администратора; файл записывается в /usr/local/libexec/armouryfan. kext и перезагрузка не нужны.",
+        "正在安装…": "Установка…",
+        "安装随包风扇助手": "Установить встроенный помощник вентиляторов",
+        "随包风扇助手已安装。": "Встроенный помощник вентиляторов установлен.",
     ]
 
 }
