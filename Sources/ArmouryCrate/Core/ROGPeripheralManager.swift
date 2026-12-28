@@ -378,11 +378,11 @@ struct LightingSetting: Codable, Equatable {
     /// External Aura keyboards accept a 0…255 speed threshold (smaller = faster).
     /// The N-KEY 0x5D keyboard's three levels are 30 / 20 / 10 tick thresholds.
     /// Sending the same 30 / 20 / 10 to 0x51 keyboards made the laptop one tier
-    /// slower; the original 255 / 30 / 10 made it faster. 38 / 25 / 13 was close
-    /// but left the laptop slightly faster, so the final 1.2× scale is
-    /// 36 / 24 / 12. We expose 1 = 慢, 2 = 标准, 3 = 快.
+    /// slower; the original 255 / 30 / 10 made it faster. 38 / 25 / 13 left the
+    /// laptop slightly faster, 36 / 24 / 12 left it slightly slower; the integer
+    /// midpoint scale is 37 / 25 / 12. We expose 1 = 慢, 2 = 标准, 3 = 快.
     var effectSpeedByte: UInt8 {
-        let table: [UInt8] = [0, 36, 24, 12]
+        let table: [UInt8] = [0, 37, 25, 12]
         return table[min(3, max(1, speed))]
     }
 }
