@@ -375,15 +375,14 @@ struct LightingSetting: Codable, Equatable {
         UInt8(min(100, max(0, Int((brightness * 100).rounded()))))
     }
 
-    /// Shared speed levels are tick thresholds: slow = 30, normal = 20, fast = 10.
-    /// The built-in N-KEY keyboard (0x5D B3) uses these exact thresholds via
-    /// 0xE1 / 0xEB / 0xF5. Aura 0x51 keyboards accept the same numeric threshold
-    /// range; G-Helper's 255 / 30 / 10 mapping made their normal level 30 while
-    /// the laptop's normal was 20, so the laptop visibly cycled faster. Use the
-    /// shared 30 / 20 / 10 scale on both protocols so one speed level means the
-    /// same animation rate everywhere. We expose 1 = 慢, 2 = 标准, 3 = 快.
+    /// External Aura keyboards accept a 0…255 speed threshold (smaller = faster).
+    /// The N-KEY 0x5D keyboard's three levels are 30 / 20 / 10 tick thresholds.
+    /// Sending the same 30 / 20 / 10 to 0x51 keyboards made the laptop one tier
+    /// slower; the original 255 / 30 / 10 made it faster. 38 / 25 / 13 is the
+    /// calibrated intermediate scale where the named levels line up. We expose
+    /// 1 = 慢, 2 = 标准, 3 = 快.
     var effectSpeedByte: UInt8 {
-        let table: [UInt8] = [0, 30, 20, 10]
+        let table: [UInt8] = [0, 38, 25, 13]
         return table[min(3, max(1, speed))]
     }
 }
