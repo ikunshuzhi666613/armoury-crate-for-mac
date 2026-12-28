@@ -17,18 +17,20 @@ struct SettingsView: View {
     @State private var showResetConfirmation = false
     @AppStorage("deviceDisplayName") private var deviceDisplayName: String = AppState.defaultDeviceDisplayName
     @State private var selectedTab: SettingsTab = .general
+    @State private var feedbackMessage: String?
     @State private var themeExpanded = true
     @State private var imageStyleExpanded = true
     @State private var backgroundImageError: String?
 
     private enum SettingsTab: Int, CaseIterable {
-        case general, updates, about
+        case general, updates, about, feedback
 
         var title: String {
             switch self {
             case .general: return "一般设置"
             case .updates: return "更新中心"
             case .about: return "关于"
+            case .feedback: return "反馈"
             }
         }
     }
@@ -94,6 +96,7 @@ struct SettingsView: View {
         case .general: generalTab
         case .updates: updatesTab
         case .about: aboutTab
+        case .feedback: feedbackTab
         }
     }
 
@@ -577,6 +580,103 @@ struct SettingsView: View {
         return VStack(alignment: .leading, spacing: 14) {
             aboutCard(accent: accent)
             capabilityCard(accent: accent)
+        }
+    }
+
+    // MARK: Feedback
+
+    private var feedbackTab: some View {
+        let accent = app.accentTheme
+        let report = DeviceFeedbackReport.make(peripherals: peripherals, info: monitor.info, gpuName: monitor.gpuName)
+        return VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .center, spacing: 9) {
+                    Image(systemName: "bubble.left.and.exclamationmark.bubble.right")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(accent.primary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("反馈与设备信息")
+                            .font(.system(size: 18, weight: .heavy))
+                            .foregroundStyle(Pal.textPrimary)
+                        Text("发现未适配的 ROG 设备、灯效或异常？把接口信息一起提交，方便针对性适配。")
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(Pal.textTertiary)
+                    }
+                    Spacer(minLength: 12)
+                    Text("\(peripherals.devices.count) 台 ASUS HID 设备")
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .foregroundStyle(Pal.textSecondary)
+                }
+                Text("点击按钮会打开 GitHub 新建 Issue 页面；只有你确认并提交后才会公开。报告不会自动上传，不包含设备序列号。")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Pal.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Button("打开 GitHub 反馈") { openFeedbackIssue(report: report) }
+                        .buttonStyle(PrimaryButtonStyle(tint: accent.primary))
+                    Button("复制设备信息") { copyFeedbackReport(report) }
+                        .buttonStyle(GhostButtonStyle(accent: accent.primary))
+                }
+                if let feedbackMessage {
+                    HStack(spacing: 6) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 10, weight: .bold))
+                        Text(feedbackMessage)
+                            .font(.system(size: 10, weight: .medium))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .foregroundStyle(Pal.success)
+                }
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .panel(radius: 15)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("即将提交的设备信息（可预览 / 复制）")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Pal.textPrimary)
+                ScrollView(showsIndicators: true) {
+                    Text(report)
+                        .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                        .foregroundStyle(Pal.textSecondary)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 370)
+                .background(Pal.panelRaised)
+                .overlay(Rectangle().strokeBorder(Pal.border, lineWidth: 1))
+            }
+            .padding(16)
+            .panel(radius: 15)
+        }
+    }
+
+    private func copyFeedbackReport(_ report: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(report, forType: .string)
+        feedbackMessage = "设备信息已复制到剪贴板。"
+    }
+
+    private func openFeedbackIssue(report: String) {
+        let body = "### 问题描述\n\n请描述你遇到的情况（什么设备、哪个灯效、期望什么结果）：\n\n\n### 自动采集的设备信息\n\n```text\n\(report)\n```\n"
+        var components = URLComponents(string: "https://github.com/ikunshuzhi666613/armoury-crate-for-mac/issues/new")
+        components?.queryItems = [
+            URLQueryItem(name: "title", value: "设备适配反馈：\(monitor.info.model)"),
+            URLQueryItem(name: "body", value: body)
+        ]
+        let base = URL(string: "https://github.com/ikunshuzhi666613/armoury-crate-for-mac/issues/new")!
+        if let url = components?.url, url.absoluteString.count <= 7000 {
+            NSWorkspace.shared.open(url)
+            feedbackMessage = "已打开 GitHub 新建 Issue，请确认内容后提交。"
+        } else {
+            // Very verbose device lists can exceed practical URL limits. In that
+            // case paste the copied report into the issue manually.
+            copyFeedbackReport(report)
+            NSWorkspace.shared.open(base)
+            feedbackMessage = "设备列表较长，报告已复制；请在新建 Issue 中粘贴。"
         }
     }
 

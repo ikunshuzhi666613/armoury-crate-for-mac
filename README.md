@@ -17,6 +17,7 @@
 - **设备显示名称可自定义**：设置 → 一般设置 → 更多设置 → 设备名称；CPU / GPU / 系统型号从系统信息读取。  
 - **浅色 / 深色 / 根据系统设置**：设置 → 一般设置 → 自定义主题，所有主要页面都有对应的浅色配色。  
 - **自定义背景**：自定义主题里的第六个主题选项（和内置主题并排）；选中后可选择背景图片，并用颜色选择器任意自定义主题色（不限于内置主题）。背景图片支持 PNG / JPEG / HEIC / TIFF，会复制到 Application Support，并在所有页面主内容区作为背景显示；可随时移除背景，恢复默认设置也会一并清除。  
+- **反馈**：设置 → 反馈，预览并复制本机的 ASUS HID 设备接口信息（VID:PID、usage page、灯效能力、输入监控权限、macOS / CPU / GPU 环境），一键打开 GitHub Issue 反馈未适配设备。报告不自动上传，不包含序列号。  
 - **系统监控、游戏库、进程管理、设置**：沿用之前的页面与功能。  
 - **性能模式**：静音 / 平衡 / 极速（`pmset lowpowermode` + `caffeinate`）。  
 - **耳机详情（设备 → 点 ROG DELTA S）**：灯光页用实际支持的 5 种灯效和颜色开关；音量页可直接调 macOS 默认输出设备音量与静音。7.1 环绕、麦克风降噪等 macOS 无法设置，已移除。  
@@ -90,6 +91,7 @@ UNIVERSAL=1 ./scripts/build_app.sh     # Universal（x86_64 + arm64）
 - `--effecttest`：遍历当前设备支持的光效并恢复静态（灯光写入的 ACK 自测）。
 - `--battest`：打印 FALCHION / HARPE 的电量。
 - `--synctest`：同一批光照设置分别用旧顺序循环和新并行写入跑一次，打印耗时（会重写当前灯光，但保持当前设置）。
+- `--feedbackreport`：打印反馈页会附带的设备信息文本（在 `--selftest --rog --feedbackreport` 下）。
 - `--deltastate`：读写 Delta S 的灯光配置，用于调试当前已知问题。
 - 截图：`--page dashboard|monitor|performance|fans|rog|library|processes|settings --screenshot /tmp/x.png --screenshot-delay 5 --quit-after-shot`。
 
