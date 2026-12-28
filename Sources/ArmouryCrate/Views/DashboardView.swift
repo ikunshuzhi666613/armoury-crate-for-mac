@@ -145,7 +145,7 @@ struct DashboardView: View {
                     .foregroundStyle(Pal.textPrimary)
                 Spacer()
                 Button {
-                    app.navigate(to: .rog)
+                    app.navigate(to: .monitor)
                 } label: {
                     HStack(spacing: 3) {
                         Text(L("显示所有"))
